@@ -7,6 +7,7 @@ import {
   type Skill,
   type SubagentDefinition,
   type ToolDefinition,
+  useInitialData,
   useModel,
   useMcpConnection,
   useSandbox,
@@ -14,7 +15,6 @@ import {
   useSubagent,
   useTool,
   useDelivery,
-  useInitialData,
   useResponseFinish,
 } from '@flue/runtime';
 import { local } from '@flue/runtime/node';
@@ -30,6 +30,8 @@ import {
   resolveWorkspaceDirectory,
 } from '../workspace-loader.js';
 import { calculateContextBudget } from '../engine/session/context-budget.js';
+import { renderContinuationContext } from '../engine/session/continuation-context.js';
+import type { OrchestratorInitialData } from '../engine/session/direct-agent-session.js';
 import {
   addKnowledgeTool,
   loadProtocolsTool,
@@ -78,12 +80,10 @@ import {
 import { createCapabilityManagerSubagent } from '../engine/workers/capability-manager/capability-manager.js';
 import { createResearcherSubagent } from '../engine/workers/researcher/researcher.js';
 import greetingPreflight from '../skills/greeting-preflight/SKILL.md';
-import { getBuiltinMcpConnections } from '../engine/capabilities/builtin-mcp.js';
 import {
   loadRuntimeCapabilitySnapshot,
   type RuntimeCapabilitySnapshot,
 } from '../engine/capabilities/runtime-capability-snapshot.js';
-import type { OrchestratorInitialData } from '../engine/session/direct-agent-session.js';
 
 const runtimeCapabilitySnapshot = await loadRuntimeCapabilitySnapshot(process.env);
 
@@ -182,10 +182,7 @@ export function createOrchestratorComposition(
     skills: [greetingPreflight, ...resolvedRuntimeCapabilities.skills],
     tools: [...tools, ...runtimeTools],
     subagents: [...subagents, ...runtimeSubagents],
-    mcpConnections: [
-      ...getBuiltinMcpConnections(),
-      ...resolvedRuntimeCapabilities.mcpConnections,
-    ],
+    mcpConnections: resolvedRuntimeCapabilities.mcpConnections,
     cwd: runtimePaths.packagedServer,
     sandbox: createOrchestratorSandbox(runtimePaths.packagedServer),
   };
@@ -245,7 +242,12 @@ export function Orchestrator(_props: AgentProps): string {
       toolCallCount: response.toolCalls.length,
     },
   }));
-  return composition.instructions;
+  return [
+    composition.instructions,
+    createOrchestratorContinuationInstructions(
+      isOrchestratorInitialData(initialData) ? initialData : undefined,
+    ),
+  ].filter(Boolean).join('\n\n');
 }
 Orchestrator.agentName = 'orchestrator';
 
@@ -258,6 +260,18 @@ function isOrchestratorInitialData(value: unknown): value is OrchestratorInitial
     typeof candidate.productSessionId === 'string' &&
     typeof candidate.generation === 'number'
   );
+}
+
+export function createOrchestratorContinuationInstructions(
+  initialData: OrchestratorInitialData | undefined,
+): string {
+  return initialData?.continuationSummary
+    ? renderContinuationContext({
+        productSessionId: initialData.productSessionId,
+        generation: initialData.generation,
+        continuationSummary: initialData.continuationSummary,
+      })
+    : '';
 }
 
 function useRuntimeCapabilities(composition: OrchestratorComposition): void {
@@ -336,7 +350,6 @@ The following capabilities are actually attached to this main agent at runtime:
 - Tool: \`list_image_artifacts\`
 - Tool: \`schedule_create\` / \`schedule_pause\` / \`schedule_resume\` / \`schedule_update\` / \`schedule_delete\` / \`schedule_list\` / \`schedule_get\` / \`schedule_run_now\` / \`schedule_runs\` (scheduled/recurring/one-shot agent turns; ownerScope is derived from the trusted eventId and enforced on every non-create op)
 - Tool: \`telegram_reply\` (when TELEGRAM_BOT_TOKEN is configured)
-- MCP: \`astro-docs\` (built-in — search Astro framework documentation via \`mcp__astro-docs__search_astro_docs\`)
 - Subagent: \`researcher\`
 - Subagent: \`coding-worker\` (repository inspection/editing, shell/test/debug, code review, repository lifecycle, approval-gated git operations, and GitHub work)
 - Subagent: \`capability-manager\` (validated, approval-gated runtime skill, tool, worker, and MCP lifecycle administration)
