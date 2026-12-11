@@ -207,6 +207,12 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   define('GOROMBO_RESEARCH_MAX_ITERATIONS', 'research', 'positive-integer', 'Maximum research refinement iterations.', {
     defaultDescription: 'Derived from research depth',
   }),
+  define('GOROMBO_RESEARCH_MAX_SEARCHES', 'research', 'positive-integer', 'Maximum web searches per research run.', {
+    defaultDescription: 'Derived from research depth',
+  }),
+  define('GOROMBO_RESEARCH_NODE_ATTEMPT_CAP', 'research', 'positive-integer', 'Maximum attempts per research graph node.', {
+    defaultDescription: 'Derived from research depth',
+  }),
   define('GOROMBO_RESEARCH_SEARCH_TTL_MS', 'research', 'non-negative-integer', 'Search-result cache TTL in milliseconds.', {
     defaultDescription: 'Derived from freshness policy',
   }),
@@ -219,6 +225,9 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   }),
   define('GOROMBO_RESEARCH_CACHE_DB', 'research-cache', 'path', 'Research cache database path within the runtime root.', {
     defaultDescription: 'db/research-cache.sqlite',
+  }),
+  define('GOROMBO_RESEARCH_WORKSPACE_ROOT', 'research', 'path', 'Researcher workspace root within the runtime root.', {
+    defaultDescription: 'researcher/workspace',
   }),
 
   define('GOROMBO_EMBEDDING_MODEL_PATH', 'embeddings', 'path', 'Bundled embedding model directory override.', {
