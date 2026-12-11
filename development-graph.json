@@ -10772,7 +10772,7 @@
     "baseline-context"
   ],
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 86,
+  "graph_version": 87,
   "nodes": [
     {
       "acceptance": [
@@ -23116,7 +23116,9 @@
           "src/engine/workers/coding-worker/coding-worker.ts",
           "src/engine/workers/coding-worker/skills.ts",
           "src/agents/orchestrator.ts",
-          "focused goal-graph subagent-disposition tests assigned to this member"
+          "focused goal-graph subagent-disposition tests assigned to this member",
+          "src/engine/workers/coding-worker/workspace/",
+          "src/engine/registries/default-registries.ts"
         ]
       },
       "resources": [

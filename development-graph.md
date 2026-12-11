@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: f920fe06d370009fff5474e5b32c83c18aedcc0c7f64095df743e294ad717a7c -->
+<!-- development-graph-sha256: 5461eec00fee34fa075bacf35ac217b1276f5be7fa2e9b28dbf599b5813c2094 -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,7 +9,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `86` |
+| Graph version | `87` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
@@ -18,7 +18,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `f920fe06d370009fff5474e5b32c83c18aedcc0c7f64095df743e294ad717a7c` |
+| Canonical checksum | `5461eec00fee34fa075bacf35ac217b1276f5be7fa2e9b28dbf599b5813c2094` |
 
 ## Flow
 
@@ -3836,7 +3836,7 @@ flowchart TD
 - Executor instructions: Apply the D14 subagent disposition to the production worker surface. Do not touch the bounded phase-loop harness or its delegation map; those remain the test-only legacy surface. Reconcile the lead description, orchestrator routing text, and process skills with the disposition.
 - Inputs: artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d14-internal-subagent-disposition
 - Resources: project:goal-graph-subagent-disposition
-- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d14-internal-subagent-disposition, docs/architecture/goal-graph-coding-core.md, doc/decisions/d14-internal-subagent-disposition.md, src/engine/workers/coding-worker/, src/agents/orchestrator.ts]; write [src/engine/workers/coding-worker/subagents/, src/engine/workers/coding-worker/coding-worker.ts, src/engine/workers/coding-worker/skills.ts, src/agents/orchestrator.ts, focused goal-graph subagent-disposition tests assigned to this member]; external [—]; destructive `false`
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d14-internal-subagent-disposition, docs/architecture/goal-graph-coding-core.md, doc/decisions/d14-internal-subagent-disposition.md, src/engine/workers/coding-worker/, src/agents/orchestrator.ts]; write [src/engine/workers/coding-worker/subagents/, src/engine/workers/coding-worker/coding-worker.ts, src/engine/workers/coding-worker/skills.ts, src/agents/orchestrator.ts, focused goal-graph subagent-disposition tests assigned to this member, src/engine/workers/coding-worker/workspace/, src/engine/registries/default-registries.ts]; external [—]; destructive `false`
 - Execution: max `3` attempt(s), `180` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
 - Side effects: `reversible` — Changes approval-service-authorized files for the goal-graph subagent-disposition slice.
 - Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the production worker returns to the five-profile mount on revert.

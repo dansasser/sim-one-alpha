@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "mutation_id": "amend-goal-graph-subagent-disposition-write-scope",
+  "rationale": "Amend the goal-graph subagent-disposition member write scope (graph v86 -> v87) to enumerate the directories the disposition actually reconciled: the coding-worker workspace persona files (AGENTS.md, HEARTBEAT.md now describe the goal-graph core and the remaining worker-local subagents) and the default agent-registry coding-worker description/capability tags (aligned from the collapsed triage/implementer/test-debug wording to the evidence-gated task graph). The member goal and acceptance criteria are unchanged; this only aligns the declared write scope with the delivered change, consistent with the slice-4 specification requirement to reconcile the worker workspace persona files.",
+  "evidence": [
+    "user-direction:2026-12-11-goal-graph-coding-core",
+    "docs/architecture/goal-graph-coding-core.md",
+    "doc/graph-mutations/enroll-goal-graph-subagent-disposition-slice.json",
+    "src/engine/workers/coding-worker/workspace/AGENTS.md",
+    "src/engine/workers/coding-worker/workspace/HEARTBEAT.md",
+    "src/engine/registries/default-registries.ts"
+  ],
+  "expected_graph_version": 86,
+  "expected_graph_checksum": "f920fe06d370009fff5474e5b32c83c18aedcc0c7f64095df743e294ad717a7c",
+  "new_context_version": "goal-graph-coding-core:2026-12-11",
+  "operations": [
+    {
+      "op": "replace-node",
+      "id": "implement-goal-graph-subagent-disposition",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The production worker mounts only the code-review and github internal subagents; the triage, implementer, and test-debug profiles are no longer mounted, covered by the internal-subagents and architecture-contract tests.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/subagent-disposition-mounted.json",
+            "id": "subagent-disposition-mounted",
+            "kind": "test"
+          },
+          {
+            "criterion": "The process-skill surface is reconciled with the disposition: the triage-loop skill is replaced by a goal-loop skill describing the evidence-gated task-graph process, and the skill-name regression pin is updated.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/skills-reconciled.json",
+            "id": "skills-reconciled",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The orchestrator routing text and the coding-worker lead description reflect the disposition: the lead executes the goal-graph core and internal subagents remain lead-only.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/routing-reconciled.json",
+            "id": "routing-reconciled",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The bounded phase-loop harness, its delegation map, the collapsed profiles name constants, and their tool modules are retained unchanged as the test-only legacy surface, with the boundary documented.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/harness-preserved.json",
+            "id": "harness-preserved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/focused-verification.json",
+            "id": "focused-verification",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 3,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Apply the D14 subagent disposition to the production worker surface. Do not touch the bounded phase-loop harness or its delegation map; those remain the test-only legacy surface. Reconcile the lead description, orchestrator routing text, and process skills with the disposition.",
+          "kind": "agent",
+          "name": "SIM-ONE Coding Worker lead"
+        },
+        "goal": "Collapse the triage, implementer, and test-debug internal subagents into the goal-graph execution core per D14, retaining code review and GitHub, and reconcile the worker surface text and skills with the disposition.",
+        "id": "implement-goal-graph-subagent-disposition",
+        "inputs": [
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-coding-core-spec",
+            "name": "goal-graph coding core specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d14-internal-subagent-disposition",
+            "name": "resolved subagent disposition decision",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:goal-graph-subagent-disposition-change",
+            "format": "git-diff-or-no-change-record",
+            "name": "goal-graph subagent-disposition change"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:implementation-plan",
+            "artifact:beta-release-contract",
+            "artifact:goal-graph-coding-core-spec",
+            "decision:d14-internal-subagent-disposition",
+            "docs/architecture/goal-graph-coding-core.md",
+            "doc/decisions/d14-internal-subagent-disposition.md",
+            "src/engine/workers/coding-worker/",
+            "src/agents/orchestrator.ts"
+          ],
+          "write": [
+            "src/engine/workers/coding-worker/subagents/",
+            "src/engine/workers/coding-worker/coding-worker.ts",
+            "src/engine/workers/coding-worker/skills.ts",
+            "src/agents/orchestrator.ts",
+            "focused goal-graph subagent-disposition tests assigned to this member",
+            "src/engine/workers/coding-worker/workspace/",
+            "src/engine/registries/default-registries.ts"
+          ]
+        },
+        "resources": [
+          "project:goal-graph-subagent-disposition"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Changes approval-service-authorized files for the goal-graph subagent-disposition slice.",
+          "level": "reversible",
+          "rollback": "Restore this member's exclusively owned files from the pre-change Git commit; the production worker returns to the five-profile mount on revert."
+        },
+        "state": "planned",
+        "tags": [
+          "implementation",
+          "goal-graph",
+          "subagent-disposition",
+          "coding-worker"
+        ],
+        "title": "Implement Goal-Graph Subagent Disposition",
+        "type": "work"
+      }
+    }
+  ],
+  "invalidate": {
+    "nodes": [],
+    "artifacts": []
+  },
+  "approval": null
+}
