@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 87,
-  "context_version": "goal-graph-coding-core:2026-12-11",
+  "graph_version": 88,
+  "context_version": "research-qa-orchestration:2026-12-11",
   "specification_root": "doc",
   "documents": [
     {

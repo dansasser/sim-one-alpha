@@ -10766,13 +10766,109 @@
       "max_traversals": null,
       "to": "integrate-and-repair",
       "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "The research-agent integration requires the current bounded implementation plan.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-to-research-agent-integration-consumes",
+      "max_traversals": null,
+      "to": "implement-research-agent-integration",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:research-agent-integration-change"
+      ],
+      "condition": "A material implementation-plan change invalidates the research-agent integration change.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-invalidates-research-agent-integration",
+      "max_traversals": null,
+      "to": "implement-research-agent-integration",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The research-agent integration requires the current owner-approved beta contract.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-to-research-agent-integration-consumes",
+      "max_traversals": null,
+      "to": "implement-research-agent-integration",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The owner-approved beta contract authorizes the research-agent integration.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-approves-research-agent-integration",
+      "max_traversals": null,
+      "to": "implement-research-agent-integration",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "The QA-agent integration requires the current bounded implementation plan.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-to-qa-agent-integration-consumes",
+      "max_traversals": null,
+      "to": "implement-qa-agent-integration",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:qa-agent-integration-change"
+      ],
+      "condition": "A material implementation-plan change invalidates the QA-agent integration change.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-invalidates-qa-agent-integration",
+      "max_traversals": null,
+      "to": "implement-qa-agent-integration",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The QA-agent integration requires the current owner-approved beta contract.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-to-qa-agent-integration-consumes",
+      "max_traversals": null,
+      "to": "implement-qa-agent-integration",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The owner-approved beta contract authorizes the QA-agent integration.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-approves-qa-agent-integration",
+      "max_traversals": null,
+      "to": "implement-qa-agent-integration",
+      "type": "approves"
     }
   ],
   "entry_nodes": [
     "baseline-context"
   ],
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 87,
+  "graph_version": 88,
   "nodes": [
     {
       "acceptance": [
@@ -23139,10 +23235,208 @@
       ],
       "title": "Implement Goal-Graph Subagent Disposition",
       "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The fleet research agent's evidence-gated research core is integrated into the existing researcher worker as its in-process execution brain; the researcher plans, searches the operator-configured provider chain, fetches, cites only passages that provably appear in retrieved content, declares material claims, and settles with report.md plus evidence-ledger.json, or reports blocked honestly.",
+          "evidence": "runtime:evidence/implement-research-agent-integration/research-core-integrated.json",
+          "id": "research-core-integrated",
+          "kind": "policy"
+        },
+        {
+          "criterion": "No second research path exists: the integration folds into the existing researcher subagent rather than adding a sibling worker, a standalone research service, or an HTTP bridge; the orchestrator still delegates research to the researcher and synthesizes the final response.",
+          "evidence": "runtime:evidence/implement-research-agent-integration/no-second-research-path.json",
+          "id": "no-second-research-path",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The researcher stays inside the unchanged governance shell: protocols, approvals, sandbox boundaries, progress events, and model cards; no agent registers its own provider or hardcodes credentials.",
+          "evidence": "runtime:evidence/implement-research-agent-integration/governance-shell-preserved.json",
+          "id": "governance-shell-preserved",
+          "kind": "policy"
+        },
+        {
+          "criterion": "Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence.",
+          "evidence": "runtime:evidence/implement-research-agent-integration/focused-verification.json",
+          "id": "focused-verification",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+        "max_attempts": 3,
+        "timeout_minutes": 240
+      },
+      "executor": {
+        "instructions": "Integrate the fleet research agent's execution core into the existing researcher worker as its in-process brain, per the one-way integration constraint. Fold in the evidence-ledger citation discipline so research settles with report.md plus evidence-ledger.json or reports blocked honestly. Do not add a sibling worker, standalone service, or HTTP bridge, and do not create a second research path; the orchestrator keeps admitting, evaluating, and synthesizing.",
+        "kind": "agent",
+        "name": "SIM-ONE Coding Worker lead"
+      },
+      "goal": "Make the existing researcher worker execute research through the fleet research agent's evidence-gated core in-process, so research settles with a cited report and evidence ledger or an honest blocked report, without introducing a parallel research authority.",
+      "id": "implement-research-agent-integration",
+      "inputs": [
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:beta-release-contract",
+          "name": "0.1.0 Beta release contract approval",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:research-agent-integration-change",
+          "format": "git-diff-or-no-change-record",
+          "name": "research-agent integration change"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:implementation-plan",
+          "artifact:beta-release-contract",
+          "context/flue-agents/handoff-qa-agent-orchestration-role.md",
+          "context/flue-agents/fleet-integration-architecture-directive.md",
+          "docs/architecture/goal-graph-coding-core.md",
+          "src/engine/workers/researcher/",
+          "src/agents/orchestrator.ts",
+          "src/engine/registries/default-registries.ts"
+        ],
+        "write": [
+          "src/engine/workers/researcher/",
+          "src/agents/orchestrator.ts",
+          "focused research-agent integration tests assigned to this member"
+        ]
+      },
+      "resources": [
+        "project:research-agent-integration"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Changes approval-service-authorized files for the research-agent integration slice.",
+        "level": "reversible",
+        "rollback": "Restore this member's exclusively owned files from the pre-change Git commit; the researcher returns to its prior execution core on revert."
+      },
+      "state": "planned",
+      "tags": [
+        "implementation",
+        "research-agent",
+        "orchestrator",
+        "fleet"
+      ],
+      "title": "Implement Research-Agent Integration",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The QA agent is wired as an internal evidence-gated verification gate under the orchestrator: it verifies a work product against a goal, runs checks, records evidence, and settles with a grounded verdict (pass/fail/inconclusive) plus verdict.md and verification-ledger.json generated from the ledger.",
+          "evidence": "runtime:evidence/implement-qa-agent-integration/qa-gate-integrated.json",
+          "id": "qa-gate-integrated",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The QA agent never edits what it verifies (read-only discipline, proven by artifact hashes byte-identical pre/post); a fail verdict is a valid complete outcome that loops back with verdict plus evidence attached or escalates through approval gates, never a silent retry.",
+          "evidence": "runtime:evidence/implement-qa-agent-integration/read-only-and-honest-fail.json",
+          "id": "read-only-and-honest-fail",
+          "kind": "policy"
+        },
+        {
+          "criterion": "Research outputs are routed through the QA agent as the first consumer before they become a response: claims versus sources and evidence-chain consistency are checked.",
+          "evidence": "runtime:evidence/implement-qa-agent-integration/research-routed-through-qa.json",
+          "id": "research-routed-through-qa",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The QA gate stays inside the unchanged governance shell as an internal subagent; no standalone QA service or HTTP bridge is added, and the orchestrator keeps admitting, evaluating, and synthesizing.",
+          "evidence": "runtime:evidence/implement-qa-agent-integration/no-standalone-qa-service.json",
+          "id": "no-standalone-qa-service",
+          "kind": "policy"
+        },
+        {
+          "criterion": "Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence.",
+          "evidence": "runtime:evidence/implement-qa-agent-integration/focused-verification.json",
+          "id": "focused-verification",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+        "max_attempts": 3,
+        "timeout_minutes": 240
+      },
+      "executor": {
+        "instructions": "Wire the QA agent into the orchestrator's dispatch path as an internal evidence-gated verification gate, per the one-way integration constraint. Every worker result gets a verification contract (original goal plus result plus evidence -> verdict); research outputs route through QA first. Keep the QA agent read-only against what it verifies and make a fail verdict loop back with evidence or escalate, never silently retry. Do not add a standalone QA service or HTTP bridge.",
+        "kind": "agent",
+        "name": "SIM-ONE Coding Worker lead"
+      },
+      "goal": "Make orchestrator validation rigorous by routing worker results through the QA agent's grounded verdict before a response goes out, keeping verification evidence-gated and failures honest within the existing governance shell.",
+      "id": "implement-qa-agent-integration",
+      "inputs": [
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:beta-release-contract",
+          "name": "0.1.0 Beta release contract approval",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:qa-agent-integration-change",
+          "format": "git-diff-or-no-change-record",
+          "name": "QA-agent integration change"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:implementation-plan",
+          "artifact:beta-release-contract",
+          "context/flue-agents/handoff-qa-agent-orchestration-role.md",
+          "context/flue-agents/fleet-integration-architecture-directive.md",
+          "docs/architecture/goal-graph-coding-core.md",
+          "src/agents/orchestrator.ts",
+          "src/engine/workers/"
+        ],
+        "write": [
+          "src/agents/orchestrator.ts",
+          "src/engine/workers/",
+          "focused QA-agent integration tests assigned to this member"
+        ]
+      },
+      "resources": [
+        "project:qa-agent-integration"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Changes approval-service-authorized files for the QA-agent integration slice.",
+        "level": "reversible",
+        "rollback": "Restore this member's exclusively owned files from the pre-change Git commit; the orchestrator returns to its prior validation path on revert."
+      },
+      "state": "planned",
+      "tags": [
+        "implementation",
+        "qa-agent",
+        "orchestrator",
+        "fleet",
+        "verification"
+      ],
+      "title": "Implement QA-Agent Integration",
+      "type": "work"
     }
   ],
   "project": {
-    "context_version": "goal-graph-coding-core:2026-12-11",
+    "context_version": "research-qa-orchestration:2026-12-11",
     "instructions": [
       "AGENTS.md",
       "src/AGENTS.md",

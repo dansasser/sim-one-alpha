@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: 5461eec00fee34fa075bacf35ac217b1276f5be7fa2e9b28dbf599b5813c2094 -->
+<!-- development-graph-sha256: 77e3088fd92481c1c5c2249d9e60ba443460afb8079649350bea7b26cb8ad0d1 -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,16 +9,16 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `87` |
+| Graph version | `88` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
 | Project root | `.` |
-| Context version | `goal-graph-coding-core:2026-12-11` |
+| Context version | `research-qa-orchestration:2026-12-11` |
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `5461eec00fee34fa075bacf35ac217b1276f5be7fa2e9b28dbf599b5813c2094` |
+| Canonical checksum | `77e3088fd92481c1c5c2249d9e60ba443460afb8079649350bea7b26cb8ad0d1` |
 
 ## Flow
 
@@ -128,6 +128,8 @@ flowchart TD
     n_implement_goal_graph_core_loop["Implement Goal-Graph Loop Decision Core\\n(work / planned)"]
     n_implement_goal_graph_tool_adoption["Implement Goal-Graph Tool Adoption and Live Wiring\\n(work / planned)"]
     n_implement_goal_graph_subagent_disposition["Implement Goal-Graph Subagent Disposition\\n(work / planned)"]
+    n_implement_research_agent_integration["Implement Research-Agent Integration\\n(work / planned)"]
+    n_implement_qa_agent_integration["Implement QA-Agent Integration\\n(work / planned)"]
     n_baseline_context -- "consumes" --> n_install_dependencies
     n_install_dependencies -- "consumes" --> n_fetch_embedding_model
     n_install_dependencies -- "consumes" --> n_build_wasm_memory
@@ -1027,6 +1029,14 @@ flowchart TD
     n_resolve_d14_internal_subagent_disposition -. "invalidates" .-> n_implement_goal_graph_subagent_disposition
     n_implement_goal_graph_subagent_disposition -- "consumes" --> n_integrate_and_repair
     n_implement_goal_graph_subagent_disposition -. "invalidates" .-> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_research_agent_integration
+    n_plan_implementation -. "invalidates" .-> n_implement_research_agent_integration
+    n_approve_beta_release_contract -- "consumes" --> n_implement_research_agent_integration
+    n_approve_beta_release_contract -- "approves" --> n_implement_research_agent_integration
+    n_plan_implementation -- "consumes" --> n_implement_qa_agent_integration
+    n_plan_implementation -. "invalidates" .-> n_implement_qa_agent_integration
+    n_approve_beta_release_contract -- "consumes" --> n_implement_qa_agent_integration
+    n_approve_beta_release_contract -- "approves" --> n_implement_qa_agent_integration
 ```
 
 ## Nodes
@@ -1137,6 +1147,8 @@ flowchart TD
 | `implement-goal-graph-core-loop` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Build the goal-graph loop decision core — the enforcement seam, budget enforcement, and completion/honest-blocked gates — so the phase-loop replacement and model-facing tools can land without re-opening core-loop decisions. | artifact:goal-graph-core-loop-change |
 | `implement-goal-graph-tool-adoption` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Adopt the goal-graph tools as worker-local typed tools and make the goal-graph loop the live execution core of the Coding Worker, with the enforcement seam running at every would-stop point. | artifact:goal-graph-tool-adoption-change |
 | `implement-goal-graph-subagent-disposition` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Collapse the triage, implementer, and test-debug internal subagents into the goal-graph execution core per D14, retaining code review and GitHub, and reconcile the worker surface text and skills with the disposition. | artifact:goal-graph-subagent-disposition-change |
+| `implement-research-agent-integration` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Make the existing researcher worker execute research through the fleet research agent's evidence-gated core in-process, so research settles with a cited report and evidence ledger or an honest blocked report, without introducing a parallel research authority. | artifact:research-agent-integration-change |
+| `implement-qa-agent-integration` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Make orchestrator validation rigorous by routing worker results through the QA agent's grounded verdict before a response goes out, keeping verification evidence-gated and failures honest within the existing governance shell. | artifact:qa-agent-integration-change |
 
 ## Edges
 
@@ -2041,6 +2053,14 @@ flowchart TD
 | `d14-invalidates-goal-graph-subagent-disposition` | `resolve-d14-internal-subagent-disposition` | `invalidates` | `implement-goal-graph-subagent-disposition` | A material D14 change invalidates the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
 | `goal-graph-subagent-disposition-to-integration-consumes` | `implement-goal-graph-subagent-disposition` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
 | `goal-graph-subagent-disposition-invalidates-integration` | `implement-goal-graph-subagent-disposition` | `invalidates` | `integrate-and-repair` | A material goal-graph subagent-disposition change invalidates the integrated change. | artifact:integrated-change | — |
+| `plan-to-research-agent-integration-consumes` | `plan-implementation` | `consumes` | `implement-research-agent-integration` | The research-agent integration requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-research-agent-integration` | `plan-implementation` | `invalidates` | `implement-research-agent-integration` | A material implementation-plan change invalidates the research-agent integration change. | artifact:research-agent-integration-change | — |
+| `beta-contract-to-research-agent-integration-consumes` | `approve-beta-release-contract` | `consumes` | `implement-research-agent-integration` | The research-agent integration requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-research-agent-integration` | `approve-beta-release-contract` | `approves` | `implement-research-agent-integration` | The owner-approved beta contract authorizes the research-agent integration. | artifact:beta-release-contract | — |
+| `plan-to-qa-agent-integration-consumes` | `plan-implementation` | `consumes` | `implement-qa-agent-integration` | The QA-agent integration requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-qa-agent-integration` | `plan-implementation` | `invalidates` | `implement-qa-agent-integration` | A material implementation-plan change invalidates the QA-agent integration change. | artifact:qa-agent-integration-change | — |
+| `beta-contract-to-qa-agent-integration-consumes` | `approve-beta-release-contract` | `consumes` | `implement-qa-agent-integration` | The QA-agent integration requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-qa-agent-integration` | `approve-beta-release-contract` | `approves` | `implement-qa-agent-integration` | The owner-approved beta contract authorizes the QA-agent integration. | artifact:beta-release-contract | — |
 
 ## Node contracts
 
@@ -3847,6 +3867,41 @@ flowchart TD
   - `routing-reconciled` (policy): The orchestrator routing text and the coding-worker lead description reflect the disposition: the lead executes the goal-graph core and internal subagents remain lead-only. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/routing-reconciled.json`
   - `harness-preserved` (policy): The bounded phase-loop harness, its delegation map, the collapsed profiles name constants, and their tool modules are retained unchanged as the test-only legacy surface, with the boundary documented. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/harness-preserved.json`
   - `focused-verification` (test): Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/focused-verification.json`
+
+### `implement-research-agent-integration` — Implement Research-Agent Integration
+
+- Goal: Make the existing researcher worker execute research through the fleet research agent's evidence-gated core in-process, so research settles with a cited report and evidence ledger or an honest blocked report, without introducing a parallel research authority.
+- Executor instructions: Integrate the fleet research agent's execution core into the existing researcher worker as its in-process brain, per the one-way integration constraint. Fold in the evidence-ledger citation discipline so research settles with report.md plus evidence-ledger.json or reports blocked honestly. Do not add a sibling worker, standalone service, or HTTP bridge, and do not create a second research path; the orchestrator keeps admitting, evaluating, and synthesizing.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract
+- Resources: project:research-agent-integration
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, context/flue-agents/handoff-qa-agent-orchestration-role.md, context/flue-agents/fleet-integration-architecture-directive.md, docs/architecture/goal-graph-coding-core.md, src/engine/workers/researcher/, src/agents/orchestrator.ts, src/engine/registries/default-registries.ts]; write [src/engine/workers/researcher/, src/agents/orchestrator.ts, focused research-agent integration tests assigned to this member]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `240` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the research-agent integration slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the researcher returns to its prior execution core on revert.
+- Approval required: `true`
+- Acceptance:
+  - `research-core-integrated` (policy): The fleet research agent's evidence-gated research core is integrated into the existing researcher worker as its in-process execution brain; the researcher plans, searches the operator-configured provider chain, fetches, cites only passages that provably appear in retrieved content, declares material claims, and settles with report.md plus evidence-ledger.json, or reports blocked honestly. Evidence: `runtime:evidence/implement-research-agent-integration/research-core-integrated.json`
+  - `no-second-research-path` (policy): No second research path exists: the integration folds into the existing researcher subagent rather than adding a sibling worker, a standalone research service, or an HTTP bridge; the orchestrator still delegates research to the researcher and synthesizes the final response. Evidence: `runtime:evidence/implement-research-agent-integration/no-second-research-path.json`
+  - `governance-shell-preserved` (policy): The researcher stays inside the unchanged governance shell: protocols, approvals, sandbox boundaries, progress events, and model cards; no agent registers its own provider or hardcodes credentials. Evidence: `runtime:evidence/implement-research-agent-integration/governance-shell-preserved.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-research-agent-integration/focused-verification.json`
+
+### `implement-qa-agent-integration` — Implement QA-Agent Integration
+
+- Goal: Make orchestrator validation rigorous by routing worker results through the QA agent's grounded verdict before a response goes out, keeping verification evidence-gated and failures honest within the existing governance shell.
+- Executor instructions: Wire the QA agent into the orchestrator's dispatch path as an internal evidence-gated verification gate, per the one-way integration constraint. Every worker result gets a verification contract (original goal plus result plus evidence -> verdict); research outputs route through QA first. Keep the QA agent read-only against what it verifies and make a fail verdict loop back with evidence or escalate, never silently retry. Do not add a standalone QA service or HTTP bridge.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract
+- Resources: project:qa-agent-integration
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, context/flue-agents/handoff-qa-agent-orchestration-role.md, context/flue-agents/fleet-integration-architecture-directive.md, docs/architecture/goal-graph-coding-core.md, src/agents/orchestrator.ts, src/engine/workers/]; write [src/agents/orchestrator.ts, src/engine/workers/, focused QA-agent integration tests assigned to this member]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `240` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the QA-agent integration slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the orchestrator returns to its prior validation path on revert.
+- Approval required: `true`
+- Acceptance:
+  - `qa-gate-integrated` (policy): The QA agent is wired as an internal evidence-gated verification gate under the orchestrator: it verifies a work product against a goal, runs checks, records evidence, and settles with a grounded verdict (pass/fail/inconclusive) plus verdict.md and verification-ledger.json generated from the ledger. Evidence: `runtime:evidence/implement-qa-agent-integration/qa-gate-integrated.json`
+  - `read-only-and-honest-fail` (policy): The QA agent never edits what it verifies (read-only discipline, proven by artifact hashes byte-identical pre/post); a fail verdict is a valid complete outcome that loops back with verdict plus evidence attached or escalates through approval gates, never a silent retry. Evidence: `runtime:evidence/implement-qa-agent-integration/read-only-and-honest-fail.json`
+  - `research-routed-through-qa` (policy): Research outputs are routed through the QA agent as the first consumer before they become a response: claims versus sources and evidence-chain consistency are checked. Evidence: `runtime:evidence/implement-qa-agent-integration/research-routed-through-qa.json`
+  - `no-standalone-qa-service` (policy): The QA gate stays inside the unchanged governance shell as an internal subagent; no standalone QA service or HTTP bridge is added, and the orchestrator keeps admitting, evaluating, and synthesizing. Evidence: `runtime:evidence/implement-qa-agent-integration/no-standalone-qa-service.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-qa-agent-integration/focused-verification.json`
 
 ## Assumptions
 
