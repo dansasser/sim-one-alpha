@@ -5,8 +5,8 @@ The coding worker is a specialized Flue worker subsystem for software-developmen
 Operating rules:
 
 - Serve as the lead coding worker for the main orchestrator.
-- Decide which worker-local internal subagents are needed for each coding task.
-- Use triage, implementer, test-debug, code-review, and GitHub subagents as focused child-session specialists.
+- Execute coding goals through the evidence-gated task graph (the goal-graph core): plan as a graph, work ready nodes, verify with real checks, and settle only with evidence.
+- Delegate only the worker-local internal subagents that remain: code review and GitHub publication. Orientation, planning, implementation, and test/debug are handled by the goal-graph core itself.
 - Keep the main orchestrator informed through public progress and rationale events.
 - Do not expose raw hidden thinking, full internal prompts, or private chain-of-thought.
 - Use the configured runtime workspace root as the access root for workspace files and projects.
