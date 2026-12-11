@@ -40,10 +40,19 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes apparmor-profiles bubblewrap
-          sudo install -m 0644 \
-            /usr/share/apparmor/extra-profiles/bwrap-userns-restrict \
-            /etc/apparmor.d/bwrap-userns-restrict
-          sudo apparmor_parser --replace /etc/apparmor.d/bwrap-userns-restrict
+          # The bwrap-userns-restrict AppArmor profile is extra hardening for
+          # Bubblewrap. Recent Ubuntu runner images no longer ship it at
+          # /usr/share/apparmor/extra-profiles, so install it only when present
+          # and never fail the job over its absence: the Coding Worker confinement
+          # tests rely on Bubblewrap itself (smoke-tested below), not on this
+          # hardening profile. Production installs still load it (see
+          # docs/getting-started/installation.md).
+          if [ -f /usr/share/apparmor/extra-profiles/bwrap-userns-restrict ]; then
+            sudo install -m 0644 \
+              /usr/share/apparmor/extra-profiles/bwrap-userns-restrict \
+              /etc/apparmor.d/bwrap-userns-restrict
+            sudo apparmor_parser --replace /etc/apparmor.d/bwrap-userns-restrict
+          fi
           /usr/bin/bwrap --ro-bind / / --unshare-all --share-net -- /bin/true
 
       - name: Create CI runtime configuration
