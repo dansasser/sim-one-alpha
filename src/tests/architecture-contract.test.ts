@@ -283,9 +283,6 @@ test('coding worker owns its workspace-backed lead profile', () => {
     [
       'coding-worker-code-review',
       'coding-worker-github',
-      'coding-worker-implementer',
-      'coding-worker-test-debug',
-      'coding-worker-triage',
     ],
   );
   assert.equal(subagent.tools?.some((tool) => tool.name === 'coding_github_read_context'), true);
@@ -300,8 +297,8 @@ test('coding worker owns its workspace-backed lead profile', () => {
   assert.equal(subagent.tools?.some((tool) => tool.name === 'github_auth_status'), false);
   assert.equal(subagent.tools?.some((tool) => tool.name === 'github_auth_start'), false);
   assert.equal(
-    getCodingInternalSubagentComposition(subagent.subagents.find((agent) => agent.name === 'coding-worker-implementer')!).tools.some(
-      (tool) => tool.name === 'coding_repo_apply_patch',
+    getCodingInternalSubagentComposition(subagent.subagents.find((agent) => agent.name === 'coding-worker-code-review')!).tools.some(
+      (tool) => tool.name === 'coding_repo_read_file',
     ),
     true,
   );
@@ -311,7 +308,7 @@ test('coding worker owns its workspace-backed lead profile', () => {
   assert.match(subagent.instructions ?? '', /exact value explicitly supplied by the\s+user/i);
   assert.match(subagent.instructions ?? '', /does not bypass the approval record/i);
   assert.equal(
-    getCodingInternalSubagentComposition(subagent.subagents.find((agent) => agent.name === 'coding-worker-test-debug')!).tools.some(
+    getCodingInternalSubagentComposition(subagent.subagents.find((agent) => agent.name === 'coding-worker-code-review')!).tools.some(
       (tool) => tool.name === 'coding_shell_run',
     ),
     true,

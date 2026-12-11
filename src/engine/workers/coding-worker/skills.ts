@@ -7,11 +7,11 @@ import workerAuthoring from './skills/worker-authoring/SKILL.md';
 
 export const codingWorkerSkills: Skill[] = [
   defineSkill({
-    name: 'coding-worker-triage-loop',
+    name: 'coding-worker-goal-loop',
     description:
-      'Worker-local process guidance for classifying coding tasks, deciding which internal coding subagents are needed, and producing a public triage summary.',
+      'Worker-local process guidance for executing coding goals through the evidence-gated task graph: plan as a graph, work ready nodes, verify with real checks, and settle only with evidence.',
     instructions:
-      'Classify the request, identify the minimum required context, select only the necessary worker-local subagents, and emit a concise public triage summary before implementation.',
+      'Follow the goal-graph execution core: revise the plan through update_plan, work ready nodes to verified evidence, run real checks before claiming completion, respect the git-discipline settlement gate, and report blocked honestly with a precise reason.',
   }),
   defineSkill({
     name: 'coding-worker-code-change-loop',
@@ -53,7 +53,7 @@ export function createCodingWorkerSkillCapabilityBlock(): string {
 
 The coding worker has these process skills registered as worker-local guidance:
 
-- coding-worker-triage-loop
+- coding-worker-goal-loop
 - coding-worker-code-change-loop
 - coding-worker-ci-debug-loop
 - coding-worker-code-review-loop

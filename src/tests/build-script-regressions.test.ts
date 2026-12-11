@@ -139,7 +139,7 @@ test('local research command invokes the trusted research workflow facade', () =
 test('Coding Worker process skill ids use Flue-compatible names', () => {
   const source = readFileSync('src/engine/workers/coding-worker/skills.ts', 'utf8');
   for (const name of [
-    'coding-worker-triage-loop',
+    'coding-worker-goal-loop',
     'coding-worker-code-change-loop',
     'coding-worker-ci-debug-loop',
     'coding-worker-code-review-loop',

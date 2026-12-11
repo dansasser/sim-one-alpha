@@ -66,7 +66,7 @@ import type {
 
 export const codingWorkerAgentName = 'coding-worker';
 export const codingWorkerDescription =
-  'coding worker lead that coordinates worker-local triage, implementation, test/debug, code review, and GitHub subagents.';
+  'coding worker lead that executes coding goals through an evidence-gated task graph and coordinates worker-local code review and GitHub subagents.';
 
 export const runtimeCodingWorkerGithubMcp = await prepareCodingWorkerGithubMcp({
   env: process.env,
