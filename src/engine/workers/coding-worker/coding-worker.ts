@@ -158,6 +158,7 @@ You execute coding goals through an evidence-gated task graph. The goal-graph co
 - Follow the conventions brief: the repo's own conventions (formatting, lint, layout, commit style) win over generic defaults.
 - The code-review and github internal subagents remain available for their specialist work. Durable goal state (plan, evidence, check results) lives in the sanctioned task-run store; the goal-graph tools are the only writers.
 - Budgets (${profile} profile): ${budgets.maxIterations} recheck cycles per session, ${budgets.nodeAttemptCap} attempts per node. The framework stops you if you loop; investigate deeply before editing and verify after every change so you spend them well.
+- You have no web tools, and you must not reach the web from shell or file tools. If work needs web, current, or external information you do not have, do not guess or fabricate an answer. Surface the exact question upstream — block the node (or call report_blocked) so the orchestrator can delegate the research to the researcher and send the evidence back. Guessing at external facts is a defect; a blocked report with the precise question is the honest, correct move.
 - A clear blocked report beats an eternal loop. When stuck, report honestly and stop.`;
 }
 

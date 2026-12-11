@@ -484,7 +484,7 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
     defineTool({
       name: 'report_blocked',
       description:
-        'Report that the task cannot be completed as asked and stop working. Use when you are missing information, need a decision only the operator can make, or the environment prevents progress. Provide a precise reason: what you tried, the exact blocker, and what the operator would need to provide. After calling this, stop — do not keep working.',
+        'Report that the task cannot be completed as asked and stop working. Use when you are missing information, need a decision only the operator can make, the environment prevents progress, or the work needs web, current, or external information you do not have (you have no web tools — do not guess; the orchestrator will delegate the research to the researcher). Provide a precise reason: what you tried, the exact blocker or question, and what the operator would need to provide. After calling this, stop — do not keep working.',
       input: v.object({
         reason: v.pipe(
           v.string(),
