@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: 8c91037f6ff340293fbce499e53a948e0aec90d345358b33d97bfa64e1ea47a6 -->
+<!-- development-graph-sha256: 2a5a2c5fef0acdbcfb0eb80282abd9837463423159dec5af3735572e2dd5d68f -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,7 +9,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `82` |
+| Graph version | `83` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
@@ -18,7 +18,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `8c91037f6ff340293fbce499e53a948e0aec90d345358b33d97bfa64e1ea47a6` |
+| Canonical checksum | `2a5a2c5fef0acdbcfb0eb80282abd9837463423159dec5af3735572e2dd5d68f` |
 
 ## Flow
 
@@ -124,6 +124,7 @@ flowchart TD
     n_resolve_d15_goal_graph_durable_state{"Resolve D15 Goal-Graph Durable State\\n(decision / planned)"}
     n_resolve_d16_bounded_loop_budgets{"Resolve D16 Bounded Loop Budgets\\n(decision / planned)"}
     n_specify_goal_graph_coding_core["Specify Goal-Graph Coding Core\\n(work / planned)"]
+    n_implement_goal_graph_contracts_slice["Implement Goal-Graph Contracts Slice\\n(work / planned)"]
     n_baseline_context -- "consumes" --> n_install_dependencies
     n_install_dependencies -- "consumes" --> n_fetch_embedding_model
     n_install_dependencies -- "consumes" --> n_build_wasm_memory
@@ -971,6 +972,21 @@ flowchart TD
     n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_plan_implementation
     n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_review_architecture_security
     n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_plan_implementation -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_approve_beta_release_contract -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_approve_beta_release_contract -- "approves" --> n_implement_goal_graph_contracts_slice
+    n_approve_beta_release_contract -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_specify_goal_graph_coding_core -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_resolve_d13_gorombo_connect_model_card -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_resolve_d15_goal_graph_durable_state -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_resolve_d16_bounded_loop_budgets -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_implement_goal_graph_contracts_slice -- "consumes" --> n_integrate_and_repair
+    n_implement_goal_graph_contracts_slice -. "invalidates" .-> n_integrate_and_repair
 ```
 
 ## Nodes
@@ -1077,6 +1093,7 @@ flowchart TD
 | `resolve-d15-goal-graph-durable-state` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record where the goal-graph core's durable task state lives without creating a competing writable authority. | decision:d15-goal-graph-durable-state |
 | `resolve-d16-bounded-loop-budgets` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record the bounded-loop budgets that replace the phase-loop turn guard and replan budget. | decision:d16-bounded-loop-budgets |
 | `specify-goal-graph-coding-core` | `work` | `planned` | agent: SIM-ONE architecture adapter | Specify the re-constitution of the Coding Worker execution core around the evidence-gated goal graph, under the unchanged worker governance shell, with model-card routing, subagent disposition, durable-state mapping, and budget profiles bound to D13-D16. | artifact:goal-graph-coding-core-spec |
+| `implement-goal-graph-contracts-slice` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Land the shared contracts of the goal-graph coding core so later slices can replace the phase loop, adopt the worker-local tools, and reconcile subagent disposition without re-opening contract decisions. | artifact:goal-graph-contracts-slice-change |
 
 ## Edges
 
@@ -1929,6 +1946,21 @@ flowchart TD
 | `decide-d16-to-plan-implementation` | `resolve-d16-bounded-loop-budgets` | `consumes` | `plan-implementation` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
 | `decide-d16-to-review-architecture-security` | `resolve-d16-bounded-loop-budgets` | `consumes` | `review-architecture-security` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
 | `decide-d16-to-integrate-and-repair` | `resolve-d16-bounded-loop-budgets` | `consumes` | `integrate-and-repair` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `plan-to-goal-graph-contracts-slice-consumes` | `plan-implementation` | `consumes` | `implement-goal-graph-contracts-slice` | The goal-graph contracts slice requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-goal-graph-contracts-slice` | `plan-implementation` | `invalidates` | `implement-goal-graph-contracts-slice` | A material implementation-plan change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `beta-contract-to-goal-graph-contracts-slice-consumes` | `approve-beta-release-contract` | `consumes` | `implement-goal-graph-contracts-slice` | The goal-graph contracts slice requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-goal-graph-contracts-slice` | `approve-beta-release-contract` | `approves` | `implement-goal-graph-contracts-slice` | The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval. | artifact:beta-release-contract | — |
+| `beta-contract-invalidates-goal-graph-contracts-slice` | `approve-beta-release-contract` | `invalidates` | `implement-goal-graph-contracts-slice` | A material beta-contract change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `goal-graph-spec-to-contracts-slice-consumes` | `specify-goal-graph-coding-core` | `consumes` | `implement-goal-graph-contracts-slice` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-invalidates-contracts-slice` | `specify-goal-graph-coding-core` | `invalidates` | `implement-goal-graph-contracts-slice` | A material change to the goal-graph coding core specification invalidates the contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `d13-to-goal-graph-contracts-slice-consumes` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `implement-goal-graph-contracts-slice` | The contracts slice declares the Gorombo Connect model route from the resolved D13 decision. | decision:d13-gorombo-connect-model-card | — |
+| `d13-invalidates-goal-graph-contracts-slice` | `resolve-d13-gorombo-connect-model-card` | `invalidates` | `implement-goal-graph-contracts-slice` | A material D13 change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `d15-to-goal-graph-contracts-slice-consumes` | `resolve-d15-goal-graph-durable-state` | `consumes` | `implement-goal-graph-contracts-slice` | The contracts slice maps durable goal-graph state into the sanctioned task-run record from the resolved D15 decision. | decision:d15-goal-graph-durable-state | — |
+| `d15-invalidates-goal-graph-contracts-slice` | `resolve-d15-goal-graph-durable-state` | `invalidates` | `implement-goal-graph-contracts-slice` | A material D15 change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `d16-to-goal-graph-contracts-slice-consumes` | `resolve-d16-bounded-loop-budgets` | `consumes` | `implement-goal-graph-contracts-slice` | The contracts slice declares the D16 budget profiles at the resolved values. | decision:d16-bounded-loop-budgets | — |
+| `d16-invalidates-goal-graph-contracts-slice` | `resolve-d16-bounded-loop-budgets` | `invalidates` | `implement-goal-graph-contracts-slice` | A material D16 change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `goal-graph-contracts-slice-to-integration-consumes` | `implement-goal-graph-contracts-slice` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `goal-graph-contracts-slice-invalidates-integration` | `implement-goal-graph-contracts-slice` | `invalidates` | `integrate-and-repair` | A material goal-graph contracts slice change invalidates the integrated change. | artifact:integrated-change | — |
 
 ## Node contracts
 
@@ -2237,7 +2269,7 @@ flowchart TD
 
 - Goal: Combine selected domain outputs into one coherent change set, resolve cross-domain contract issues, and apply bounded repairs from verification or observation evidence.
 - Executor instructions: Integrate only authorized outputs. Before every integration or repair mutation, call the already active Coding Worker approval service with the exact run, failed evidence, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Preserve unrelated verified branches, route failures to the owning domain, and emit a complete diff plus typed progress record. Reconcile the implementation plan's exact file-ownership matrix before combining changes; a file with multiple parallel producers is a failed integration precondition, not an automatic merge.
-- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:goal-graph-contracts-slice-change
 - Resources: project:core-contracts, project:agent-runtime, project:memory-retrieval, project:capabilities-security, project:ingress-operations, project:product-delivery
 - Permissions: read [artifact:beta-release-contract, authorized project tree, domain change artifacts, verification evidence, artifact:runtime-configuration-consolidation-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md]; write [authorized project files across affected domains, excluding src/AGENTS.md]; external [—]; destructive `false`
 - Execution: max `3` attempt(s), `180` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
@@ -3660,6 +3692,25 @@ flowchart TD
   - `delivery-slices-bounded` (review): Implementation is sequenced into dependency-ordered, stackable milestones whose pull requests each remain below 100 changed files, with shared contracts landing before dependent slices. Evidence: `docs/architecture/goal-graph-coding-core.md`
   - `verification-mapped` (test): The specification names focused and full verification for the goal-graph state machine, evidence gates, budget enforcement, approval gating, progress events, and worker integration. Evidence: `docs/architecture/goal-graph-coding-core.md`
   - `architecture-indexed` (review): The specification is registered in the architecture documentation index and the repository documentation checker passes. Evidence: `docs/architecture/README.md`
+
+### `implement-goal-graph-contracts-slice` — Implement Goal-Graph Contracts Slice
+
+- Goal: Land the shared contracts of the goal-graph coding core so later slices can replace the phase loop, adopt the worker-local tools, and reconcile subagent disposition without re-opening contract decisions.
+- Executor instructions: Implement the goal-graph coding core contracts slice: shared goal-graph schemas bound to the Coding Worker result contracts, the gorombo-connect provider module and qwen4-35b-a3b-512k model card under the model card contract (D13), and durable goal-graph state mapped into the sanctioned task-run store boundary (D15) with the D16 budget profiles declared. Stay inside the slice; do not replace the phase loop, adopt worker-local tools, or change internal subagent profiles.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Resources: project:goal-graph-contracts-slice
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, docs/architecture/goal-graph-coding-core.md, doc/decisions/d13-gorombo-connect-model-card.md, doc/decisions/d15-goal-graph-durable-state.md, doc/decisions/d16-bounded-loop-budgets.md, src/core/models/, src/core/schemas/, src/engine/workers/coding-worker/, sim-one.config.example]; write [src/core/schemas/goal-graph.ts, src/core/models/providers/gorombo-connect/, src/engine/workers/coding-worker/goal-graph/, focused goal-graph and model-card tests assigned to this member, sim-one.config.example registration for the card environment variables]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `300` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the goal-graph contracts slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the additive task-run store field and provider registration are inert until the core-loop slice consumes them.
+- Approval required: `true`
+- Acceptance:
+  - `contracts-bound-to-worker-results` (test): Goal-graph schemas bind the goal loop, task graph, check runs, and D16 budget profiles to the Coding Worker result contracts; focused unit tests cover schema validation, ready-node derivation, budget profile values, and phase-to-status mappings. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/contracts-bound-to-worker-results.json`
+  - `model-card-route-d13` (policy): The gorombo-connect provider module and qwen4-35b-a3b-512k model card follow D13: card-bound selection through the existing registry, env-declared credentials, fail-closed validation when the card is selected without a key, and no hardcoded provider registration inside the worker. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/model-card-route-d13.json`
+  - `durable-state-single-authority-d15` (policy): Durable goal-graph state persists inside the sanctioned CodingTaskRunRecord (validated on read, deep-cloned on access) per D15; no competing writable store exists, and the plan-item, verification-evidence, and task-run-status projections are unit-tested. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/durable-state-single-authority-d15.json`
+  - `budget-profiles-declared-d16` (review): The D16 budget profiles are declared at the resolved values (task 12/3/4, repo 24/5/6); enforcement is out of scope for this slice and lands with the core loop. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/budget-profiles-declared-d16.json`
+  - `slice-scope-discipline` (policy): The change lands contracts only: no goal-graph loop replaces the phase loop, no worker-local tools are adopted, and no internal subagent profile changes in this slice. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/slice-scope-discipline.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/focused-verification.json`
 
 ## Assumptions
 
