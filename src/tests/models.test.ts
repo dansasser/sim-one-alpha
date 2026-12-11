@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { codexBrainCard, deepseekV4ProCard, kimiK26RunpodCard, kimik27codeCard, minimaxM3Card, qwen35Card, resolveModelCard } from '../core/models/catalog.js';
+import { codexBrainCard, deepseekV4ProCard, kimiK26RunpodCard, kimik27codeCard, minimaxM3Card, qwen35Card, qwen435bA3b512kGoromboConnectCard, resolveModelCard } from '../core/models/catalog.js';
 import { configureRuntimeModels, createModelRegistry, selectModelCardForRole } from '../core/models/index.js';
 import { agentModelCardToPiModel, createOpenAICompatibleProvider } from '../core/models/pi-provider.js';
+import { registerGoromboConnectProvider } from '../core/models/providers/gorombo-connect/index.js';
 import { registerOllamaCloudProvider } from '../core/models/providers/ollama-cloud/index.js';
 import { resolveOllamaLocalProviderRegistration } from '../core/models/providers/ollama-local/index.js';
 import { registerRunpodProvider } from '../core/models/providers/runpod/index.js';
@@ -78,6 +79,54 @@ test('RunPod Kimi K2.6 card uses the dedicated OpenAI-compatible chat provider',
   assert.equal(kimiK26RunpodCard.env?.baseUrl, 'RUNPOD_CHAT_BASE_URL');
   assert.equal(kimiK26RunpodCard.contextWindow, 262_144);
   assert.equal(kimiK26RunpodCard.maxOutputTokens, 32_768);
+});
+
+test('Gorombo Connect Qwen card binds the goal-graph coding core model route (D13)', () => {
+  assert.equal(qwen435bA3b512kGoromboConnectCard.key, 'qwen4-35b-a3b-512k-gorombo-connect');
+  assert.equal(qwen435bA3b512kGoromboConnectCard.providerId, 'gorombo-connect');
+  assert.equal(qwen435bA3b512kGoromboConnectCard.modelId, 'qwen4-35b-a3b-512k');
+  assert.equal(qwen435bA3b512kGoromboConnectCard.specifier, 'gorombo-connect/qwen4-35b-a3b-512k');
+  assert.equal(qwen435bA3b512kGoromboConnectCard.env?.apiKey, 'GOROMBO_CONNECT_API_KEY');
+  assert.equal(qwen435bA3b512kGoromboConnectCard.env?.baseUrl, 'GOROMBO_CONNECT_BASE_URL');
+  assert.equal(qwen435bA3b512kGoromboConnectCard.contextWindow, 512_000);
+  assert.equal(qwen435bA3b512kGoromboConnectCard.maxOutputTokens, 16_384);
+  assert.ok(qwen435bA3b512kGoromboConnectCard.roles.includes('coding'));
+  assert.ok(qwen435bA3b512kGoromboConnectCard.capabilities.includes('tools'));
+  assert.ok(qwen435bA3b512kGoromboConnectCard.capabilities.includes('long-context'));
+});
+
+test('model registry selects the Gorombo Connect Qwen card by config model card key', () => {
+  const registry = configureRuntimeModels({
+    GOROMBO_CONNECT_API_KEY: 'test-key',
+  }, {
+    config: {
+      version: 1,
+      models: {
+        primary: 'qwen4-35b-a3b-512k-gorombo-connect',
+      },
+    },
+  });
+
+  assert.equal(registry.selectedModelCard.key, 'qwen4-35b-a3b-512k-gorombo-connect');
+  assert.equal(registry.selectedModelCard.specifier, 'gorombo-connect/qwen4-35b-a3b-512k');
+});
+
+test('runtime config requires the Gorombo Connect key when the card is selected', () => {
+  assert.throws(
+    () => configureRuntimeModels({}, {
+      config: {
+        version: 1,
+        models: {
+          primary: 'qwen4-35b-a3b-512k-gorombo-connect',
+        },
+      },
+    }),
+    /GOROMBO_CONNECT_API_KEY is required for Gorombo Connect model cards/,
+  );
+});
+
+test('Gorombo Connect provider registration tolerates an empty card list', () => {
+  assert.doesNotThrow(() => registerGoromboConnectProvider({ GOROMBO_CONNECT_API_KEY: 'test-key' }, []));
 });
 
 test('model registry selects RunPod Kimi K2.6 by config model card key', () => {
@@ -243,6 +292,7 @@ test('model cards can be resolved from Flue specifier', () => {
   assert.equal(resolveModelCard('ollama-cloud/qwen3.5:397b')?.key, 'qwen3-5-cloud');
   assert.equal(resolveModelCard('runpod/kimi-k2.6')?.key, 'kimi-k2-6-runpod');
   assert.equal(resolveModelCard('codex-brain/gpt-5.5')?.key, 'codex-brain');
+  assert.equal(resolveModelCard('gorombo-connect/qwen4-35b-a3b-512k')?.key, 'qwen4-35b-a3b-512k-gorombo-connect');
 });
 
 test('unknown model specifier returns undefined', () => {

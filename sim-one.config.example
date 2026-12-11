@@ -120,6 +120,12 @@ RUNPOD_API_BASE_URL=
 RUNPOD_IMAGE_MODELS_PATH=
 GOROMBO_IMAGE_OUTPUT_DIR=
 
+# Gorombo Connect (goal-graph coding core model route, D13)
+# secret; required when a Gorombo Connect model card is selected
+GOROMBO_CONNECT_API_KEY=
+# optional URL; default: https://connect.gorombo.com/qwen/v1
+GOROMBO_CONNECT_BASE_URL=
+
 # Runtime storage and workspace
 # runtime-relative paths; blank values use packaged defaults
 GOROMBO_APPROVAL_ROOT=
