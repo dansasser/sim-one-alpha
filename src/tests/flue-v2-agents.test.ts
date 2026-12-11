@@ -38,7 +38,11 @@ test('worker skill resources use Flue 2 imports and complete inline definitions'
 
   assert.doesNotMatch(source, /with \{ type: ['"]skill['"] \}/);
   assert.match(source, /defineSkill\(\{/);
-  assert.equal(source.match(/instructions:/g)?.length, 5);
+  // Three inline process skills after the goal-graph consolidation:
+  // coding-worker-goal-loop, coding-worker-code-review-loop, and
+  // coding-worker-github-pr-loop. The authoring skills are imported
+  // SKILL.md resources, not inline definitions.
+  assert.equal(source.match(/instructions:/g)?.length, 3);
 });
 
 test('orchestrator mounts only lead-worker Flue 2 delegates', () => {
