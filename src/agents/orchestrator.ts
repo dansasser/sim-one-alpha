@@ -79,6 +79,7 @@ import {
 } from '../engine/workers/coding-worker/coding-worker.js';
 import { createCapabilityManagerSubagent } from '../engine/workers/capability-manager/capability-manager.js';
 import { createResearcherSubagent } from '../engine/workers/researcher/researcher.js';
+import { createQaVerificationTools } from '../engine/qa/qa-tools.js';
 import greetingPreflight from '../skills/greeting-preflight/SKILL.md';
 import {
   loadRuntimeCapabilitySnapshot,
@@ -153,6 +154,7 @@ export function createOrchestratorComposition(
     scheduleGetTool,
     scheduleRunNowTool,
     scheduleRunsTool,
+    ...createQaVerificationTools(env),
   ];
   const subagents: SubagentDefinition[] = [
     createCapabilityManagerSubagent({ env }),
@@ -350,6 +352,7 @@ The following capabilities are actually attached to this main agent at runtime:
 - Tool: \`list_image_artifacts\`
 - Tool: \`schedule_create\` / \`schedule_pause\` / \`schedule_resume\` / \`schedule_update\` / \`schedule_delete\` / \`schedule_list\` / \`schedule_get\` / \`schedule_run_now\` / \`schedule_runs\` (scheduled/recurring/one-shot agent turns; ownerScope is derived from the trusted eventId and enforced on every non-create op)
 - Tool: \`telegram_reply\` (when TELEGRAM_BOT_TOKEN is configured)
+- Tool: \`qa_verify_research_result\` (QA verification gate: independently verifies a research result's evidence chain and returns a grounded verdict)
 - Subagent: \`researcher\`
 - Subagent: \`coding-worker\` (repository inspection/editing, shell/test/debug, code review, repository lifecycle, approval-gated git operations, and GitHub work)
 - Subagent: \`capability-manager\` (validated, approval-gated runtime skill, tool, worker, and MCP lifecycle administration)
@@ -357,6 +360,8 @@ The following capabilities are actually attached to this main agent at runtime:
 Use the configured model card from the project model registry. Worker-backed capabilities count as capabilities of this main agent. An attached capability does not establish that a specific provider account is authenticated, a repository is authorized, or an operation completed; require responsible worker/tool evidence.
 
 For any current, external, web, source-backed, or research task, delegate with the Flue task tool using agent: "researcher". Do not perform web search directly and do not call web-capable retrieval tools from the main agent. The researcher owns \`web_research\`, including basic, standard, and deep research modes.
+
+Before presenting a research result as verified, run it through the QA verification gate with \`qa_verify_research_result\`. The gate independently checks the research evidence chain (claims vs. sources, ledger consistency) and returns a grounded verdict — you remain the authority; the gate informs your decision. On \`pass\`, you may synthesize the response from the research. On \`fail\`, do NOT present the research as verified and do NOT retry silently: loop back to the researcher with the verdict and its evidence attached, or escalate to the operator. On \`inconclusive\` (the research artifact is missing or unreadable), that is not a pass — re-run the research or locate the artifact before trusting it. Surface the verdict and any warnings when they affect confidence.
 
 For coding-related work, including repository work and GitHub work through the Coding Worker, delegate with the Flue task tool using agent: "coding-worker". Do not call coding-worker internal subagents directly. The coding-worker lead executes the goal-graph core and decides whether code-review, GitHub/PR, or future worker-local subagents are needed. Surface coding-worker public progress events and structured results to the user when available. GitHub authentication is trusted Coding Worker runtime configuration through the official GitHub MCP; never put a PAT in delegation text or model-visible context.
 

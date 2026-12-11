@@ -12,11 +12,9 @@ import {
   useMcpConnection,
   useTool,
 } from '@flue/runtime';
-import { join } from 'node:path';
 import '../../../core/models/runtime.js';
 import { configureRuntimeModels } from '../../../core/models/index.js';
 import type { AgentModelCard } from '../../../core/models/types.js';
-import { resolveGoromboRuntimeRoot } from '../../../core/config/runtime-root.js';
 import {
   composeWorkspaceInstructions,
   resolveWorkspaceDirectory,
@@ -32,6 +30,10 @@ import {
 } from './research/research-state.js';
 import { createResearchTools } from './research/research-tools.js';
 import { runResearchSeam } from './research/research-seam.js';
+import {
+  resolveResearchStateRoot,
+  resolveResearchWorkspaceRoot,
+} from './research/research-paths.js';
 
 export const researcherAgentName = 'researcher';
 export const researcherDescription =
@@ -211,29 +213,6 @@ function createResearchCompactionConfig(modelCard: AgentModelCard): {
     keepRecentTokens: budget.keepRecentTokens,
     model: modelCard.specifier,
   };
-}
-
-/**
- * Resolves the researcher workspace (output) root: where the report and ledger
- * sidecar are written. Defaults to a researcher directory under the trusted
- * runtime root; overridable via GOROMBO_RESEARCH_WORKSPACE_ROOT.
- */
-function resolveResearchWorkspaceRoot(env: Record<string, unknown>): string {
-  const configured = readOptionalEnv(env, 'GOROMBO_RESEARCH_WORKSPACE_ROOT');
-  if (configured) {
-    return configured;
-  }
-  const runtimeRoot = resolveGoromboRuntimeRoot({ env });
-  return join(runtimeRoot, 'researcher', 'workspace');
-}
-
-/**
- * Resolves the researcher state root: the trusted metadata root for the
- * research run store. Defaults to a researcher directory under the runtime root.
- */
-function resolveResearchStateRoot(env: Record<string, unknown>): string {
-  const runtimeRoot = resolveGoromboRuntimeRoot({ env });
-  return join(runtimeRoot, 'researcher');
 }
 
 /**
