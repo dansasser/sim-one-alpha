@@ -140,15 +140,75 @@ export const GOAL_LOOP_BUDGET_PROFILES: Record<GoalLoopBudgetProfile, GoalLoopBu
  * D15: the durable goal-graph state embedded in the sanctioned
  * CodingTaskRunRecord. The task-run store remains the single writable
  * authority; this state is persisted inside its records, never beside them.
+ *
+ * `discoveredCheck` and `conventionsBrief` are optional for backward
+ * compatibility with records written before the tool-adoption slice; the
+ * goal-graph state port treats a missing value as the explicit sentinel.
  */
+export const GoalDiscoveredCheckStateSchema = v.object({
+  command: v.string(),
+  source: v.string(),
+  manifestHash: v.string(),
+});
+
+export type GoalDiscoveredCheckState = v.InferOutput<typeof GoalDiscoveredCheckStateSchema>;
+
+/** Sentinel: nothing discovered yet (mirrors flue-coding-agent NO_DISCOVERY). */
+export const NO_GOAL_DISCOVERY: GoalDiscoveredCheckState = {
+  command: '',
+  source: '',
+  manifestHash: '',
+};
+
+export const GoalConventionsBriefStateSchema = v.object({
+  assembled: v.boolean(),
+  text: v.string(),
+  at: v.string(),
+});
+
+export type GoalConventionsBriefState = v.InferOutput<typeof GoalConventionsBriefStateSchema>;
+
+/** Sentinel: no brief assembled yet (mirrors flue-coding-agent NO_BRIEF). */
+export const NO_GOAL_BRIEF: GoalConventionsBriefState = {
+  assembled: false,
+  text: '',
+  at: '',
+};
+
 export const GoalGraphRunStateSchema = v.object({
   graph: GoalTaskGraphSchema,
   loop: GoalLoopStateSchema,
   lastCheck: v.optional(v.nullable(GoalCheckRunSchema)),
   budgets: GoalLoopBudgetsSchema,
+  discoveredCheck: v.optional(v.nullable(GoalDiscoveredCheckStateSchema)),
+  conventionsBrief: v.optional(v.nullable(GoalConventionsBriefStateSchema)),
 });
 
 export type GoalGraphRunState = v.InferOutput<typeof GoalGraphRunStateSchema>;
+
+/** Initial goal-loop state for a fresh task-run record. */
+export const INITIAL_GOAL_LOOP_STATE: GoalLoopState = {
+  phase: 'working',
+  iteration: 0,
+  noProgressStreak: 0,
+  lastSignature: null,
+  evidence: null,
+  reason: null,
+};
+
+/** Fresh durable goal-graph state for a new task run under a budget profile. */
+export function createInitialGoalGraphRunState(
+  budgets: GoalLoopBudgets,
+): GoalGraphRunState {
+  return {
+    graph: EMPTY_GOAL_TASK_GRAPH,
+    loop: { ...INITIAL_GOAL_LOOP_STATE },
+    lastCheck: null,
+    budgets: { ...budgets },
+    discoveredCheck: { ...NO_GOAL_DISCOVERY },
+    conventionsBrief: { ...NO_GOAL_BRIEF },
+  };
+}
 
 /** Pending nodes whose dependencies are all verified. */
 export function deriveReadyGoalNodes(graph: GoalTaskGraph): string[] {

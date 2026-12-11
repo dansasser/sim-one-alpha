@@ -270,6 +270,8 @@ function cloneGoalGraphRunState(state: GoalGraphRunState): GoalGraphRunState {
         }
       : {}),
     budgets: { ...state.budgets },
+    ...(state.discoveredCheck ? { discoveredCheck: { ...state.discoveredCheck } } : {}),
+    ...(state.conventionsBrief ? { conventionsBrief: { ...state.conventionsBrief } } : {}),
   };
 }
 
