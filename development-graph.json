@@ -10634,13 +10634,145 @@
       "max_traversals": null,
       "to": "integrate-and-repair",
       "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "The goal-graph subagent-disposition slice requires the current bounded implementation plan.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-to-goal-graph-subagent-disposition-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-subagent-disposition",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-subagent-disposition-change"
+      ],
+      "condition": "A material implementation-plan change invalidates the goal-graph subagent-disposition change.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-invalidates-goal-graph-subagent-disposition",
+      "max_traversals": null,
+      "to": "implement-goal-graph-subagent-disposition",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The goal-graph subagent-disposition slice requires the current owner-approved beta contract.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-to-goal-graph-subagent-disposition-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-subagent-disposition",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-approves-goal-graph-subagent-disposition",
+      "max_traversals": null,
+      "to": "implement-goal-graph-subagent-disposition",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-subagent-disposition-change"
+      ],
+      "condition": "A material beta-contract change invalidates the goal-graph subagent-disposition change.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-invalidates-goal-graph-subagent-disposition",
+      "max_traversals": null,
+      "to": "implement-goal-graph-subagent-disposition",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-coding-core-spec"
+      ],
+      "condition": "The goal-graph coding core specification is current and bound to this run.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-subagent-disposition-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-subagent-disposition",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-subagent-disposition-change"
+      ],
+      "condition": "A material change to the goal-graph coding core specification invalidates the subagent-disposition change.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-invalidates-subagent-disposition",
+      "max_traversals": null,
+      "to": "implement-goal-graph-subagent-disposition",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "decision:d14-internal-subagent-disposition"
+      ],
+      "condition": "The subagent-disposition slice implements the D14 disposition: triage, implementer, and test-debug collapse into the goal-graph core; code review and GitHub remain.",
+      "exit_condition": null,
+      "from": "resolve-d14-internal-subagent-disposition",
+      "id": "d14-to-goal-graph-subagent-disposition-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-subagent-disposition",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-subagent-disposition-change"
+      ],
+      "condition": "A material D14 change invalidates the goal-graph subagent-disposition change.",
+      "exit_condition": null,
+      "from": "resolve-d14-internal-subagent-disposition",
+      "id": "d14-invalidates-goal-graph-subagent-disposition",
+      "max_traversals": null,
+      "to": "implement-goal-graph-subagent-disposition",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-subagent-disposition-change"
+      ],
+      "condition": "Integration requires the goal-graph subagent-disposition change.",
+      "exit_condition": null,
+      "from": "implement-goal-graph-subagent-disposition",
+      "id": "goal-graph-subagent-disposition-to-integration-consumes",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:integrated-change"
+      ],
+      "condition": "A material goal-graph subagent-disposition change invalidates the integrated change.",
+      "exit_condition": null,
+      "from": "implement-goal-graph-subagent-disposition",
+      "id": "goal-graph-subagent-disposition-invalidates-integration",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "invalidates"
     }
   ],
   "entry_nodes": [
     "baseline-context"
   ],
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 85,
+  "graph_version": 86,
   "nodes": [
     {
       "acceptance": [
@@ -13179,6 +13311,11 @@
         {
           "artifact": "artifact:goal-graph-tool-adoption-change",
           "name": "goal-graph tool-adoption change",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-subagent-disposition-change",
+          "name": "goal-graph subagent-disposition change",
           "required": true
         }
       ],
@@ -22885,6 +23022,120 @@
         "coding-worker"
       ],
       "title": "Implement Goal-Graph Tool Adoption and Live Wiring",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The production worker mounts only the code-review and github internal subagents; the triage, implementer, and test-debug profiles are no longer mounted, covered by the internal-subagents and architecture-contract tests.",
+          "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/subagent-disposition-mounted.json",
+          "id": "subagent-disposition-mounted",
+          "kind": "test"
+        },
+        {
+          "criterion": "The process-skill surface is reconciled with the disposition: the triage-loop skill is replaced by a goal-loop skill describing the evidence-gated task-graph process, and the skill-name regression pin is updated.",
+          "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/skills-reconciled.json",
+          "id": "skills-reconciled",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The orchestrator routing text and the coding-worker lead description reflect the disposition: the lead executes the goal-graph core and internal subagents remain lead-only.",
+          "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/routing-reconciled.json",
+          "id": "routing-reconciled",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The bounded phase-loop harness, its delegation map, the collapsed profiles name constants, and their tool modules are retained unchanged as the test-only legacy surface, with the boundary documented.",
+          "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/harness-preserved.json",
+          "id": "harness-preserved",
+          "kind": "policy"
+        },
+        {
+          "criterion": "Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence.",
+          "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/focused-verification.json",
+          "id": "focused-verification",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+        "max_attempts": 3,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Apply the D14 subagent disposition to the production worker surface. Do not touch the bounded phase-loop harness or its delegation map; those remain the test-only legacy surface. Reconcile the lead description, orchestrator routing text, and process skills with the disposition.",
+        "kind": "agent",
+        "name": "SIM-ONE Coding Worker lead"
+      },
+      "goal": "Collapse the triage, implementer, and test-debug internal subagents into the goal-graph execution core per D14, retaining code review and GitHub, and reconcile the worker surface text and skills with the disposition.",
+      "id": "implement-goal-graph-subagent-disposition",
+      "inputs": [
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:beta-release-contract",
+          "name": "0.1.0 Beta release contract approval",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-coding-core-spec",
+          "name": "goal-graph coding core specification",
+          "required": true
+        },
+        {
+          "artifact": "decision:d14-internal-subagent-disposition",
+          "name": "resolved subagent disposition decision",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:goal-graph-subagent-disposition-change",
+          "format": "git-diff-or-no-change-record",
+          "name": "goal-graph subagent-disposition change"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:implementation-plan",
+          "artifact:beta-release-contract",
+          "artifact:goal-graph-coding-core-spec",
+          "decision:d14-internal-subagent-disposition",
+          "docs/architecture/goal-graph-coding-core.md",
+          "doc/decisions/d14-internal-subagent-disposition.md",
+          "src/engine/workers/coding-worker/",
+          "src/agents/orchestrator.ts"
+        ],
+        "write": [
+          "src/engine/workers/coding-worker/subagents/",
+          "src/engine/workers/coding-worker/coding-worker.ts",
+          "src/engine/workers/coding-worker/skills.ts",
+          "src/agents/orchestrator.ts",
+          "focused goal-graph subagent-disposition tests assigned to this member"
+        ]
+      },
+      "resources": [
+        "project:goal-graph-subagent-disposition"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Changes approval-service-authorized files for the goal-graph subagent-disposition slice.",
+        "level": "reversible",
+        "rollback": "Restore this member's exclusively owned files from the pre-change Git commit; the production worker returns to the five-profile mount on revert."
+      },
+      "state": "planned",
+      "tags": [
+        "implementation",
+        "goal-graph",
+        "subagent-disposition",
+        "coding-worker"
+      ],
+      "title": "Implement Goal-Graph Subagent Disposition",
       "type": "work"
     }
   ],

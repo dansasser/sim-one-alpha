@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: 200cb882baf9592a0866c254a94b1479f5ee138b98888aadd79b602e03e8410d -->
+<!-- development-graph-sha256: f920fe06d370009fff5474e5b32c83c18aedcc0c7f64095df743e294ad717a7c -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,7 +9,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `85` |
+| Graph version | `86` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
@@ -18,7 +18,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `200cb882baf9592a0866c254a94b1479f5ee138b98888aadd79b602e03e8410d` |
+| Canonical checksum | `f920fe06d370009fff5474e5b32c83c18aedcc0c7f64095df743e294ad717a7c` |
 
 ## Flow
 
@@ -127,6 +127,7 @@ flowchart TD
     n_implement_goal_graph_contracts_slice["Implement Goal-Graph Contracts Slice\\n(work / planned)"]
     n_implement_goal_graph_core_loop["Implement Goal-Graph Loop Decision Core\\n(work / planned)"]
     n_implement_goal_graph_tool_adoption["Implement Goal-Graph Tool Adoption and Live Wiring\\n(work / planned)"]
+    n_implement_goal_graph_subagent_disposition["Implement Goal-Graph Subagent Disposition\\n(work / planned)"]
     n_baseline_context -- "consumes" --> n_install_dependencies
     n_install_dependencies -- "consumes" --> n_fetch_embedding_model
     n_install_dependencies -- "consumes" --> n_build_wasm_memory
@@ -1015,6 +1016,17 @@ flowchart TD
     n_resolve_d16_bounded_loop_budgets -. "invalidates" .-> n_implement_goal_graph_tool_adoption
     n_implement_goal_graph_tool_adoption -- "consumes" --> n_integrate_and_repair
     n_implement_goal_graph_tool_adoption -. "invalidates" .-> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_goal_graph_subagent_disposition
+    n_plan_implementation -. "invalidates" .-> n_implement_goal_graph_subagent_disposition
+    n_approve_beta_release_contract -- "consumes" --> n_implement_goal_graph_subagent_disposition
+    n_approve_beta_release_contract -- "approves" --> n_implement_goal_graph_subagent_disposition
+    n_approve_beta_release_contract -. "invalidates" .-> n_implement_goal_graph_subagent_disposition
+    n_specify_goal_graph_coding_core -- "consumes" --> n_implement_goal_graph_subagent_disposition
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_implement_goal_graph_subagent_disposition
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_implement_goal_graph_subagent_disposition
+    n_resolve_d14_internal_subagent_disposition -. "invalidates" .-> n_implement_goal_graph_subagent_disposition
+    n_implement_goal_graph_subagent_disposition -- "consumes" --> n_integrate_and_repair
+    n_implement_goal_graph_subagent_disposition -. "invalidates" .-> n_integrate_and_repair
 ```
 
 ## Nodes
@@ -1124,6 +1136,7 @@ flowchart TD
 | `implement-goal-graph-contracts-slice` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Land the shared contracts of the goal-graph coding core so later slices can replace the phase loop, adopt the worker-local tools, and reconcile subagent disposition without re-opening contract decisions. | artifact:goal-graph-contracts-slice-change |
 | `implement-goal-graph-core-loop` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Build the goal-graph loop decision core — the enforcement seam, budget enforcement, and completion/honest-blocked gates — so the phase-loop replacement and model-facing tools can land without re-opening core-loop decisions. | artifact:goal-graph-core-loop-change |
 | `implement-goal-graph-tool-adoption` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Adopt the goal-graph tools as worker-local typed tools and make the goal-graph loop the live execution core of the Coding Worker, with the enforcement seam running at every would-stop point. | artifact:goal-graph-tool-adoption-change |
+| `implement-goal-graph-subagent-disposition` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Collapse the triage, implementer, and test-debug internal subagents into the goal-graph execution core per D14, retaining code review and GitHub, and reconcile the worker surface text and skills with the disposition. | artifact:goal-graph-subagent-disposition-change |
 
 ## Edges
 
@@ -2017,6 +2030,17 @@ flowchart TD
 | `d16-invalidates-goal-graph-tool-adoption` | `resolve-d16-bounded-loop-budgets` | `invalidates` | `implement-goal-graph-tool-adoption` | A material D16 change invalidates the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
 | `goal-graph-tool-adoption-to-integration-consumes` | `implement-goal-graph-tool-adoption` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
 | `goal-graph-tool-adoption-invalidates-integration` | `implement-goal-graph-tool-adoption` | `invalidates` | `integrate-and-repair` | A material goal-graph tool-adoption change invalidates the integrated change. | artifact:integrated-change | — |
+| `plan-to-goal-graph-subagent-disposition-consumes` | `plan-implementation` | `consumes` | `implement-goal-graph-subagent-disposition` | The goal-graph subagent-disposition slice requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-goal-graph-subagent-disposition` | `plan-implementation` | `invalidates` | `implement-goal-graph-subagent-disposition` | A material implementation-plan change invalidates the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `beta-contract-to-goal-graph-subagent-disposition-consumes` | `approve-beta-release-contract` | `consumes` | `implement-goal-graph-subagent-disposition` | The goal-graph subagent-disposition slice requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-goal-graph-subagent-disposition` | `approve-beta-release-contract` | `approves` | `implement-goal-graph-subagent-disposition` | The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval. | artifact:beta-release-contract | — |
+| `beta-contract-invalidates-goal-graph-subagent-disposition` | `approve-beta-release-contract` | `invalidates` | `implement-goal-graph-subagent-disposition` | A material beta-contract change invalidates the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `goal-graph-spec-to-subagent-disposition-consumes` | `specify-goal-graph-coding-core` | `consumes` | `implement-goal-graph-subagent-disposition` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-invalidates-subagent-disposition` | `specify-goal-graph-coding-core` | `invalidates` | `implement-goal-graph-subagent-disposition` | A material change to the goal-graph coding core specification invalidates the subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `d14-to-goal-graph-subagent-disposition-consumes` | `resolve-d14-internal-subagent-disposition` | `consumes` | `implement-goal-graph-subagent-disposition` | The subagent-disposition slice implements the D14 disposition: triage, implementer, and test-debug collapse into the goal-graph core; code review and GitHub remain. | decision:d14-internal-subagent-disposition | — |
+| `d14-invalidates-goal-graph-subagent-disposition` | `resolve-d14-internal-subagent-disposition` | `invalidates` | `implement-goal-graph-subagent-disposition` | A material D14 change invalidates the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `goal-graph-subagent-disposition-to-integration-consumes` | `implement-goal-graph-subagent-disposition` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `goal-graph-subagent-disposition-invalidates-integration` | `implement-goal-graph-subagent-disposition` | `invalidates` | `integrate-and-repair` | A material goal-graph subagent-disposition change invalidates the integrated change. | artifact:integrated-change | — |
 
 ## Node contracts
 
@@ -2325,7 +2349,7 @@ flowchart TD
 
 - Goal: Combine selected domain outputs into one coherent change set, resolve cross-domain contract issues, and apply bounded repairs from verification or observation evidence.
 - Executor instructions: Integrate only authorized outputs. Before every integration or repair mutation, call the already active Coding Worker approval service with the exact run, failed evidence, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Preserve unrelated verified branches, route failures to the owning domain, and emit a complete diff plus typed progress record. Reconcile the implementation plan's exact file-ownership matrix before combining changes; a file with multiple parallel producers is a failed integration precondition, not an automatic merge.
-- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:goal-graph-contracts-slice-change, artifact:goal-graph-core-loop-change, artifact:goal-graph-tool-adoption-change
+- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:goal-graph-contracts-slice-change, artifact:goal-graph-core-loop-change, artifact:goal-graph-tool-adoption-change, artifact:goal-graph-subagent-disposition-change
 - Resources: project:core-contracts, project:agent-runtime, project:memory-retrieval, project:capabilities-security, project:ingress-operations, project:product-delivery
 - Permissions: read [artifact:beta-release-contract, authorized project tree, domain change artifacts, verification evidence, artifact:runtime-configuration-consolidation-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md]; write [authorized project files across affected domains, excluding src/AGENTS.md]; external [—]; destructive `false`
 - Execution: max `3` attempt(s), `180` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
@@ -3805,6 +3829,24 @@ flowchart TD
   - `contract-replaced` (policy): The goal-graph loop contract replaces the phase-loop contract on the production worker surface; the phase-loop contract remains only on the bounded harness surface used by tests. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/contract-replaced.json`
   - `single-authority-d15` (policy): Durable goal state (graph, loop, last check, discovery cache, conventions brief) persists only inside CodingTaskRunRecord.goalGraph through the task-run store; there is no competing writable store and no usePersistentState in the worker. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/single-authority-d15.json`
   - `focused-verification` (test): Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/focused-verification.json`
+
+### `implement-goal-graph-subagent-disposition` — Implement Goal-Graph Subagent Disposition
+
+- Goal: Collapse the triage, implementer, and test-debug internal subagents into the goal-graph execution core per D14, retaining code review and GitHub, and reconcile the worker surface text and skills with the disposition.
+- Executor instructions: Apply the D14 subagent disposition to the production worker surface. Do not touch the bounded phase-loop harness or its delegation map; those remain the test-only legacy surface. Reconcile the lead description, orchestrator routing text, and process skills with the disposition.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d14-internal-subagent-disposition
+- Resources: project:goal-graph-subagent-disposition
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d14-internal-subagent-disposition, docs/architecture/goal-graph-coding-core.md, doc/decisions/d14-internal-subagent-disposition.md, src/engine/workers/coding-worker/, src/agents/orchestrator.ts]; write [src/engine/workers/coding-worker/subagents/, src/engine/workers/coding-worker/coding-worker.ts, src/engine/workers/coding-worker/skills.ts, src/agents/orchestrator.ts, focused goal-graph subagent-disposition tests assigned to this member]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `180` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the goal-graph subagent-disposition slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the production worker returns to the five-profile mount on revert.
+- Approval required: `true`
+- Acceptance:
+  - `subagent-disposition-mounted` (test): The production worker mounts only the code-review and github internal subagents; the triage, implementer, and test-debug profiles are no longer mounted, covered by the internal-subagents and architecture-contract tests. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/subagent-disposition-mounted.json`
+  - `skills-reconciled` (policy): The process-skill surface is reconciled with the disposition: the triage-loop skill is replaced by a goal-loop skill describing the evidence-gated task-graph process, and the skill-name regression pin is updated. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/skills-reconciled.json`
+  - `routing-reconciled` (policy): The orchestrator routing text and the coding-worker lead description reflect the disposition: the lead executes the goal-graph core and internal subagents remain lead-only. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/routing-reconciled.json`
+  - `harness-preserved` (policy): The bounded phase-loop harness, its delegation map, the collapsed profiles name constants, and their tool modules are retained unchanged as the test-only legacy surface, with the boundary documented. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/harness-preserved.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/focused-verification.json`
 
 ## Assumptions
 

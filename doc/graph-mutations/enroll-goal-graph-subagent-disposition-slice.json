@@ -1,0 +1,713 @@
+{
+  "schema_version": 1,
+  "mutation_id": "enroll-goal-graph-subagent-disposition-slice",
+  "rationale": "Enroll the goal-graph subagent-disposition slice as a governed implementation member so the D14 disposition lands under the lifecycle: an implement-goal-graph-subagent-disposition node bound to the implementation plan, the owner-approved beta contract, the goal-graph coding core specification, and the resolved D14 decision, with the integration lane consuming its change artifact. Mirrors the enroll-goal-graph-tool-adoption-slice and enroll-goal-graph-core-loop-implementation-slice precedents.",
+  "evidence": [
+    "user-direction:2026-12-11-goal-graph-coding-core",
+    "docs/architecture/goal-graph-coding-core.md",
+    "doc/graph-mutations/enroll-goal-graph-tool-adoption-slice.json",
+    "doc/graph-mutations/enroll-goal-graph-core-loop-implementation-slice.json",
+    "doc/decisions/d14-internal-subagent-disposition.md"
+  ],
+  "expected_graph_version": 85,
+  "expected_graph_checksum": "200cb882baf9592a0866c254a94b1479f5ee138b98888aadd79b602e03e8410d",
+  "new_context_version": "goal-graph-coding-core:2026-12-11",
+  "operations": [
+    {
+      "op": "replace-node",
+      "id": "integrate-and-repair",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The integrated Git diff contains only authorized files and no dependency-approval, generated-asset, secret, or unrelated worktree fallout.",
+            "evidence": "runtime:evidence/integrate-and-repair/diff-scope.json",
+            "id": "diff-authorized",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every integration or repair write is preceded by a fail-closed Coding Worker approval-service decision bound to the exact run, failed evidence, file path, proposed mutation or command, approval scope, approver, and time; denied, missing, expired, or mismatched approval prevents the write.",
+            "evidence": "runtime:evidence/integrate-and-repair/mutation-approvals.json",
+            "id": "integration-repair-mutations-approved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Shared types, schemas, registries, handoff contracts, docs, and consumers agree across every changed domain.",
+            "evidence": "runtime:evidence/integrate-and-repair/contract-check.json",
+            "id": "contracts-consistent",
+            "kind": "schema"
+          },
+          {
+            "criterion": "Each repair cites the failed evidence, preserves unrelated verified work, and remains within the declared feedback and attempt bounds.",
+            "evidence": "runtime:evidence/integrate-and-repair/repair-ledger.json",
+            "id": "repair-bounded",
+            "kind": "policy"
+          },
+          {
+            "criterion": "A repair caused by post-merge package or onboarding evidence records the superseded merged candidate and cannot return to post-merge verification until the repaired integrated diff completes fresh pre-merge verification, architecture review, owner approval, non-draft pull request checks, merge, and main-branch readback as a new artifact:release-candidate.",
+            "evidence": "runtime:evidence/integrate-and-repair/post-merge-republication.json",
+            "id": "post-merge-repair-republication-required",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every changed file has one recorded producer; shared or cross-domain files were serialized or assigned to integration, and no parallel branch silently overwrote another branch.",
+            "evidence": "runtime:evidence/integrate-and-repair/file-ownership.json",
+            "id": "parallel-file-ownership-reconciled",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Integration and repair never writes src/AGENTS.md. Any company-owned system-instruction change remains outside this ordinary lifecycle and requires a separately scoped owner-approved gate.",
+            "evidence": "runtime:evidence/integrate-and-repair/company-instruction-exclusion.json",
+            "id": "company-instruction-exclusion-preserved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The current Flue 2 migration specification is consumed and its applicable requirements are reflected in this node output.",
+            "evidence": "runtime:evidence/integrate-and-repair/flue-v2-migration.json",
+            "id": "flue-v2-migration-bound",
+            "kind": "review"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 3,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Integrate only authorized outputs. Before every integration or repair mutation, call the already active Coding Worker approval service with the exact run, failed evidence, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Preserve unrelated verified branches, route failures to the owning domain, and emit a complete diff plus typed progress record. Reconcile the implementation plan's exact file-ownership matrix before combining changes; a file with multiple parallel producers is a failed integration precondition, not an automatic merge.",
+          "kind": "hybrid",
+          "name": "SIM-ONE Coding Worker integration adapter"
+        },
+        "goal": "Combine selected domain outputs into one coherent change set, resolve cross-domain contract issues, and apply bounded repairs from verification or observation evidence.",
+        "id": "integrate-and-repair",
+        "inputs": [
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "artifact:core-contracts-change",
+            "name": "core contracts change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:agent-runtime-change",
+            "name": "agent runtime change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:memory-retrieval-change",
+            "name": "memory retrieval change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:capabilities-security-change",
+            "name": "capabilities security change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:ingress-operations-change",
+            "name": "ingress operations change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-delivery-change",
+            "name": "product delivery change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:dependency-environment",
+            "name": "dependency environment",
+            "required": true
+          },
+          {
+            "artifact": "artifact:embedding-model-assets",
+            "name": "embedding model assets",
+            "required": true
+          },
+          {
+            "artifact": "artifact:memory-wasm",
+            "name": "memory WASM artifact",
+            "required": true
+          },
+          {
+            "artifact": "artifact:typecheck-report",
+            "name": "typecheck report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:unit-test-report",
+            "name": "unit test report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:documentation-verification-report",
+            "name": "documentation verification report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:rust-test-report",
+            "name": "rust test report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:runtime-build",
+            "name": "runtime build",
+            "required": false
+          },
+          {
+            "artifact": "artifact:sim-one-tui-build",
+            "name": "SIM-ONE TUI build",
+            "required": false
+          },
+          {
+            "artifact": "artifact:sim-one-tui-product-report",
+            "name": "SIM-ONE TUI product report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:onboarding-distribution-report",
+            "name": "onboarding and distribution report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:release-package",
+            "name": "release package record",
+            "required": false
+          },
+          {
+            "artifact": "artifact:cli-build",
+            "name": "cli build",
+            "required": false
+          },
+          {
+            "artifact": "artifact:cli-behavior-report",
+            "name": "cli behavior report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:http-test-report",
+            "name": "http test report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:tui-e2e-report",
+            "name": "tui e2e report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:memory-smoke-report",
+            "name": "memory smoke report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:verification-summary",
+            "name": "verification summary",
+            "required": false
+          },
+          {
+            "artifact": "artifact:architecture-security-review",
+            "name": "architecture security review",
+            "required": false
+          },
+          {
+            "artifact": "artifact:canary-behavior-report",
+            "name": "canary behavior report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:production-observation",
+            "name": "production observation",
+            "required": false
+          },
+          {
+            "artifact": "artifact:coding-worker-progress-change",
+            "name": "live Coding Worker progress change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:coding-worker-github-flow-change",
+            "name": "Coding Worker GitHub flow change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:coding-worker-scaffold-tooling-change",
+            "name": "Coding Worker scaffold tooling change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:orchestrator-worker-verification-change",
+            "name": "orchestrator worker-verification change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:image-reasoning-worker-change",
+            "name": "image reasoning worker change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:document-index-change",
+            "name": "document-index subsystem change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:protocol-scoring-change",
+            "name": "protocol enforcement and scoring change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-configuration-consolidation-change",
+            "name": "canonical runtime configuration change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:capability-management-worker-change",
+            "name": "capability management worker change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:coding-worker-capability-authoring-change",
+            "name": "Coding Worker capability authoring change",
+            "required": true
+          },
+          {
+            "artifact": "decision:d11-shared-task-graph-engine",
+            "name": "resolved shared task graph engine decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d9-flue-native-task-graph-runtime",
+            "name": "resolved Flue-native task graph runtime decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:task-lifecycle-architecture-spec",
+            "name": "task lifecycle graph architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d7-separate-project-and-task-graphs",
+            "name": "resolved project and task lifecycle graph separation decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d8-memory-helper-task-runs",
+            "name": "resolved durable task-run storage decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d10-sealed-node-context",
+            "name": "resolved sealed per-node context decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:flue-v2-migration-spec",
+            "name": "Flue 2 migration specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-coding-core-spec",
+            "name": "goal-graph coding core specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d13-gorombo-connect-model-card",
+            "name": "resolved model routing decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d14-internal-subagent-disposition",
+            "name": "resolved subagent disposition decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d15-goal-graph-durable-state",
+            "name": "resolved durable state decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d16-bounded-loop-budgets",
+            "name": "resolved budget decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-contracts-slice-change",
+            "name": "goal-graph contracts slice change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-core-loop-change",
+            "name": "goal-graph core-loop change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-tool-adoption-change",
+            "name": "goal-graph tool-adoption change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-subagent-disposition-change",
+            "name": "goal-graph subagent-disposition change",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:integrated-change",
+            "format": "git-diff",
+            "name": "integrated change set"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:beta-release-contract",
+            "authorized project tree",
+            "domain change artifacts",
+            "verification evidence",
+            "artifact:runtime-configuration-consolidation-change",
+            "decision:d11-shared-task-graph-engine",
+            "decision:d9-flue-native-task-graph-runtime",
+            "artifact:task-lifecycle-architecture-spec",
+            "docs/architecture/task-lifecycle-graphs.md",
+            "decision:d7-separate-project-and-task-graphs",
+            "doc/decisions/d7-separate-project-and-task-graphs.md",
+            "decision:d8-memory-helper-task-runs",
+            "doc/decisions/d8-memory-helper-task-runs.md",
+            "doc/decisions/d9-flue-native-task-graph-runtime.md",
+            "decision:d10-sealed-node-context",
+            "doc/decisions/d10-sealed-node-context.md",
+            "doc/decisions/d11-shared-task-graph-engine.md",
+            "docs/architecture/flue-v2-migration.md"
+          ],
+          "write": [
+            "authorized project files across affected domains, excluding src/AGENTS.md"
+          ]
+        },
+        "resources": [
+          "project:core-contracts",
+          "project:agent-runtime",
+          "project:memory-retrieval",
+          "project:capabilities-security",
+          "project:ingress-operations",
+          "project:product-delivery"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Integrates and repairs only approval-service-authorized project files in the isolated worktree.",
+          "level": "reversible",
+          "rollback": "Restore the affected files from the pre-integration Git commit while preserving unrelated branches and evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "integration",
+          "repair",
+          "diff",
+          "progress"
+        ],
+        "title": "Integrate Change And Apply Bounded Repairs",
+        "type": "work"
+      }
+    },
+    {
+      "op": "add-node",
+      "id": "implement-goal-graph-subagent-disposition",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The production worker mounts only the code-review and github internal subagents; the triage, implementer, and test-debug profiles are no longer mounted, covered by the internal-subagents and architecture-contract tests.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/subagent-disposition-mounted.json",
+            "id": "subagent-disposition-mounted",
+            "kind": "test"
+          },
+          {
+            "criterion": "The process-skill surface is reconciled with the disposition: the triage-loop skill is replaced by a goal-loop skill describing the evidence-gated task-graph process, and the skill-name regression pin is updated.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/skills-reconciled.json",
+            "id": "skills-reconciled",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The orchestrator routing text and the coding-worker lead description reflect the disposition: the lead executes the goal-graph core and internal subagents remain lead-only.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/routing-reconciled.json",
+            "id": "routing-reconciled",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The bounded phase-loop harness, its delegation map, the collapsed profiles name constants, and their tool modules are retained unchanged as the test-only legacy surface, with the boundary documented.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/harness-preserved.json",
+            "id": "harness-preserved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence.",
+            "evidence": "runtime:evidence/implement-goal-graph-subagent-disposition/focused-verification.json",
+            "id": "focused-verification",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 3,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Apply the D14 subagent disposition to the production worker surface. Do not touch the bounded phase-loop harness or its delegation map; those remain the test-only legacy surface. Reconcile the lead description, orchestrator routing text, and process skills with the disposition.",
+          "kind": "agent",
+          "name": "SIM-ONE Coding Worker lead"
+        },
+        "goal": "Collapse the triage, implementer, and test-debug internal subagents into the goal-graph execution core per D14, retaining code review and GitHub, and reconcile the worker surface text and skills with the disposition.",
+        "id": "implement-goal-graph-subagent-disposition",
+        "inputs": [
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-coding-core-spec",
+            "name": "goal-graph coding core specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d14-internal-subagent-disposition",
+            "name": "resolved subagent disposition decision",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:goal-graph-subagent-disposition-change",
+            "format": "git-diff-or-no-change-record",
+            "name": "goal-graph subagent-disposition change"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:implementation-plan",
+            "artifact:beta-release-contract",
+            "artifact:goal-graph-coding-core-spec",
+            "decision:d14-internal-subagent-disposition",
+            "docs/architecture/goal-graph-coding-core.md",
+            "doc/decisions/d14-internal-subagent-disposition.md",
+            "src/engine/workers/coding-worker/",
+            "src/agents/orchestrator.ts"
+          ],
+          "write": [
+            "src/engine/workers/coding-worker/subagents/",
+            "src/engine/workers/coding-worker/coding-worker.ts",
+            "src/engine/workers/coding-worker/skills.ts",
+            "src/agents/orchestrator.ts",
+            "focused goal-graph subagent-disposition tests assigned to this member"
+          ]
+        },
+        "resources": [
+          "project:goal-graph-subagent-disposition"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Changes approval-service-authorized files for the goal-graph subagent-disposition slice.",
+          "level": "reversible",
+          "rollback": "Restore this member's exclusively owned files from the pre-change Git commit; the production worker returns to the five-profile mount on revert."
+        },
+        "state": "planned",
+        "tags": [
+          "implementation",
+          "goal-graph",
+          "subagent-disposition",
+          "coding-worker"
+        ],
+        "title": "Implement Goal-Graph Subagent Disposition",
+        "type": "work"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "plan-to-goal-graph-subagent-disposition-consumes",
+      "value": {
+        "artifacts": [
+          "artifact:implementation-plan"
+        ],
+        "condition": "The goal-graph subagent-disposition slice requires the current bounded implementation plan.",
+        "exit_condition": null,
+        "from": "plan-implementation",
+        "id": "plan-to-goal-graph-subagent-disposition-consumes",
+        "max_traversals": null,
+        "to": "implement-goal-graph-subagent-disposition",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "plan-invalidates-goal-graph-subagent-disposition",
+      "value": {
+        "artifacts": [
+          "artifact:goal-graph-subagent-disposition-change"
+        ],
+        "condition": "A material implementation-plan change invalidates the goal-graph subagent-disposition change.",
+        "exit_condition": null,
+        "from": "plan-implementation",
+        "id": "plan-invalidates-goal-graph-subagent-disposition",
+        "max_traversals": null,
+        "to": "implement-goal-graph-subagent-disposition",
+        "type": "invalidates"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "beta-contract-to-goal-graph-subagent-disposition-consumes",
+      "value": {
+        "artifacts": [
+          "artifact:beta-release-contract"
+        ],
+        "condition": "The goal-graph subagent-disposition slice requires the current owner-approved beta contract.",
+        "exit_condition": null,
+        "from": "approve-beta-release-contract",
+        "id": "beta-contract-to-goal-graph-subagent-disposition-consumes",
+        "max_traversals": null,
+        "to": "implement-goal-graph-subagent-disposition",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "beta-contract-approves-goal-graph-subagent-disposition",
+      "value": {
+        "artifacts": [
+          "artifact:beta-release-contract"
+        ],
+        "condition": "The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval.",
+        "exit_condition": null,
+        "from": "approve-beta-release-contract",
+        "id": "beta-contract-approves-goal-graph-subagent-disposition",
+        "max_traversals": null,
+        "to": "implement-goal-graph-subagent-disposition",
+        "type": "approves"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "beta-contract-invalidates-goal-graph-subagent-disposition",
+      "value": {
+        "artifacts": [
+          "artifact:goal-graph-subagent-disposition-change"
+        ],
+        "condition": "A material beta-contract change invalidates the goal-graph subagent-disposition change.",
+        "exit_condition": null,
+        "from": "approve-beta-release-contract",
+        "id": "beta-contract-invalidates-goal-graph-subagent-disposition",
+        "max_traversals": null,
+        "to": "implement-goal-graph-subagent-disposition",
+        "type": "invalidates"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "goal-graph-spec-to-subagent-disposition-consumes",
+      "value": {
+        "artifacts": [
+          "artifact:goal-graph-coding-core-spec"
+        ],
+        "condition": "The goal-graph coding core specification is current and bound to this run.",
+        "exit_condition": null,
+        "from": "specify-goal-graph-coding-core",
+        "id": "goal-graph-spec-to-subagent-disposition-consumes",
+        "max_traversals": null,
+        "to": "implement-goal-graph-subagent-disposition",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "goal-graph-spec-invalidates-subagent-disposition",
+      "value": {
+        "artifacts": [
+          "artifact:goal-graph-subagent-disposition-change"
+        ],
+        "condition": "A material change to the goal-graph coding core specification invalidates the subagent-disposition change.",
+        "exit_condition": null,
+        "from": "specify-goal-graph-coding-core",
+        "id": "goal-graph-spec-invalidates-subagent-disposition",
+        "max_traversals": null,
+        "to": "implement-goal-graph-subagent-disposition",
+        "type": "invalidates"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "d14-to-goal-graph-subagent-disposition-consumes",
+      "value": {
+        "artifacts": [
+          "decision:d14-internal-subagent-disposition"
+        ],
+        "condition": "The subagent-disposition slice implements the D14 disposition: triage, implementer, and test-debug collapse into the goal-graph core; code review and GitHub remain.",
+        "exit_condition": null,
+        "from": "resolve-d14-internal-subagent-disposition",
+        "id": "d14-to-goal-graph-subagent-disposition-consumes",
+        "max_traversals": null,
+        "to": "implement-goal-graph-subagent-disposition",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "d14-invalidates-goal-graph-subagent-disposition",
+      "value": {
+        "artifacts": [
+          "artifact:goal-graph-subagent-disposition-change"
+        ],
+        "condition": "A material D14 change invalidates the goal-graph subagent-disposition change.",
+        "exit_condition": null,
+        "from": "resolve-d14-internal-subagent-disposition",
+        "id": "d14-invalidates-goal-graph-subagent-disposition",
+        "max_traversals": null,
+        "to": "implement-goal-graph-subagent-disposition",
+        "type": "invalidates"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "goal-graph-subagent-disposition-to-integration-consumes",
+      "value": {
+        "artifacts": [
+          "artifact:goal-graph-subagent-disposition-change"
+        ],
+        "condition": "Integration requires the goal-graph subagent-disposition change.",
+        "exit_condition": null,
+        "from": "implement-goal-graph-subagent-disposition",
+        "id": "goal-graph-subagent-disposition-to-integration-consumes",
+        "max_traversals": null,
+        "to": "integrate-and-repair",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "goal-graph-subagent-disposition-invalidates-integration",
+      "value": {
+        "artifacts": [
+          "artifact:integrated-change"
+        ],
+        "condition": "A material goal-graph subagent-disposition change invalidates the integrated change.",
+        "exit_condition": null,
+        "from": "implement-goal-graph-subagent-disposition",
+        "id": "goal-graph-subagent-disposition-invalidates-integration",
+        "max_traversals": null,
+        "to": "integrate-and-repair",
+        "type": "invalidates"
+      }
+    }
+  ],
+  "invalidate": {
+    "nodes": [],
+    "artifacts": []
+  },
+  "approval": null
+}
