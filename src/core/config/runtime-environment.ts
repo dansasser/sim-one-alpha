@@ -152,6 +152,13 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
     requiredWhen: 'The codex-brain model card is selected',
   }),
 
+  define('GOROMBO_CONNECT_API_KEY', 'gorombo-connect', 'secret', 'Gorombo Connect API credential.', {
+    requiredWhen: 'A Gorombo Connect model card is selected',
+  }),
+  define('GOROMBO_CONNECT_BASE_URL', 'gorombo-connect', 'url', 'OpenAI-compatible Gorombo Connect base URL.', {
+    defaultDescription: 'https://connect.gorombo.com/qwen/v1',
+  }),
+
   define('GOROMBO_WEB_SEARCH_PROVIDER', 'web-search', 'enum', 'Default web-search provider.', {
     defaultDescription: 'ollama',
     allowedValues: ['ollama'],
