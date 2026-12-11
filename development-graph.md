@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: b40d0da3b00b246939e90862477670d0c24d7226235e7a550cb8a3747fcb2585 -->
+<!-- development-graph-sha256: 200cb882baf9592a0866c254a94b1479f5ee138b98888aadd79b602e03e8410d -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,7 +9,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `84` |
+| Graph version | `85` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
@@ -18,7 +18,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `b40d0da3b00b246939e90862477670d0c24d7226235e7a550cb8a3747fcb2585` |
+| Canonical checksum | `200cb882baf9592a0866c254a94b1479f5ee138b98888aadd79b602e03e8410d` |
 
 ## Flow
 
@@ -126,6 +126,7 @@ flowchart TD
     n_specify_goal_graph_coding_core["Specify Goal-Graph Coding Core\\n(work / planned)"]
     n_implement_goal_graph_contracts_slice["Implement Goal-Graph Contracts Slice\\n(work / planned)"]
     n_implement_goal_graph_core_loop["Implement Goal-Graph Loop Decision Core\\n(work / planned)"]
+    n_implement_goal_graph_tool_adoption["Implement Goal-Graph Tool Adoption and Live Wiring\\n(work / planned)"]
     n_baseline_context -- "consumes" --> n_install_dependencies
     n_install_dependencies -- "consumes" --> n_fetch_embedding_model
     n_install_dependencies -- "consumes" --> n_build_wasm_memory
@@ -1001,6 +1002,19 @@ flowchart TD
     n_resolve_d16_bounded_loop_budgets -. "invalidates" .-> n_implement_goal_graph_core_loop
     n_implement_goal_graph_core_loop -- "consumes" --> n_integrate_and_repair
     n_implement_goal_graph_core_loop -. "invalidates" .-> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_plan_implementation -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_approve_beta_release_contract -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_approve_beta_release_contract -- "approves" --> n_implement_goal_graph_tool_adoption
+    n_approve_beta_release_contract -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_specify_goal_graph_coding_core -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_resolve_d15_goal_graph_durable_state -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_resolve_d16_bounded_loop_budgets -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_implement_goal_graph_tool_adoption -- "consumes" --> n_integrate_and_repair
+    n_implement_goal_graph_tool_adoption -. "invalidates" .-> n_integrate_and_repair
 ```
 
 ## Nodes
@@ -1109,6 +1123,7 @@ flowchart TD
 | `specify-goal-graph-coding-core` | `work` | `planned` | agent: SIM-ONE architecture adapter | Specify the re-constitution of the Coding Worker execution core around the evidence-gated goal graph, under the unchanged worker governance shell, with model-card routing, subagent disposition, durable-state mapping, and budget profiles bound to D13-D16. | artifact:goal-graph-coding-core-spec |
 | `implement-goal-graph-contracts-slice` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Land the shared contracts of the goal-graph coding core so later slices can replace the phase loop, adopt the worker-local tools, and reconcile subagent disposition without re-opening contract decisions. | artifact:goal-graph-contracts-slice-change |
 | `implement-goal-graph-core-loop` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Build the goal-graph loop decision core — the enforcement seam, budget enforcement, and completion/honest-blocked gates — so the phase-loop replacement and model-facing tools can land without re-opening core-loop decisions. | artifact:goal-graph-core-loop-change |
+| `implement-goal-graph-tool-adoption` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Adopt the goal-graph tools as worker-local typed tools and make the goal-graph loop the live execution core of the Coding Worker, with the enforcement seam running at every would-stop point. | artifact:goal-graph-tool-adoption-change |
 
 ## Edges
 
@@ -1989,6 +2004,19 @@ flowchart TD
 | `d16-invalidates-goal-graph-core-loop` | `resolve-d16-bounded-loop-budgets` | `invalidates` | `implement-goal-graph-core-loop` | A material D16 change invalidates the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
 | `goal-graph-core-loop-to-integration-consumes` | `implement-goal-graph-core-loop` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
 | `goal-graph-core-loop-invalidates-integration` | `implement-goal-graph-core-loop` | `invalidates` | `integrate-and-repair` | A material goal-graph core-loop change invalidates the integrated change. | artifact:integrated-change | — |
+| `plan-to-goal-graph-tool-adoption-consumes` | `plan-implementation` | `consumes` | `implement-goal-graph-tool-adoption` | The goal-graph tool-adoption slice requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-goal-graph-tool-adoption` | `plan-implementation` | `invalidates` | `implement-goal-graph-tool-adoption` | A material implementation-plan change invalidates the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `beta-contract-to-goal-graph-tool-adoption-consumes` | `approve-beta-release-contract` | `consumes` | `implement-goal-graph-tool-adoption` | The goal-graph tool-adoption slice requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-goal-graph-tool-adoption` | `approve-beta-release-contract` | `approves` | `implement-goal-graph-tool-adoption` | The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval. | artifact:beta-release-contract | — |
+| `beta-contract-invalidates-goal-graph-tool-adoption` | `approve-beta-release-contract` | `invalidates` | `implement-goal-graph-tool-adoption` | A material beta-contract change invalidates the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `goal-graph-spec-to-tool-adoption-consumes` | `specify-goal-graph-coding-core` | `consumes` | `implement-goal-graph-tool-adoption` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-invalidates-tool-adoption` | `specify-goal-graph-coding-core` | `invalidates` | `implement-goal-graph-tool-adoption` | A material change to the goal-graph coding core specification invalidates the tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `d15-to-goal-graph-tool-adoption-consumes` | `resolve-d15-goal-graph-durable-state` | `consumes` | `implement-goal-graph-tool-adoption` | The tool-adoption slice persists all goal-graph state (graph, loop, checks, discovery cache, conventions brief) only inside the sanctioned task-run record. | decision:d15-goal-graph-durable-state | — |
+| `d15-invalidates-goal-graph-tool-adoption` | `resolve-d15-goal-graph-durable-state` | `invalidates` | `implement-goal-graph-tool-adoption` | A material D15 change invalidates the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `d16-to-goal-graph-tool-adoption-consumes` | `resolve-d16-bounded-loop-budgets` | `consumes` | `implement-goal-graph-tool-adoption` | The tool-adoption slice runs the loop under the D16 budget profiles and surfaces them in the worker contract. | decision:d16-bounded-loop-budgets | — |
+| `d16-invalidates-goal-graph-tool-adoption` | `resolve-d16-bounded-loop-budgets` | `invalidates` | `implement-goal-graph-tool-adoption` | A material D16 change invalidates the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `goal-graph-tool-adoption-to-integration-consumes` | `implement-goal-graph-tool-adoption` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `goal-graph-tool-adoption-invalidates-integration` | `implement-goal-graph-tool-adoption` | `invalidates` | `integrate-and-repair` | A material goal-graph tool-adoption change invalidates the integrated change. | artifact:integrated-change | — |
 
 ## Node contracts
 
@@ -2297,7 +2325,7 @@ flowchart TD
 
 - Goal: Combine selected domain outputs into one coherent change set, resolve cross-domain contract issues, and apply bounded repairs from verification or observation evidence.
 - Executor instructions: Integrate only authorized outputs. Before every integration or repair mutation, call the already active Coding Worker approval service with the exact run, failed evidence, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Preserve unrelated verified branches, route failures to the owning domain, and emit a complete diff plus typed progress record. Reconcile the implementation plan's exact file-ownership matrix before combining changes; a file with multiple parallel producers is a failed integration precondition, not an automatic merge.
-- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:goal-graph-contracts-slice-change, artifact:goal-graph-core-loop-change
+- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:goal-graph-contracts-slice-change, artifact:goal-graph-core-loop-change, artifact:goal-graph-tool-adoption-change
 - Resources: project:core-contracts, project:agent-runtime, project:memory-retrieval, project:capabilities-security, project:ingress-operations, project:product-delivery
 - Permissions: read [artifact:beta-release-contract, authorized project tree, domain change artifacts, verification evidence, artifact:runtime-configuration-consolidation-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md]; write [authorized project files across affected domains, excluding src/AGENTS.md]; external [—]; destructive `false`
 - Execution: max `3` attempt(s), `180` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
@@ -3758,6 +3786,25 @@ flowchart TD
   - `honest-blocked-exit` (test): The honest-blocked transition records a precise reason and settles the loop, and the completion transition records evidence. Evidence: `runtime:evidence/implement-goal-graph-core-loop/honest-blocked-exit.json`
   - `pure-no-second-authority` (policy): The decision core is pure and side-effect free — no I/O and no task-run-store mutation — preserving the single durable authority (D15); live wiring and model-facing tools land in the tool-adoption slice. Evidence: `runtime:evidence/implement-goal-graph-core-loop/pure-no-second-authority.json`
   - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-core-loop/focused-verification.json`
+
+### `implement-goal-graph-tool-adoption` — Implement Goal-Graph Tool Adoption and Live Wiring
+
+- Goal: Adopt the goal-graph tools as worker-local typed tools and make the goal-graph loop the live execution core of the Coding Worker, with the enforcement seam running at every would-stop point.
+- Executor instructions: Land the goal-graph tool suite and wire the enforcement seam into the production worker. Preserve the single durable authority (D15); do not register providers or add a second writable store. Workspace mutations stay behind the existing approval-gated tools.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Resources: project:goal-graph-tool-adoption
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, docs/architecture/goal-graph-coding-core.md, doc/decisions/d15-goal-graph-durable-state.md, doc/decisions/d16-bounded-loop-budgets.md, src/core/schemas/goal-graph.ts, src/engine/workers/coding-worker/]; write [src/engine/workers/coding-worker/goal-graph/, src/engine/workers/coding-worker/coding-worker.ts, src/engine/workers/coding-worker/session/task-run-store.ts, focused goal-graph tool-adoption tests assigned to this member]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `300` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the goal-graph tool-adoption slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the production worker returns to the phase-loop surface on revert.
+- Approval required: `true`
+- Acceptance:
+  - `tools-typed-tested` (test): The six goal-graph tools (update_plan, run_checks, mark_task_complete, report_blocked, git_snapshot, assemble_conventions_brief) are implemented as worker-local typed tools over the D15 state port, each covered by unit tests including the completion-gate refusal paths and the git-discipline settlement gate. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/tools-typed-tested.json`
+  - `task-identity-deterministic` (test): Task identity is resolved deterministically from the delivered task prompt and workspace root, never from model input, and is unit-tested for determinism and separation. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/task-identity-deterministic.json`
+  - `seam-live-wired` (test): The enforcement seam runs in the production worker (subagent delegate and agent entry) at every would-stop point, persisting loop and graph state through the sanctioned store; every seam branch is unit-tested. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/seam-live-wired.json`
+  - `contract-replaced` (policy): The goal-graph loop contract replaces the phase-loop contract on the production worker surface; the phase-loop contract remains only on the bounded harness surface used by tests. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/contract-replaced.json`
+  - `single-authority-d15` (policy): Durable goal state (graph, loop, last check, discovery cache, conventions brief) persists only inside CodingTaskRunRecord.goalGraph through the task-run store; there is no competing writable store and no usePersistentState in the worker. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/single-authority-d15.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/focused-verification.json`
 
 ## Assumptions
 

@@ -10478,13 +10478,169 @@
       "max_traversals": null,
       "to": "integrate-and-repair",
       "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "The goal-graph tool-adoption slice requires the current bounded implementation plan.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-to-goal-graph-tool-adoption-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-tool-adoption-change"
+      ],
+      "condition": "A material implementation-plan change invalidates the goal-graph tool-adoption change.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-invalidates-goal-graph-tool-adoption",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The goal-graph tool-adoption slice requires the current owner-approved beta contract.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-to-goal-graph-tool-adoption-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-approves-goal-graph-tool-adoption",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-tool-adoption-change"
+      ],
+      "condition": "A material beta-contract change invalidates the goal-graph tool-adoption change.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-invalidates-goal-graph-tool-adoption",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-coding-core-spec"
+      ],
+      "condition": "The goal-graph coding core specification is current and bound to this run.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-tool-adoption-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-tool-adoption-change"
+      ],
+      "condition": "A material change to the goal-graph coding core specification invalidates the tool-adoption change.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-invalidates-tool-adoption",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "decision:d15-goal-graph-durable-state"
+      ],
+      "condition": "The tool-adoption slice persists all goal-graph state (graph, loop, checks, discovery cache, conventions brief) only inside the sanctioned task-run record.",
+      "exit_condition": null,
+      "from": "resolve-d15-goal-graph-durable-state",
+      "id": "d15-to-goal-graph-tool-adoption-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-tool-adoption-change"
+      ],
+      "condition": "A material D15 change invalidates the goal-graph tool-adoption change.",
+      "exit_condition": null,
+      "from": "resolve-d15-goal-graph-durable-state",
+      "id": "d15-invalidates-goal-graph-tool-adoption",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "decision:d16-bounded-loop-budgets"
+      ],
+      "condition": "The tool-adoption slice runs the loop under the D16 budget profiles and surfaces them in the worker contract.",
+      "exit_condition": null,
+      "from": "resolve-d16-bounded-loop-budgets",
+      "id": "d16-to-goal-graph-tool-adoption-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-tool-adoption-change"
+      ],
+      "condition": "A material D16 change invalidates the goal-graph tool-adoption change.",
+      "exit_condition": null,
+      "from": "resolve-d16-bounded-loop-budgets",
+      "id": "d16-invalidates-goal-graph-tool-adoption",
+      "max_traversals": null,
+      "to": "implement-goal-graph-tool-adoption",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-tool-adoption-change"
+      ],
+      "condition": "Integration requires the goal-graph tool-adoption change.",
+      "exit_condition": null,
+      "from": "implement-goal-graph-tool-adoption",
+      "id": "goal-graph-tool-adoption-to-integration-consumes",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:integrated-change"
+      ],
+      "condition": "A material goal-graph tool-adoption change invalidates the integrated change.",
+      "exit_condition": null,
+      "from": "implement-goal-graph-tool-adoption",
+      "id": "goal-graph-tool-adoption-invalidates-integration",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "invalidates"
     }
   ],
   "entry_nodes": [
     "baseline-context"
   ],
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 84,
+  "graph_version": 85,
   "nodes": [
     {
       "acceptance": [
@@ -13018,6 +13174,11 @@
         {
           "artifact": "artifact:goal-graph-core-loop-change",
           "name": "goal-graph core-loop change",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-tool-adoption-change",
+          "name": "goal-graph tool-adoption change",
           "required": true
         }
       ],
@@ -22598,6 +22759,132 @@
         "coding-worker"
       ],
       "title": "Implement Goal-Graph Loop Decision Core",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The six goal-graph tools (update_plan, run_checks, mark_task_complete, report_blocked, git_snapshot, assemble_conventions_brief) are implemented as worker-local typed tools over the D15 state port, each covered by unit tests including the completion-gate refusal paths and the git-discipline settlement gate.",
+          "evidence": "runtime:evidence/implement-goal-graph-tool-adoption/tools-typed-tested.json",
+          "id": "tools-typed-tested",
+          "kind": "test"
+        },
+        {
+          "criterion": "Task identity is resolved deterministically from the delivered task prompt and workspace root, never from model input, and is unit-tested for determinism and separation.",
+          "evidence": "runtime:evidence/implement-goal-graph-tool-adoption/task-identity-deterministic.json",
+          "id": "task-identity-deterministic",
+          "kind": "test"
+        },
+        {
+          "criterion": "The enforcement seam runs in the production worker (subagent delegate and agent entry) at every would-stop point, persisting loop and graph state through the sanctioned store; every seam branch is unit-tested.",
+          "evidence": "runtime:evidence/implement-goal-graph-tool-adoption/seam-live-wired.json",
+          "id": "seam-live-wired",
+          "kind": "test"
+        },
+        {
+          "criterion": "The goal-graph loop contract replaces the phase-loop contract on the production worker surface; the phase-loop contract remains only on the bounded harness surface used by tests.",
+          "evidence": "runtime:evidence/implement-goal-graph-tool-adoption/contract-replaced.json",
+          "id": "contract-replaced",
+          "kind": "policy"
+        },
+        {
+          "criterion": "Durable goal state (graph, loop, last check, discovery cache, conventions brief) persists only inside CodingTaskRunRecord.goalGraph through the task-run store; there is no competing writable store and no usePersistentState in the worker.",
+          "evidence": "runtime:evidence/implement-goal-graph-tool-adoption/single-authority-d15.json",
+          "id": "single-authority-d15",
+          "kind": "policy"
+        },
+        {
+          "criterion": "Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence.",
+          "evidence": "runtime:evidence/implement-goal-graph-tool-adoption/focused-verification.json",
+          "id": "focused-verification",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+        "max_attempts": 3,
+        "timeout_minutes": 300
+      },
+      "executor": {
+        "instructions": "Land the goal-graph tool suite and wire the enforcement seam into the production worker. Preserve the single durable authority (D15); do not register providers or add a second writable store. Workspace mutations stay behind the existing approval-gated tools.",
+        "kind": "agent",
+        "name": "SIM-ONE Coding Worker lead"
+      },
+      "goal": "Adopt the goal-graph tools as worker-local typed tools and make the goal-graph loop the live execution core of the Coding Worker, with the enforcement seam running at every would-stop point.",
+      "id": "implement-goal-graph-tool-adoption",
+      "inputs": [
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:beta-release-contract",
+          "name": "0.1.0 Beta release contract approval",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-coding-core-spec",
+          "name": "goal-graph coding core specification",
+          "required": true
+        },
+        {
+          "artifact": "decision:d15-goal-graph-durable-state",
+          "name": "resolved durable state decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d16-bounded-loop-budgets",
+          "name": "resolved budget decision",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:goal-graph-tool-adoption-change",
+          "format": "git-diff-or-no-change-record",
+          "name": "goal-graph tool-adoption change"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:implementation-plan",
+          "artifact:beta-release-contract",
+          "artifact:goal-graph-coding-core-spec",
+          "decision:d15-goal-graph-durable-state",
+          "decision:d16-bounded-loop-budgets",
+          "docs/architecture/goal-graph-coding-core.md",
+          "doc/decisions/d15-goal-graph-durable-state.md",
+          "doc/decisions/d16-bounded-loop-budgets.md",
+          "src/core/schemas/goal-graph.ts",
+          "src/engine/workers/coding-worker/"
+        ],
+        "write": [
+          "src/engine/workers/coding-worker/goal-graph/",
+          "src/engine/workers/coding-worker/coding-worker.ts",
+          "src/engine/workers/coding-worker/session/task-run-store.ts",
+          "focused goal-graph tool-adoption tests assigned to this member"
+        ]
+      },
+      "resources": [
+        "project:goal-graph-tool-adoption"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Changes approval-service-authorized files for the goal-graph tool-adoption slice.",
+        "level": "reversible",
+        "rollback": "Restore this member's exclusively owned files from the pre-change Git commit; the production worker returns to the phase-loop surface on revert."
+      },
+      "state": "planned",
+      "tags": [
+        "implementation",
+        "goal-graph",
+        "tool-adoption",
+        "coding-worker"
+      ],
+      "title": "Implement Goal-Graph Tool Adoption and Live Wiring",
       "type": "work"
     }
   ],
