@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: bde6afe4ee25031670443a9349e41d8af806a4f4125614aa49513341dac67e2e -->
+<!-- development-graph-sha256: 8c91037f6ff340293fbce499e53a948e0aec90d345358b33d97bfa64e1ea47a6 -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,16 +9,16 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `80` |
+| Graph version | `82` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
 | Project root | `.` |
-| Context version | `flue-v2-foundation-ownership-serialization:2026-08-02` |
+| Context version | `goal-graph-coding-core:2026-12-11` |
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `bde6afe4ee25031670443a9349e41d8af806a4f4125614aa49513341dac67e2e` |
+| Canonical checksum | `8c91037f6ff340293fbce499e53a948e0aec90d345358b33d97bfa64e1ea47a6` |
 
 ## Flow
 
@@ -119,6 +119,11 @@ flowchart TD
     n_repair_flue_v2_tui_e2e_harness["Repair Flue 2 TUI E2E Harness\\n(work / planned)"]
     n_repair_flue_v2_telegram_connector_flow["Repair Flue 2 Telegram Connector Flow\\n(work / planned)"]
     n_deliver_flue_v2_stacked_pull_requests[["Deliver Flue 2 Stacked Pull Requests\\n(operation / planned)"]]
+    n_resolve_d13_gorombo_connect_model_card{"Resolve D13 Gorombo Connect Model Card\\n(decision / planned)"}
+    n_resolve_d14_internal_subagent_disposition{"Resolve D14 Internal Subagent Disposition\\n(decision / planned)"}
+    n_resolve_d15_goal_graph_durable_state{"Resolve D15 Goal-Graph Durable State\\n(decision / planned)"}
+    n_resolve_d16_bounded_loop_budgets{"Resolve D16 Bounded Loop Budgets\\n(decision / planned)"}
+    n_specify_goal_graph_coding_core["Specify Goal-Graph Coding Core\\n(work / planned)"]
     n_baseline_context -- "consumes" --> n_install_dependencies
     n_install_dependencies -- "consumes" --> n_fetch_embedding_model
     n_install_dependencies -- "consumes" --> n_build_wasm_memory
@@ -928,6 +933,44 @@ flowchart TD
     n_repair_flue_v2_tui_e2e_harness -- "requires" --> n_repair_flue_v2_telegram_connector_flow
     n_implement_core_contracts -. "conflicts" .-> n_migrate_flue_v2_foundation
     n_implement_agent_runtime -. "conflicts" .-> n_migrate_flue_v2_foundation
+    n_baseline_context -- "consumes" --> n_specify_goal_graph_coding_core
+    n_baseline_context -. "invalidates" .-> n_specify_goal_graph_coding_core
+    n_baseline_context -- "consumes" --> n_resolve_d13_gorombo_connect_model_card
+    n_baseline_context -. "invalidates" .-> n_resolve_d13_gorombo_connect_model_card
+    n_baseline_context -- "consumes" --> n_resolve_d14_internal_subagent_disposition
+    n_baseline_context -. "invalidates" .-> n_resolve_d14_internal_subagent_disposition
+    n_baseline_context -- "consumes" --> n_resolve_d15_goal_graph_durable_state
+    n_baseline_context -. "invalidates" .-> n_resolve_d15_goal_graph_durable_state
+    n_baseline_context -- "consumes" --> n_resolve_d16_bounded_loop_budgets
+    n_baseline_context -. "invalidates" .-> n_resolve_d16_bounded_loop_budgets
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_specify_goal_graph_coding_core
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_specify_goal_graph_coding_core
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_specify_goal_graph_coding_core
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_specify_goal_graph_coding_core
+    n_specify_goal_graph_coding_core -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_verify_release_reconciliation_specifications
+    n_specify_goal_graph_coding_core -- "consumes" --> n_plan_implementation
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_plan_implementation
+    n_specify_goal_graph_coding_core -- "consumes" --> n_review_architecture_security
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_review_architecture_security
+    n_specify_goal_graph_coding_core -- "consumes" --> n_integrate_and_repair
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_integrate_and_repair
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_plan_implementation
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_review_architecture_security
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_integrate_and_repair
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_plan_implementation
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_review_architecture_security
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_integrate_and_repair
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_plan_implementation
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_review_architecture_security
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_integrate_and_repair
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_plan_implementation
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_review_architecture_security
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_integrate_and_repair
 ```
 
 ## Nodes
@@ -1029,6 +1072,11 @@ flowchart TD
 | `repair-flue-v2-tui-e2e-harness` | `work` | `planned` | hybrid: SIM-ONE Flue 2 TUI E2E repair | Migrate the TUI end-to-end product harness from the removed beta synchronous HTTP contract to the Flue 2 conversation client contract. | artifact:flue-v2-tui-e2e-repair |
 | `repair-flue-v2-telegram-connector-flow` | `work` | `planned` | hybrid: SIM-ONE Flue 2 Telegram connector repair | Complete and prove the Flue 2 Telegram connector flow from verified webhook ingress through persistent conversation routing to outbound Bot API delivery. | artifact:flue-v2-telegram-connector-repair |
 | `deliver-flue-v2-stacked-pull-requests` | `operation` | `planned` | hybrid: SIM-ONE Flue 2 stacked pull-request delivery | Deliver the verified Flue 2 migration as a CI-bootstrap pull request plus eight dependency-ordered, review-complete stacked migration pull requests without merging them. | artifact:flue-v2-stacked-pr-delivery |
+| `resolve-d13-gorombo-connect-model-card` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record the Gorombo Connect model card as the coding core's model route under the model card contract. | decision:d13-gorombo-connect-model-card |
+| `resolve-d14-internal-subagent-disposition` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record which Coding Worker internal subagents survive under the goal-graph core and which collapse into it. | decision:d14-internal-subagent-disposition |
+| `resolve-d15-goal-graph-durable-state` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record where the goal-graph core's durable task state lives without creating a competing writable authority. | decision:d15-goal-graph-durable-state |
+| `resolve-d16-bounded-loop-budgets` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record the bounded-loop budgets that replace the phase-loop turn guard and replan budget. | decision:d16-bounded-loop-budgets |
+| `specify-goal-graph-coding-core` | `work` | `planned` | agent: SIM-ONE architecture adapter | Specify the re-constitution of the Coding Worker execution core around the evidence-gated goal graph, under the unchanged worker governance shell, with model-card routing, subagent disposition, durable-state mapping, and budget profiles bound to D13-D16. | artifact:goal-graph-coding-core-spec |
 
 ## Edges
 
@@ -1843,6 +1891,44 @@ flowchart TD
 | `repair-flue-v2-tui-e2e-harness-to-repair-flue-v2-telegram-connector-flow-requires` | `repair-flue-v2-tui-e2e-harness` | `requires` | `repair-flue-v2-telegram-connector-flow` | The TUI harness package-manifest writes finish before the Telegram repair begins so package.json and pnpm-lock.yaml cannot be changed concurrently. | — | — |
 | `implement-core-contracts-conflicts-migrate-flue-v2-foundation` | `implement-core-contracts` | `conflicts` | `migrate-flue-v2-foundation` | Both nodes can write src/app.ts and core model contracts, so they require exclusive mutation ownership. | — | — |
 | `implement-agent-runtime-conflicts-migrate-flue-v2-foundation` | `implement-agent-runtime` | `conflicts` | `migrate-flue-v2-foundation` | Both nodes can write src/core/models and the assigned model-contract tests, so they require exclusive mutation ownership. | — | — |
+| `baseline-context-to-specify-goal-graph-coding-core` | `baseline-context` | `consumes` | `specify-goal-graph-coding-core` | Grounded project context is current and bound before the goal-graph coding core specification is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-goal-graph-coding-core` | `baseline-context` | `invalidates` | `specify-goal-graph-coding-core` | A changed grounded baseline invalidates the goal-graph coding core specification. | artifact:goal-graph-coding-core-spec | — |
+| `baseline-context-to-resolve-d13-gorombo-connect-model-card` | `baseline-context` | `consumes` | `resolve-d13-gorombo-connect-model-card` | Grounded project context is current and bound before the D13 decision record is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-d13` | `baseline-context` | `invalidates` | `resolve-d13-gorombo-connect-model-card` | A material change to artifact:baseline-context invalidates decision:d13-gorombo-connect-model-card. | decision:d13-gorombo-connect-model-card | — |
+| `baseline-context-to-resolve-d14-internal-subagent-disposition` | `baseline-context` | `consumes` | `resolve-d14-internal-subagent-disposition` | Grounded project context is current and bound before the D14 decision record is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-d14` | `baseline-context` | `invalidates` | `resolve-d14-internal-subagent-disposition` | A material change to artifact:baseline-context invalidates decision:d14-internal-subagent-disposition. | decision:d14-internal-subagent-disposition | — |
+| `baseline-context-to-resolve-d15-goal-graph-durable-state` | `baseline-context` | `consumes` | `resolve-d15-goal-graph-durable-state` | Grounded project context is current and bound before the D15 decision record is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-d15` | `baseline-context` | `invalidates` | `resolve-d15-goal-graph-durable-state` | A material change to artifact:baseline-context invalidates decision:d15-goal-graph-durable-state. | decision:d15-goal-graph-durable-state | — |
+| `baseline-context-to-resolve-d16-bounded-loop-budgets` | `baseline-context` | `consumes` | `resolve-d16-bounded-loop-budgets` | Grounded project context is current and bound before the D16 decision record is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-d16` | `baseline-context` | `invalidates` | `resolve-d16-bounded-loop-budgets` | A material change to artifact:baseline-context invalidates decision:d16-bounded-loop-budgets. | decision:d16-bounded-loop-budgets | — |
+| `decide-d13-model-card-to-goal-graph-spec` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `specify-goal-graph-coding-core` | The decision record is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d14-subagent-disposition-to-goal-graph-spec` | `resolve-d14-internal-subagent-disposition` | `consumes` | `specify-goal-graph-coding-core` | The decision record is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d15-durable-state-to-goal-graph-spec` | `resolve-d15-goal-graph-durable-state` | `consumes` | `specify-goal-graph-coding-core` | The decision record is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d16-budgets-to-goal-graph-spec` | `resolve-d16-bounded-loop-budgets` | `consumes` | `specify-goal-graph-coding-core` | The decision record is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `goal-graph-spec-to-verify-release-reconciliation-specifications-consumes` | `specify-goal-graph-coding-core` | `consumes` | `verify-release-reconciliation-specifications` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-to-verify-release-reconciliation-specifications-invalidates` | `specify-goal-graph-coding-core` | `invalidates` | `verify-release-reconciliation-specifications` | A material change to the goal-graph coding core specification invalidates this downstream output. | artifact:release-reconciliation-specification-verification | — |
+| `goal-graph-spec-to-plan-implementation-consumes` | `specify-goal-graph-coding-core` | `consumes` | `plan-implementation` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-to-plan-implementation-invalidates` | `specify-goal-graph-coding-core` | `invalidates` | `plan-implementation` | A material change to the goal-graph coding core specification invalidates this downstream output. | artifact:implementation-plan | — |
+| `goal-graph-spec-to-review-architecture-security-consumes` | `specify-goal-graph-coding-core` | `consumes` | `review-architecture-security` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-to-review-architecture-security-invalidates` | `specify-goal-graph-coding-core` | `invalidates` | `review-architecture-security` | A material change to the goal-graph coding core specification invalidates this downstream output. | artifact:architecture-security-review | — |
+| `goal-graph-spec-to-integrate-and-repair-consumes` | `specify-goal-graph-coding-core` | `consumes` | `integrate-and-repair` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-to-integrate-and-repair-invalidates` | `specify-goal-graph-coding-core` | `invalidates` | `integrate-and-repair` | A material change to the goal-graph coding core specification invalidates this downstream output. | artifact:integrated-change | — |
+| `decide-d13-to-verify-release-reconciliation-specifications` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `verify-release-reconciliation-specifications` | The architecture decision is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d13-to-plan-implementation` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `plan-implementation` | The architecture decision is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d13-to-review-architecture-security` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `review-architecture-security` | The architecture decision is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d13-to-integrate-and-repair` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `integrate-and-repair` | The architecture decision is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d14-to-verify-release-reconciliation-specifications` | `resolve-d14-internal-subagent-disposition` | `consumes` | `verify-release-reconciliation-specifications` | The architecture decision is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d14-to-plan-implementation` | `resolve-d14-internal-subagent-disposition` | `consumes` | `plan-implementation` | The architecture decision is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d14-to-review-architecture-security` | `resolve-d14-internal-subagent-disposition` | `consumes` | `review-architecture-security` | The architecture decision is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d14-to-integrate-and-repair` | `resolve-d14-internal-subagent-disposition` | `consumes` | `integrate-and-repair` | The architecture decision is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d15-to-verify-release-reconciliation-specifications` | `resolve-d15-goal-graph-durable-state` | `consumes` | `verify-release-reconciliation-specifications` | The architecture decision is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d15-to-plan-implementation` | `resolve-d15-goal-graph-durable-state` | `consumes` | `plan-implementation` | The architecture decision is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d15-to-review-architecture-security` | `resolve-d15-goal-graph-durable-state` | `consumes` | `review-architecture-security` | The architecture decision is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d15-to-integrate-and-repair` | `resolve-d15-goal-graph-durable-state` | `consumes` | `integrate-and-repair` | The architecture decision is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d16-to-verify-release-reconciliation-specifications` | `resolve-d16-bounded-loop-budgets` | `consumes` | `verify-release-reconciliation-specifications` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `decide-d16-to-plan-implementation` | `resolve-d16-bounded-loop-budgets` | `consumes` | `plan-implementation` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `decide-d16-to-review-architecture-security` | `resolve-d16-bounded-loop-budgets` | `consumes` | `review-architecture-security` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `decide-d16-to-integrate-and-repair` | `resolve-d16-bounded-loop-budgets` | `consumes` | `integrate-and-repair` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
 
 ## Node contracts
 
@@ -1962,7 +2048,7 @@ flowchart TD
 
 - Goal: Produce the repository-owned executable implementation lineage for every required 0.1.0 member, with exact file ownership, decision boundaries, evidence, approval scopes, and rollback under the development graph.
 - Executor instructions: Verify the current graph, manifest, decision catalog, repository specifications, implementation lineage, and release ledger against artifact:baseline-context and artifact:beta-release-contract; stop on any missing, added, or changed planning artifact. Then map the decision to bounded workstreams. Keep shared types and contracts ahead of dependent implementation, name the exact scripts from package.json, classify every workspace-related change by instruction/persona/runtime-root ownership, and assign every changed file and focused test file to exactly one workstream before parallel execution. Update doc/implementation-lineage.md; do not create an external plan.
-- Inputs: artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction
+- Inputs: artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
 - Resources: project:implementation-lineage
 - Permissions: read [artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, decision:d1-github-auth-strategy, docs/getting-started/pre-release-status.md, package.json, .github/workflows/ci.yml, src/AGENTS.md, src/workspace-loader.ts, src/agents/orchestrator.ts, src/engine/workers/, docs/architecture/flue-architecture.md, docs/architecture/gorombo-flue-map.md, src/tests/architecture-contract.test.ts, src/tests/workspace-loader.test.ts, specification-manifest.json, decisions.json, doc/decisions/d1-github-auth-strategy.md, doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, development-graph.json, doc/implementation-lineage.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, docs/architecture/flue-v2-migration.md]; write [doc/implementation-lineage.md]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `60` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
@@ -2151,7 +2237,7 @@ flowchart TD
 
 - Goal: Combine selected domain outputs into one coherent change set, resolve cross-domain contract issues, and apply bounded repairs from verification or observation evidence.
 - Executor instructions: Integrate only authorized outputs. Before every integration or repair mutation, call the already active Coding Worker approval service with the exact run, failed evidence, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Preserve unrelated verified branches, route failures to the owning domain, and emit a complete diff plus typed progress record. Reconcile the implementation plan's exact file-ownership matrix before combining changes; a file with multiple parallel producers is a failed integration precondition, not an automatic merge.
-- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec
+- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
 - Resources: project:core-contracts, project:agent-runtime, project:memory-retrieval, project:capabilities-security, project:ingress-operations, project:product-delivery
 - Permissions: read [artifact:beta-release-contract, authorized project tree, domain change artifacts, verification evidence, artifact:runtime-configuration-consolidation-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md]; write [authorized project files across affected domains, excluding src/AGENTS.md]; external [—]; destructive `false`
 - Execution: max `3` attempt(s), `180` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
@@ -2411,7 +2497,7 @@ flowchart TD
 
 - Goal: Review the integrated change and verification summary for Flue ownership, instruction and persona workspace boundaries, Coding Worker runtime-root scope, trusted context, approval gates, durable progress, product identity, secret boundaries, and release-document accuracy, clarity, and scanability.
 - Executor instructions: Perform a fresh review independent of implementation self-report. Confirm user-visible behavior, fail-closed mutations, research ownership, workspace instruction composition, lead-only worker exposure, internal-subagent ownership, runtime-root scoping, disjoint parallel file ownership, documented rollback, and release-document accuracy and readability.
-- Inputs: artifact:integrated-change, artifact:verification-summary, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, artifact:flue-v2-migration-spec
+- Inputs: artifact:integrated-change, artifact:verification-summary, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
 - Resources: —
 - Permissions: read [artifact:integrated-change, artifact:verification-summary, AGENTS.md, AUTHORS.md, CHANGELOG.md, CODE_OF_CONDUCT.md, CONTRIBUTING.md, LICENSE, README.md, SECURITY.md, SUPPORT.md, THIRD_PARTY_NOTICES.md, docs/README.md, docs/architecture/, docs/getting-started/, docs/guides/, docs/operations/, docs/reference/, docs/tui/, openwiki/, src/AGENTS.md, src/workspace-loader.ts, src/agents/orchestrator.ts, src/workspace/, src/engine/workers/*/workspace/, src/engine/workers/coding-worker/subagents/*/workspace/, src/tests/architecture-contract.test.ts, src/tests/workspace-loader.test.ts, src/tests/coding-worker.test.ts, src/tests/coding-worker-internal-subagents.test.ts, src/tests/research-agent.test.ts, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, docs/architecture/flue-v2-migration.md]; write [—]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `90` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
@@ -2735,7 +2821,7 @@ flowchart TD
 
 - Goal: Verify graph/schema/manifest lineage, document containment, resolved-decision coverage, open-decision isolation, and release-ledger completeness.
 - Executor instructions: Run the graph and specification validators and retain their bounded JSON result.
-- Inputs: artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction
+- Inputs: artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
 - Resources: —
 - Permissions: read [doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, doc/decisions/d1-github-auth-strategy.md, development-graph.json, development-graph.md, specification-manifest.json, decisions.json, docs/getting-started/pre-release-status.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, decision:d9-flue-native-task-graph-runtime, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, decision:d11-shared-task-graph-engine, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md]; write [—]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `30` minute(s); Graph and specification validation pass with no errors or warnings.
@@ -3494,6 +3580,86 @@ flowchart TD
   - `stack-reviews-resolved` (review): All current actionable review findings and non-outdated review threads are fixed or answered with a concrete reason, reviewer reruns are complete, and no unresolved current thread remains on any stack member. Evidence: `runtime:evidence/deliver-flue-v2-stacked-pull-requests/reviews.json`
   - `stack-repairs-propagated` (policy): Any review repair is committed to its owning stack slice and propagated through every descendant branch without dropping verified migration commits, changing branch order, or raising any pull request to 100 or more changed files. Evidence: `runtime:evidence/deliver-flue-v2-stacked-pull-requests/propagation.json`
   - `stack-ready-not-merged` (policy): No pull request is merged, no draft pull request is created, codex/flue-v2-migration remains preserved, and the final report gives the exact bottom-up merge sequence and states that the transitional migration stack must be merged as one controlled release sequence without deployment between its intermediate slices. Evidence: `runtime:evidence/deliver-flue-v2-stacked-pull-requests/final.json`
+
+### `resolve-d13-gorombo-connect-model-card` — Resolve D13 Gorombo Connect Model Card
+
+- Goal: Record the Gorombo Connect model card as the coding core's model route under the model card contract.
+- Executor instructions: Record and verify the owner-established gorombo-connect provider and qwen4-35b-a3b-512k model card decision for the goal-graph coding core. Keep model selection card-bound and credentials out of cards.
+- Inputs: artifact:baseline-context
+- Resources: project:resolve-d13-gorombo-connect-model-card
+- Permissions: read [artifact:baseline-context, doc/decisions/d13-gorombo-connect-model-card.md, decisions.json, specification-manifest.json, src/core/models/]; write [doc/decisions/d13-gorombo-connect-model-card.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); The recorded owner decision and all status surfaces agree.
+- Side effects: `reversible` — Produces or updates one owner-visible decision record.
+- Rollback: Restore the prior decision record and invalidate only its declared affected nodes.
+- Approval required: `false`
+- Acceptance:
+  - `decision-status-consistent` (policy): doc/decisions/d13-gorombo-connect-model-card.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection. Evidence: `runtime:evidence/resolve-d13-gorombo-connect-model-card/decision-status.json`
+  - `model-card-route-fixed` (policy): The decision binds the goal-graph coding core's model route to a gorombo-connect model card (qwen4-35b-a3b-512k, coding role, 512k context, env-declared API key and base URL) and prohibits hardcoded provider registration inside the worker. Evidence: `docs/architecture/goal-graph-coding-core.md`
+
+### `resolve-d14-internal-subagent-disposition` — Resolve D14 Internal Subagent Disposition
+
+- Goal: Record which Coding Worker internal subagents survive under the goal-graph core and which collapse into it.
+- Executor instructions: Record and verify the owner-approved internal subagent disposition for the goal-graph coding core. Preserve internal subagent privacy and the orchestrator-visible contract.
+- Inputs: artifact:baseline-context
+- Resources: project:resolve-d14-internal-subagent-disposition
+- Permissions: read [artifact:baseline-context, doc/decisions/d14-internal-subagent-disposition.md, decisions.json, specification-manifest.json, src/engine/workers/coding-worker/]; write [doc/decisions/d14-internal-subagent-disposition.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); The recorded owner decision and all status surfaces agree.
+- Side effects: `reversible` — Produces or updates one owner-visible decision record.
+- Rollback: Restore the prior decision record and invalidate only its declared affected nodes.
+- Approval required: `false`
+- Acceptance:
+  - `decision-status-consistent` (policy): doc/decisions/d14-internal-subagent-disposition.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection. Evidence: `runtime:evidence/resolve-d14-internal-subagent-disposition/decision-status.json`
+  - `subagent-disposition-fixed` (policy): The decision retains code-review and github as private internal subagents and collapses triage, implementer, and test-debug into the goal-graph core loop, with no internal subagent visible to the orchestrator. Evidence: `docs/architecture/goal-graph-coding-core.md`
+
+### `resolve-d15-goal-graph-durable-state` — Resolve D15 Goal-Graph Durable State
+
+- Goal: Record where the goal-graph core's durable task state lives without creating a competing writable authority.
+- Executor instructions: Record and verify the owner-approved durable-state mapping for the goal-graph coding core. Preserve single task-run authority and restart recovery through the sanctioned store.
+- Inputs: artifact:baseline-context
+- Resources: project:resolve-d15-goal-graph-durable-state
+- Permissions: read [artifact:baseline-context, doc/decisions/d15-goal-graph-durable-state.md, decisions.json, specification-manifest.json, docs/architecture/task-lifecycle-graphs.md]; write [doc/decisions/d15-goal-graph-durable-state.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); The recorded owner decision and all status surfaces agree.
+- Side effects: `reversible` — Produces or updates one owner-visible decision record.
+- Rollback: Restore the prior decision record and invalidate only its declared affected nodes.
+- Approval required: `false`
+- Acceptance:
+  - `decision-status-consistent` (policy): doc/decisions/d15-goal-graph-durable-state.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection. Evidence: `runtime:evidence/resolve-d15-goal-graph-durable-state/decision-status.json`
+  - `durable-state-authority-fixed` (policy): The decision maps goal-graph state and evidence into the sanctioned task-run store boundary and structured task memory, keeps JsonFileCodingTaskRunStore authoritative until the TLG cutover, and prohibits a competing writable store. Evidence: `docs/architecture/goal-graph-coding-core.md`
+
+### `resolve-d16-bounded-loop-budgets` — Resolve D16 Bounded Loop Budgets
+
+- Goal: Record the bounded-loop budgets that replace the phase-loop turn guard and replan budget.
+- Executor instructions: Record and verify the owner-approved bounded-loop budget profiles for the goal-graph coding core. Keep escalation before exhaustion and honest blocked exits.
+- Inputs: artifact:baseline-context
+- Resources: project:resolve-d16-bounded-loop-budgets
+- Permissions: read [artifact:baseline-context, doc/decisions/d16-bounded-loop-budgets.md, decisions.json, specification-manifest.json, src/engine/workers/coding-worker/workflow/]; write [doc/decisions/d16-bounded-loop-budgets.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); The recorded owner decision and all status surfaces agree.
+- Side effects: `reversible` — Produces or updates one owner-visible decision record.
+- Rollback: Restore the prior decision record and invalidate only its declared affected nodes.
+- Approval required: `false`
+- Acceptance:
+  - `decision-status-consistent` (policy): doc/decisions/d16-bounded-loop-budgets.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection. Evidence: `runtime:evidence/resolve-d16-bounded-loop-budgets/decision-status.json`
+  - `budget-profiles-fixed` (policy): The decision adopts the proven task (12/3/4) and repo (24/5/6) budget profiles, replaces maxTurns and maxReplans, and ends exhausted budgets in an honest report_blocked outcome. Evidence: `docs/architecture/goal-graph-coding-core.md`
+
+### `specify-goal-graph-coding-core` — Specify Goal-Graph Coding Core
+
+- Goal: Specify the re-constitution of the Coding Worker execution core around the evidence-gated goal graph, under the unchanged worker governance shell, with model-card routing, subagent disposition, durable-state mapping, and budget profiles bound to D13-D16.
+- Executor instructions: Maintain the normative goal-graph coding core specification from the flue-coding-agent substance and the SIM-ONE Alpha worker governance contract. Do not rewrite current-state architecture documents as if the integration were already implemented.
+- Inputs: artifact:baseline-context, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Resources: docs/architecture/goal-graph-coding-core.md
+- Permissions: read [artifact:baseline-context, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, doc/decisions/d13-gorombo-connect-model-card.md, doc/decisions/d14-internal-subagent-disposition.md, doc/decisions/d15-goal-graph-durable-state.md, doc/decisions/d16-bounded-loop-budgets.md, docs/architecture/worker-system.md, docs/architecture/flue-architecture.md, docs/architecture/task-lifecycle-graphs.md, docs/architecture/model-system.md, src/engine/workers/coding-worker/, src/core/models/, development-graph.json, development-graph.md, specification-manifest.json, decisions.json]; write [docs/architecture/goal-graph-coding-core.md, specification-manifest.json, docs/architecture/README.md, decisions.json]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `120` minute(s); Every goal-graph coding core acceptance criterion is represented in the specification and the specification manifest verifies against the current graph.
+- Side effects: `reversible` — Creates or updates the goal-graph coding core specification, its decision records, and its manifest binding.
+- Rollback: Restore the specification, decision records, and manifest from version control, then invalidate downstream planning and implementation.
+- Approval required: `false`
+- Acceptance:
+  - `goal-graph-core-mapped` (review): The specification maps every element of the current Coding Worker phase loop (triage, plan, implement, verify/debug, review, github, replan, blocked exit) to the goal-graph core or to an explicitly preserved governance mechanism, with no orphaned authority. Evidence: `docs/architecture/goal-graph-coding-core.md`
+  - `worker-contracts-preserved` (policy): The target preserves orchestrator governance, protocol-first delegation, approval-gated mutations, the Bubblewrap sandbox boundary, progress-event visibility, task-run store authority, and model-card model selection. Evidence: `docs/architecture/goal-graph-coding-core.md`
+  - `model-routing-card-bound` (policy): The specification binds the coding core's model route to a gorombo-connect model card per D13 and prohibits hardcoded provider registration inside the worker. Evidence: `doc/decisions/d13-gorombo-connect-model-card.md`
+  - `durable-state-single-authority` (policy): The specification maps goal-graph state and evidence into the sanctioned task-run store boundary and structured task memory per D15, with no competing writable store. Evidence: `doc/decisions/d15-goal-graph-durable-state.md`
+  - `delivery-slices-bounded` (review): Implementation is sequenced into dependency-ordered, stackable milestones whose pull requests each remain below 100 changed files, with shared contracts landing before dependent slices. Evidence: `docs/architecture/goal-graph-coding-core.md`
+  - `verification-mapped` (test): The specification names focused and full verification for the goal-graph state machine, evidence gates, budget enforcement, approval gating, progress events, and worker integration. Evidence: `docs/architecture/goal-graph-coding-core.md`
+  - `architecture-indexed` (review): The specification is registered in the architecture documentation index and the repository documentation checker passes. Evidence: `docs/architecture/README.md`
 
 ## Assumptions
 

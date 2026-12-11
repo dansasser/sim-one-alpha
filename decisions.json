@@ -184,6 +184,62 @@
         "verify-release-reconciliation-specifications",
         "plan-implementation"
       ]
+    },
+    {
+      "id": "d13-gorombo-connect-model-card",
+      "title": "D13 Gorombo Connect Model Card",
+      "question": "Which model route does the goal-graph coding core use, and how is it declared so model selection stays card-bound?",
+      "status": "resolved",
+      "source_path": "doc/decisions/d13-gorombo-connect-model-card.md",
+      "affected_nodes": [
+        "specify-goal-graph-coding-core",
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
+      ]
+    },
+    {
+      "id": "d14-internal-subagent-disposition",
+      "title": "D14 Internal Subagent Disposition",
+      "question": "Which of the Coding Worker's five internal subagents survive under the goal-graph core, and which collapse into it?",
+      "status": "resolved",
+      "source_path": "doc/decisions/d14-internal-subagent-disposition.md",
+      "affected_nodes": [
+        "specify-goal-graph-coding-core",
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
+      ]
+    },
+    {
+      "id": "d15-goal-graph-durable-state",
+      "title": "D15 Goal-Graph Durable State",
+      "question": "Where does the goal-graph core's durable task state live without creating a competing writable authority?",
+      "status": "resolved",
+      "source_path": "doc/decisions/d15-goal-graph-durable-state.md",
+      "affected_nodes": [
+        "specify-goal-graph-coding-core",
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
+      ]
+    },
+    {
+      "id": "d16-bounded-loop-budgets",
+      "title": "D16 Bounded Loop Budgets",
+      "question": "What bounded-loop budgets replace the phase-loop turn guard and replan budget in the goal-graph core?",
+      "status": "resolved",
+      "source_path": "doc/decisions/d16-bounded-loop-budgets.md",
+      "affected_nodes": [
+        "specify-goal-graph-coding-core",
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
+      ]
     }
   ]
 }

@@ -9686,13 +9686,469 @@
       "max_traversals": null,
       "to": "migrate-flue-v2-foundation",
       "type": "conflicts"
+    },
+    {
+      "artifacts": [
+        "artifact:baseline-context"
+      ],
+      "condition": "Grounded project context is current and bound before the goal-graph coding core specification is maintained.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-to-specify-goal-graph-coding-core",
+      "max_traversals": null,
+      "to": "specify-goal-graph-coding-core",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-coding-core-spec"
+      ],
+      "condition": "A changed grounded baseline invalidates the goal-graph coding core specification.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-invalidates-goal-graph-coding-core",
+      "max_traversals": null,
+      "to": "specify-goal-graph-coding-core",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:baseline-context"
+      ],
+      "condition": "Grounded project context is current and bound before the D13 decision record is maintained.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-to-resolve-d13-gorombo-connect-model-card",
+      "max_traversals": null,
+      "to": "resolve-d13-gorombo-connect-model-card",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d13-gorombo-connect-model-card"
+      ],
+      "condition": "A material change to artifact:baseline-context invalidates decision:d13-gorombo-connect-model-card.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-invalidates-d13",
+      "max_traversals": null,
+      "to": "resolve-d13-gorombo-connect-model-card",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:baseline-context"
+      ],
+      "condition": "Grounded project context is current and bound before the D14 decision record is maintained.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-to-resolve-d14-internal-subagent-disposition",
+      "max_traversals": null,
+      "to": "resolve-d14-internal-subagent-disposition",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d14-internal-subagent-disposition"
+      ],
+      "condition": "A material change to artifact:baseline-context invalidates decision:d14-internal-subagent-disposition.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-invalidates-d14",
+      "max_traversals": null,
+      "to": "resolve-d14-internal-subagent-disposition",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:baseline-context"
+      ],
+      "condition": "Grounded project context is current and bound before the D15 decision record is maintained.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-to-resolve-d15-goal-graph-durable-state",
+      "max_traversals": null,
+      "to": "resolve-d15-goal-graph-durable-state",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d15-goal-graph-durable-state"
+      ],
+      "condition": "A material change to artifact:baseline-context invalidates decision:d15-goal-graph-durable-state.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-invalidates-d15",
+      "max_traversals": null,
+      "to": "resolve-d15-goal-graph-durable-state",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:baseline-context"
+      ],
+      "condition": "Grounded project context is current and bound before the D16 decision record is maintained.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-to-resolve-d16-bounded-loop-budgets",
+      "max_traversals": null,
+      "to": "resolve-d16-bounded-loop-budgets",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d16-bounded-loop-budgets"
+      ],
+      "condition": "A material change to artifact:baseline-context invalidates decision:d16-bounded-loop-budgets.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "baseline-context-invalidates-d16",
+      "max_traversals": null,
+      "to": "resolve-d16-bounded-loop-budgets",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "decision:d13-gorombo-connect-model-card"
+      ],
+      "condition": "The decision record is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d13-gorombo-connect-model-card",
+      "id": "decide-d13-model-card-to-goal-graph-spec",
+      "max_traversals": null,
+      "to": "specify-goal-graph-coding-core",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d14-internal-subagent-disposition"
+      ],
+      "condition": "The decision record is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d14-internal-subagent-disposition",
+      "id": "decide-d14-subagent-disposition-to-goal-graph-spec",
+      "max_traversals": null,
+      "to": "specify-goal-graph-coding-core",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d15-goal-graph-durable-state"
+      ],
+      "condition": "The decision record is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d15-goal-graph-durable-state",
+      "id": "decide-d15-durable-state-to-goal-graph-spec",
+      "max_traversals": null,
+      "to": "specify-goal-graph-coding-core",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d16-bounded-loop-budgets"
+      ],
+      "condition": "The decision record is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d16-bounded-loop-budgets",
+      "id": "decide-d16-budgets-to-goal-graph-spec",
+      "max_traversals": null,
+      "to": "specify-goal-graph-coding-core",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-coding-core-spec"
+      ],
+      "condition": "The goal-graph coding core specification is current and bound to this run.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-verify-release-reconciliation-specifications-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:release-reconciliation-specification-verification"
+      ],
+      "condition": "A material change to the goal-graph coding core specification invalidates this downstream output.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-verify-release-reconciliation-specifications-invalidates",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-coding-core-spec"
+      ],
+      "condition": "The goal-graph coding core specification is current and bound to this run.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-plan-implementation-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "A material change to the goal-graph coding core specification invalidates this downstream output.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-plan-implementation-invalidates",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-coding-core-spec"
+      ],
+      "condition": "The goal-graph coding core specification is current and bound to this run.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-review-architecture-security-consumes",
+      "max_traversals": null,
+      "to": "review-architecture-security",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:architecture-security-review"
+      ],
+      "condition": "A material change to the goal-graph coding core specification invalidates this downstream output.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-review-architecture-security-invalidates",
+      "max_traversals": null,
+      "to": "review-architecture-security",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-coding-core-spec"
+      ],
+      "condition": "The goal-graph coding core specification is current and bound to this run.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-integrate-and-repair-consumes",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:integrated-change"
+      ],
+      "condition": "A material change to the goal-graph coding core specification invalidates this downstream output.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-integrate-and-repair-invalidates",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "decision:d13-gorombo-connect-model-card"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d13-gorombo-connect-model-card",
+      "id": "decide-d13-to-verify-release-reconciliation-specifications",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d13-gorombo-connect-model-card"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d13-gorombo-connect-model-card",
+      "id": "decide-d13-to-plan-implementation",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d13-gorombo-connect-model-card"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d13-gorombo-connect-model-card",
+      "id": "decide-d13-to-review-architecture-security",
+      "max_traversals": null,
+      "to": "review-architecture-security",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d13-gorombo-connect-model-card"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d13-gorombo-connect-model-card",
+      "id": "decide-d13-to-integrate-and-repair",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d14-internal-subagent-disposition"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d14-internal-subagent-disposition",
+      "id": "decide-d14-to-verify-release-reconciliation-specifications",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d14-internal-subagent-disposition"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d14-internal-subagent-disposition",
+      "id": "decide-d14-to-plan-implementation",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d14-internal-subagent-disposition"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d14-internal-subagent-disposition",
+      "id": "decide-d14-to-review-architecture-security",
+      "max_traversals": null,
+      "to": "review-architecture-security",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d14-internal-subagent-disposition"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d14-internal-subagent-disposition",
+      "id": "decide-d14-to-integrate-and-repair",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d15-goal-graph-durable-state"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d15-goal-graph-durable-state",
+      "id": "decide-d15-to-verify-release-reconciliation-specifications",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d15-goal-graph-durable-state"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d15-goal-graph-durable-state",
+      "id": "decide-d15-to-plan-implementation",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d15-goal-graph-durable-state"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d15-goal-graph-durable-state",
+      "id": "decide-d15-to-review-architecture-security",
+      "max_traversals": null,
+      "to": "review-architecture-security",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d15-goal-graph-durable-state"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d15-goal-graph-durable-state",
+      "id": "decide-d15-to-integrate-and-repair",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d16-bounded-loop-budgets"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d16-bounded-loop-budgets",
+      "id": "decide-d16-to-verify-release-reconciliation-specifications",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d16-bounded-loop-budgets"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d16-bounded-loop-budgets",
+      "id": "decide-d16-to-plan-implementation",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d16-bounded-loop-budgets"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d16-bounded-loop-budgets",
+      "id": "decide-d16-to-review-architecture-security",
+      "max_traversals": null,
+      "to": "review-architecture-security",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d16-bounded-loop-budgets"
+      ],
+      "condition": "The architecture decision is current, accepted, and bound to this run.",
+      "exit_condition": null,
+      "from": "resolve-d16-bounded-loop-budgets",
+      "id": "decide-d16-to-integrate-and-repair",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "consumes"
     }
   ],
   "entry_nodes": [
     "baseline-context"
   ],
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 80,
+  "graph_version": 82,
   "nodes": [
     {
       "acceptance": [
@@ -10595,6 +11051,31 @@
         {
           "artifact": "decision:d12-flue-v2-persistence-and-compaction",
           "name": "resolved Flue 2 persistence, history, and compaction decision",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-coding-core-spec",
+          "name": "goal-graph coding core specification",
+          "required": true
+        },
+        {
+          "artifact": "decision:d13-gorombo-connect-model-card",
+          "name": "resolved model routing decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d14-internal-subagent-disposition",
+          "name": "resolved subagent disposition decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d15-goal-graph-durable-state",
+          "name": "resolved durable state decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d16-bounded-loop-budgets",
+          "name": "resolved budget decision",
           "required": true
         }
       ],
@@ -12166,6 +12647,31 @@
         {
           "artifact": "artifact:flue-v2-migration-spec",
           "name": "Flue 2 migration specification",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-coding-core-spec",
+          "name": "goal-graph coding core specification",
+          "required": true
+        },
+        {
+          "artifact": "decision:d13-gorombo-connect-model-card",
+          "name": "resolved model routing decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d14-internal-subagent-disposition",
+          "name": "resolved subagent disposition decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d15-goal-graph-durable-state",
+          "name": "resolved durable state decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d16-bounded-loop-budgets",
+          "name": "resolved budget decision",
           "required": true
         }
       ],
@@ -13903,6 +14409,31 @@
         {
           "artifact": "artifact:flue-v2-migration-spec",
           "name": "Flue 2 migration specification",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-coding-core-spec",
+          "name": "goal-graph coding core specification",
+          "required": true
+        },
+        {
+          "artifact": "decision:d13-gorombo-connect-model-card",
+          "name": "resolved model routing decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d14-internal-subagent-disposition",
+          "name": "resolved subagent disposition decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d15-goal-graph-durable-state",
+          "name": "resolved durable state decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d16-bounded-loop-budgets",
+          "name": "resolved budget decision",
           "required": true
         }
       ],
@@ -16068,6 +16599,31 @@
         {
           "artifact": "decision:d12-flue-v2-persistence-and-compaction",
           "name": "resolved Flue 2 persistence, history, and compaction decision",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-coding-core-spec",
+          "name": "goal-graph coding core specification",
+          "required": true
+        },
+        {
+          "artifact": "decision:d13-gorombo-connect-model-card",
+          "name": "resolved model routing decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d14-internal-subagent-disposition",
+          "name": "resolved subagent disposition decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d15-goal-graph-durable-state",
+          "name": "resolved durable state decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d16-bounded-loop-budgets",
+          "name": "resolved budget decision",
           "required": true
         }
       ],
@@ -21003,10 +21559,443 @@
       ],
       "title": "Deliver Flue 2 Stacked Pull Requests",
       "type": "operation"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "doc/decisions/d13-gorombo-connect-model-card.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection.",
+          "evidence": "runtime:evidence/resolve-d13-gorombo-connect-model-card/decision-status.json",
+          "id": "decision-status-consistent",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The decision binds the goal-graph coding core's model route to a gorombo-connect model card (qwen4-35b-a3b-512k, coding role, 512k context, env-declared API key and base URL) and prohibits hardcoded provider registration inside the worker.",
+          "evidence": "docs/architecture/goal-graph-coding-core.md",
+          "id": "model-card-route-fixed",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "The recorded owner decision and all status surfaces agree.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Record and verify the owner-established gorombo-connect provider and qwen4-35b-a3b-512k model card decision for the goal-graph coding core. Keep model selection card-bound and credentials out of cards.",
+        "kind": "agent",
+        "name": "SIM-ONE architecture adapter"
+      },
+      "goal": "Record the Gorombo Connect model card as the coding core's model route under the model card contract.",
+      "id": "resolve-d13-gorombo-connect-model-card",
+      "inputs": [
+        {
+          "artifact": "artifact:baseline-context",
+          "name": "grounded project context",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d13-gorombo-connect-model-card",
+          "format": "decision-record",
+          "name": "Resolve D13 Gorombo Connect Model Card decision"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:baseline-context",
+          "doc/decisions/d13-gorombo-connect-model-card.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "src/core/models/"
+        ],
+        "write": [
+          "doc/decisions/d13-gorombo-connect-model-card.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d13-gorombo-connect-model-card"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Produces or updates one owner-visible decision record.",
+        "level": "reversible",
+        "rollback": "Restore the prior decision record and invalidate only its declared affected nodes."
+      },
+      "state": "planned",
+      "tags": [
+        "decision",
+        "d13",
+        "model-card"
+      ],
+      "title": "Resolve D13 Gorombo Connect Model Card",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "doc/decisions/d14-internal-subagent-disposition.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection.",
+          "evidence": "runtime:evidence/resolve-d14-internal-subagent-disposition/decision-status.json",
+          "id": "decision-status-consistent",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The decision retains code-review and github as private internal subagents and collapses triage, implementer, and test-debug into the goal-graph core loop, with no internal subagent visible to the orchestrator.",
+          "evidence": "docs/architecture/goal-graph-coding-core.md",
+          "id": "subagent-disposition-fixed",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "The recorded owner decision and all status surfaces agree.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Record and verify the owner-approved internal subagent disposition for the goal-graph coding core. Preserve internal subagent privacy and the orchestrator-visible contract.",
+        "kind": "agent",
+        "name": "SIM-ONE architecture adapter"
+      },
+      "goal": "Record which Coding Worker internal subagents survive under the goal-graph core and which collapse into it.",
+      "id": "resolve-d14-internal-subagent-disposition",
+      "inputs": [
+        {
+          "artifact": "artifact:baseline-context",
+          "name": "grounded project context",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d14-internal-subagent-disposition",
+          "format": "decision-record",
+          "name": "Resolve D14 Internal Subagent Disposition decision"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:baseline-context",
+          "doc/decisions/d14-internal-subagent-disposition.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "src/engine/workers/coding-worker/"
+        ],
+        "write": [
+          "doc/decisions/d14-internal-subagent-disposition.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d14-internal-subagent-disposition"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Produces or updates one owner-visible decision record.",
+        "level": "reversible",
+        "rollback": "Restore the prior decision record and invalidate only its declared affected nodes."
+      },
+      "state": "planned",
+      "tags": [
+        "decision",
+        "d14",
+        "coding-worker"
+      ],
+      "title": "Resolve D14 Internal Subagent Disposition",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "doc/decisions/d15-goal-graph-durable-state.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection.",
+          "evidence": "runtime:evidence/resolve-d15-goal-graph-durable-state/decision-status.json",
+          "id": "decision-status-consistent",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The decision maps goal-graph state and evidence into the sanctioned task-run store boundary and structured task memory, keeps JsonFileCodingTaskRunStore authoritative until the TLG cutover, and prohibits a competing writable store.",
+          "evidence": "docs/architecture/goal-graph-coding-core.md",
+          "id": "durable-state-authority-fixed",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "The recorded owner decision and all status surfaces agree.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Record and verify the owner-approved durable-state mapping for the goal-graph coding core. Preserve single task-run authority and restart recovery through the sanctioned store.",
+        "kind": "agent",
+        "name": "SIM-ONE architecture adapter"
+      },
+      "goal": "Record where the goal-graph core's durable task state lives without creating a competing writable authority.",
+      "id": "resolve-d15-goal-graph-durable-state",
+      "inputs": [
+        {
+          "artifact": "artifact:baseline-context",
+          "name": "grounded project context",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d15-goal-graph-durable-state",
+          "format": "decision-record",
+          "name": "Resolve D15 Goal-Graph Durable State decision"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:baseline-context",
+          "doc/decisions/d15-goal-graph-durable-state.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "docs/architecture/task-lifecycle-graphs.md"
+        ],
+        "write": [
+          "doc/decisions/d15-goal-graph-durable-state.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d15-goal-graph-durable-state"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Produces or updates one owner-visible decision record.",
+        "level": "reversible",
+        "rollback": "Restore the prior decision record and invalidate only its declared affected nodes."
+      },
+      "state": "planned",
+      "tags": [
+        "decision",
+        "d15",
+        "persistence"
+      ],
+      "title": "Resolve D15 Goal-Graph Durable State",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "doc/decisions/d16-bounded-loop-budgets.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection.",
+          "evidence": "runtime:evidence/resolve-d16-bounded-loop-budgets/decision-status.json",
+          "id": "decision-status-consistent",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The decision adopts the proven task (12/3/4) and repo (24/5/6) budget profiles, replaces maxTurns and maxReplans, and ends exhausted budgets in an honest report_blocked outcome.",
+          "evidence": "docs/architecture/goal-graph-coding-core.md",
+          "id": "budget-profiles-fixed",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "The recorded owner decision and all status surfaces agree.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Record and verify the owner-approved bounded-loop budget profiles for the goal-graph coding core. Keep escalation before exhaustion and honest blocked exits.",
+        "kind": "agent",
+        "name": "SIM-ONE architecture adapter"
+      },
+      "goal": "Record the bounded-loop budgets that replace the phase-loop turn guard and replan budget.",
+      "id": "resolve-d16-bounded-loop-budgets",
+      "inputs": [
+        {
+          "artifact": "artifact:baseline-context",
+          "name": "grounded project context",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d16-bounded-loop-budgets",
+          "format": "decision-record",
+          "name": "Resolve D16 Bounded Loop Budgets decision"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:baseline-context",
+          "doc/decisions/d16-bounded-loop-budgets.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "src/engine/workers/coding-worker/workflow/"
+        ],
+        "write": [
+          "doc/decisions/d16-bounded-loop-budgets.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d16-bounded-loop-budgets"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Produces or updates one owner-visible decision record.",
+        "level": "reversible",
+        "rollback": "Restore the prior decision record and invalidate only its declared affected nodes."
+      },
+      "state": "planned",
+      "tags": [
+        "decision",
+        "d16",
+        "budgets"
+      ],
+      "title": "Resolve D16 Bounded Loop Budgets",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The specification maps every element of the current Coding Worker phase loop (triage, plan, implement, verify/debug, review, github, replan, blocked exit) to the goal-graph core or to an explicitly preserved governance mechanism, with no orphaned authority.",
+          "evidence": "docs/architecture/goal-graph-coding-core.md",
+          "id": "goal-graph-core-mapped",
+          "kind": "review"
+        },
+        {
+          "criterion": "The target preserves orchestrator governance, protocol-first delegation, approval-gated mutations, the Bubblewrap sandbox boundary, progress-event visibility, task-run store authority, and model-card model selection.",
+          "evidence": "docs/architecture/goal-graph-coding-core.md",
+          "id": "worker-contracts-preserved",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The specification binds the coding core's model route to a gorombo-connect model card per D13 and prohibits hardcoded provider registration inside the worker.",
+          "evidence": "doc/decisions/d13-gorombo-connect-model-card.md",
+          "id": "model-routing-card-bound",
+          "kind": "policy"
+        },
+        {
+          "criterion": "The specification maps goal-graph state and evidence into the sanctioned task-run store boundary and structured task memory per D15, with no competing writable store.",
+          "evidence": "doc/decisions/d15-goal-graph-durable-state.md",
+          "id": "durable-state-single-authority",
+          "kind": "policy"
+        },
+        {
+          "criterion": "Implementation is sequenced into dependency-ordered, stackable milestones whose pull requests each remain below 100 changed files, with shared contracts landing before dependent slices.",
+          "evidence": "docs/architecture/goal-graph-coding-core.md",
+          "id": "delivery-slices-bounded",
+          "kind": "review"
+        },
+        {
+          "criterion": "The specification names focused and full verification for the goal-graph state machine, evidence gates, budget enforcement, approval gating, progress events, and worker integration.",
+          "evidence": "docs/architecture/goal-graph-coding-core.md",
+          "id": "verification-mapped",
+          "kind": "test"
+        },
+        {
+          "criterion": "The specification is registered in the architecture documentation index and the repository documentation checker passes.",
+          "evidence": "docs/architecture/README.md",
+          "id": "architecture-indexed",
+          "kind": "review"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every goal-graph coding core acceptance criterion is represented in the specification and the specification manifest verifies against the current graph.",
+        "max_attempts": 2,
+        "timeout_minutes": 120
+      },
+      "executor": {
+        "instructions": "Maintain the normative goal-graph coding core specification from the flue-coding-agent substance and the SIM-ONE Alpha worker governance contract. Do not rewrite current-state architecture documents as if the integration were already implemented.",
+        "kind": "agent",
+        "name": "SIM-ONE architecture adapter"
+      },
+      "goal": "Specify the re-constitution of the Coding Worker execution core around the evidence-gated goal graph, under the unchanged worker governance shell, with model-card routing, subagent disposition, durable-state mapping, and budget profiles bound to D13-D16.",
+      "id": "specify-goal-graph-coding-core",
+      "inputs": [
+        {
+          "artifact": "artifact:baseline-context",
+          "name": "grounded project context",
+          "required": true
+        },
+        {
+          "artifact": "decision:d13-gorombo-connect-model-card",
+          "name": "resolved model routing decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d14-internal-subagent-disposition",
+          "name": "resolved subagent disposition decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d15-goal-graph-durable-state",
+          "name": "resolved durable state decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d16-bounded-loop-budgets",
+          "name": "resolved budget decision",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:goal-graph-coding-core-spec",
+          "format": "text/markdown",
+          "name": "Goal-graph coding core specification"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:baseline-context",
+          "decision:d13-gorombo-connect-model-card",
+          "decision:d14-internal-subagent-disposition",
+          "decision:d15-goal-graph-durable-state",
+          "decision:d16-bounded-loop-budgets",
+          "doc/decisions/d13-gorombo-connect-model-card.md",
+          "doc/decisions/d14-internal-subagent-disposition.md",
+          "doc/decisions/d15-goal-graph-durable-state.md",
+          "doc/decisions/d16-bounded-loop-budgets.md",
+          "docs/architecture/worker-system.md",
+          "docs/architecture/flue-architecture.md",
+          "docs/architecture/task-lifecycle-graphs.md",
+          "docs/architecture/model-system.md",
+          "src/engine/workers/coding-worker/",
+          "src/core/models/",
+          "development-graph.json",
+          "development-graph.md",
+          "specification-manifest.json",
+          "decisions.json"
+        ],
+        "write": [
+          "docs/architecture/goal-graph-coding-core.md",
+          "specification-manifest.json",
+          "docs/architecture/README.md",
+          "decisions.json"
+        ]
+      },
+      "resources": [
+        "docs/architecture/goal-graph-coding-core.md"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Creates or updates the goal-graph coding core specification, its decision records, and its manifest binding.",
+        "level": "reversible",
+        "rollback": "Restore the specification, decision records, and manifest from version control, then invalidate downstream planning and implementation."
+      },
+      "state": "planned",
+      "tags": [
+        "architecture",
+        "specification",
+        "coding-worker",
+        "goal-graph"
+      ],
+      "title": "Specify Goal-Graph Coding Core",
+      "type": "work"
     }
   ],
   "project": {
-    "context_version": "flue-v2-foundation-ownership-serialization:2026-08-02",
+    "context_version": "goal-graph-coding-core:2026-12-11",
     "instructions": [
       "AGENTS.md",
       "src/AGENTS.md",
