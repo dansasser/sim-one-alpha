@@ -14,20 +14,6 @@ export const codingWorkerSkills: Skill[] = [
       'Follow the goal-graph execution core: revise the plan through update_plan, work ready nodes to verified evidence, run real checks before claiming completion, respect the git-discipline settlement gate, and report blocked honestly with a precise reason.',
   }),
   defineSkill({
-    name: 'coding-worker-code-change-loop',
-    description:
-      'Worker-local process guidance for planning, editing, focused verification, debugging, and packaging code changes.',
-    instructions:
-      'Plan the scoped change, use approval-gated edit tools, run focused verification first, debug failures within the bounded loop, and package exact evidence with the result.',
-  }),
-  defineSkill({
-    name: 'coding-worker-ci-debug-loop',
-    description:
-      'Worker-local process guidance for reading check failures, choosing focused reruns, debugging, and escalating unresolved CI blockers.',
-    instructions:
-      'Read the complete failing check output, reproduce the narrow failure locally when possible, verify the root cause before editing, rerun the focused check, and escalate with exact evidence when blocked.',
-  }),
-  defineSkill({
     name: 'coding-worker-code-review-loop',
     description:
       'Worker-local process guidance for an independent diff review that checks requirements, regression risk, and verification evidence.',
@@ -54,8 +40,6 @@ export function createCodingWorkerSkillCapabilityBlock(): string {
 The coding worker has these process skills registered as worker-local guidance:
 
 - coding-worker-goal-loop
-- coding-worker-code-change-loop
-- coding-worker-ci-debug-loop
 - coding-worker-code-review-loop
 - coding-worker-github-pr-loop
 - capability-design

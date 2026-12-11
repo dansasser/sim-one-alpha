@@ -43,14 +43,12 @@ tool or a protocol.
 ## Worker-Local Skills
 
 Worker-local skills belong only to the worker that uses them. The Coding Worker
-keeps five process catalog entries and imports five application-owned Flue
+keeps three process catalog entries and imports five application-owned Flue
 Agent Skills for capability authoring:
 
 | Skill | Purpose |
 | --- | --- |
 | `coding-worker-goal-loop` | Execute coding goals through the evidence-gated task graph |
-| `coding-worker-code-change-loop` | Plan, edit, verify, debug, and package changes |
-| `coding-worker-ci-debug-loop` | Diagnose and resolve failing checks |
 | `coding-worker-code-review-loop` | Perform independent requirements and regression review |
 | `coding-worker-github-pr-loop` | Manage approval-aware Git and GitHub workflows |
 | `capability-design` | Classify extension responsibility and prepare the authoring boundary |

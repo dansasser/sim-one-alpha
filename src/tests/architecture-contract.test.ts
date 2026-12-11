@@ -337,7 +337,7 @@ test('coding worker owns its workspace-backed lead profile', () => {
     ),
     false,
   );
-  assert.equal(subagent.skills?.some((skill) => skill.name === 'coding-worker-code-change-loop'), true);
+  assert.equal(subagent.skills?.some((skill) => skill.name === 'coding-worker-goal-loop'), true);
   assert.equal(existsSync('src/workflows/coding-task.ts'), false);
   assert.equal(existsSync('src/agents/coding-worker.ts'), false);
   } finally {

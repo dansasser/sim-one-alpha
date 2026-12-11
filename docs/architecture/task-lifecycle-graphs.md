@@ -231,20 +231,23 @@ remain queryable by their durable task and project scope.
 
 ## Coding Task Graph
 
-The existing Coding Worker loop becomes a built-in graph definition:
+The Coding Worker's goal-graph execution core becomes a built-in graph
+definition; see the [Goal-Graph Coding Core](goal-graph-coding-core.md)
+specification. The durable task-run lifecycle still owns intake, approval
+interrupts, evidence, and terminal state:
 
 ```text
 accept and bind task scope
 -> repository preflight
--> triage and plan
--> implementation capsule
+-> plan the task graph
+-> work ready nodes
 -> approval interrupt for mutations
 -> atomic edit application
--> focused verification
--> debug and bounded replan feedback
+-> verify with auto-discovered checks
+-> reopen nodes on failure within bounded budgets
 -> independent code review
 -> conditional Git and GitHub approval/action path
--> completion gate
+-> evidence-gated completion or honest blocked report
 -> completed | blocked | failed | needs-human
 ```
 
