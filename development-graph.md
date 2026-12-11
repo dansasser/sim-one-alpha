@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: 2a5a2c5fef0acdbcfb0eb80282abd9837463423159dec5af3735572e2dd5d68f -->
+<!-- development-graph-sha256: b40d0da3b00b246939e90862477670d0c24d7226235e7a550cb8a3747fcb2585 -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,7 +9,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `83` |
+| Graph version | `84` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
@@ -18,7 +18,7 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `2a5a2c5fef0acdbcfb0eb80282abd9837463423159dec5af3735572e2dd5d68f` |
+| Canonical checksum | `b40d0da3b00b246939e90862477670d0c24d7226235e7a550cb8a3747fcb2585` |
 
 ## Flow
 
@@ -125,6 +125,7 @@ flowchart TD
     n_resolve_d16_bounded_loop_budgets{"Resolve D16 Bounded Loop Budgets\\n(decision / planned)"}
     n_specify_goal_graph_coding_core["Specify Goal-Graph Coding Core\\n(work / planned)"]
     n_implement_goal_graph_contracts_slice["Implement Goal-Graph Contracts Slice\\n(work / planned)"]
+    n_implement_goal_graph_core_loop["Implement Goal-Graph Loop Decision Core\\n(work / planned)"]
     n_baseline_context -- "consumes" --> n_install_dependencies
     n_install_dependencies -- "consumes" --> n_fetch_embedding_model
     n_install_dependencies -- "consumes" --> n_build_wasm_memory
@@ -987,6 +988,19 @@ flowchart TD
     n_resolve_d16_bounded_loop_budgets -. "invalidates" .-> n_implement_goal_graph_contracts_slice
     n_implement_goal_graph_contracts_slice -- "consumes" --> n_integrate_and_repair
     n_implement_goal_graph_contracts_slice -. "invalidates" .-> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_goal_graph_core_loop
+    n_plan_implementation -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_approve_beta_release_contract -- "consumes" --> n_implement_goal_graph_core_loop
+    n_approve_beta_release_contract -- "approves" --> n_implement_goal_graph_core_loop
+    n_approve_beta_release_contract -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_specify_goal_graph_coding_core -- "consumes" --> n_implement_goal_graph_core_loop
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_implement_goal_graph_core_loop
+    n_resolve_d15_goal_graph_durable_state -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_implement_goal_graph_core_loop
+    n_resolve_d16_bounded_loop_budgets -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_implement_goal_graph_core_loop -- "consumes" --> n_integrate_and_repair
+    n_implement_goal_graph_core_loop -. "invalidates" .-> n_integrate_and_repair
 ```
 
 ## Nodes
@@ -1094,6 +1108,7 @@ flowchart TD
 | `resolve-d16-bounded-loop-budgets` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record the bounded-loop budgets that replace the phase-loop turn guard and replan budget. | decision:d16-bounded-loop-budgets |
 | `specify-goal-graph-coding-core` | `work` | `planned` | agent: SIM-ONE architecture adapter | Specify the re-constitution of the Coding Worker execution core around the evidence-gated goal graph, under the unchanged worker governance shell, with model-card routing, subagent disposition, durable-state mapping, and budget profiles bound to D13-D16. | artifact:goal-graph-coding-core-spec |
 | `implement-goal-graph-contracts-slice` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Land the shared contracts of the goal-graph coding core so later slices can replace the phase loop, adopt the worker-local tools, and reconcile subagent disposition without re-opening contract decisions. | artifact:goal-graph-contracts-slice-change |
+| `implement-goal-graph-core-loop` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Build the goal-graph loop decision core — the enforcement seam, budget enforcement, and completion/honest-blocked gates — so the phase-loop replacement and model-facing tools can land without re-opening core-loop decisions. | artifact:goal-graph-core-loop-change |
 
 ## Edges
 
@@ -1961,6 +1976,19 @@ flowchart TD
 | `d16-invalidates-goal-graph-contracts-slice` | `resolve-d16-bounded-loop-budgets` | `invalidates` | `implement-goal-graph-contracts-slice` | A material D16 change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
 | `goal-graph-contracts-slice-to-integration-consumes` | `implement-goal-graph-contracts-slice` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
 | `goal-graph-contracts-slice-invalidates-integration` | `implement-goal-graph-contracts-slice` | `invalidates` | `integrate-and-repair` | A material goal-graph contracts slice change invalidates the integrated change. | artifact:integrated-change | — |
+| `plan-to-goal-graph-core-loop-consumes` | `plan-implementation` | `consumes` | `implement-goal-graph-core-loop` | The goal-graph core loop requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-goal-graph-core-loop` | `plan-implementation` | `invalidates` | `implement-goal-graph-core-loop` | A material implementation-plan change invalidates the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `beta-contract-to-goal-graph-core-loop-consumes` | `approve-beta-release-contract` | `consumes` | `implement-goal-graph-core-loop` | The goal-graph core loop requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-goal-graph-core-loop` | `approve-beta-release-contract` | `approves` | `implement-goal-graph-core-loop` | The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval. | artifact:beta-release-contract | — |
+| `beta-contract-invalidates-goal-graph-core-loop` | `approve-beta-release-contract` | `invalidates` | `implement-goal-graph-core-loop` | A material beta-contract change invalidates the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `goal-graph-spec-to-core-loop-consumes` | `specify-goal-graph-coding-core` | `consumes` | `implement-goal-graph-core-loop` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-invalidates-core-loop` | `specify-goal-graph-coding-core` | `invalidates` | `implement-goal-graph-core-loop` | A material change to the goal-graph coding core specification invalidates the core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `d15-to-goal-graph-core-loop-consumes` | `resolve-d15-goal-graph-durable-state` | `consumes` | `implement-goal-graph-core-loop` | The goal-loop decision core operates on the durable goal-graph state shape from the resolved D15 decision. | decision:d15-goal-graph-durable-state | — |
+| `d15-invalidates-goal-graph-core-loop` | `resolve-d15-goal-graph-durable-state` | `invalidates` | `implement-goal-graph-core-loop` | A material D15 change invalidates the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `d16-to-goal-graph-core-loop-consumes` | `resolve-d16-bounded-loop-budgets` | `consumes` | `implement-goal-graph-core-loop` | The goal-loop decision core enforces the D16 iteration, no-progress, and per-node attempt budgets. | decision:d16-bounded-loop-budgets | — |
+| `d16-invalidates-goal-graph-core-loop` | `resolve-d16-bounded-loop-budgets` | `invalidates` | `implement-goal-graph-core-loop` | A material D16 change invalidates the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `goal-graph-core-loop-to-integration-consumes` | `implement-goal-graph-core-loop` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `goal-graph-core-loop-invalidates-integration` | `implement-goal-graph-core-loop` | `invalidates` | `integrate-and-repair` | A material goal-graph core-loop change invalidates the integrated change. | artifact:integrated-change | — |
 
 ## Node contracts
 
@@ -2269,7 +2297,7 @@ flowchart TD
 
 - Goal: Combine selected domain outputs into one coherent change set, resolve cross-domain contract issues, and apply bounded repairs from verification or observation evidence.
 - Executor instructions: Integrate only authorized outputs. Before every integration or repair mutation, call the already active Coding Worker approval service with the exact run, failed evidence, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Preserve unrelated verified branches, route failures to the owning domain, and emit a complete diff plus typed progress record. Reconcile the implementation plan's exact file-ownership matrix before combining changes; a file with multiple parallel producers is a failed integration precondition, not an automatic merge.
-- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:goal-graph-contracts-slice-change
+- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:goal-graph-contracts-slice-change, artifact:goal-graph-core-loop-change
 - Resources: project:core-contracts, project:agent-runtime, project:memory-retrieval, project:capabilities-security, project:ingress-operations, project:product-delivery
 - Permissions: read [artifact:beta-release-contract, authorized project tree, domain change artifacts, verification evidence, artifact:runtime-configuration-consolidation-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md]; write [authorized project files across affected domains, excluding src/AGENTS.md]; external [—]; destructive `false`
 - Execution: max `3` attempt(s), `180` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
@@ -3711,6 +3739,25 @@ flowchart TD
   - `budget-profiles-declared-d16` (review): The D16 budget profiles are declared at the resolved values (task 12/3/4, repo 24/5/6); enforcement is out of scope for this slice and lands with the core loop. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/budget-profiles-declared-d16.json`
   - `slice-scope-discipline` (policy): The change lands contracts only: no goal-graph loop replaces the phase loop, no worker-local tools are adopted, and no internal subagent profile changes in this slice. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/slice-scope-discipline.json`
   - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/focused-verification.json`
+
+### `implement-goal-graph-core-loop` — Implement Goal-Graph Loop Decision Core
+
+- Goal: Build the goal-graph loop decision core — the enforcement seam, budget enforcement, and completion/honest-blocked gates — so the phase-loop replacement and model-facing tools can land without re-opening core-loop decisions.
+- Executor instructions: Build the goal-graph loop enforcement seam and completion/honest-blocked gates as a pure, fully unit-tested decision core that later slices wire into the worker. Preserve the single durable authority; do not mutate the task-run store or register providers from this module.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Resources: project:goal-graph-core-loop
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, docs/architecture/goal-graph-coding-core.md, doc/decisions/d15-goal-graph-durable-state.md, doc/decisions/d16-bounded-loop-budgets.md, src/core/schemas/goal-graph.ts, src/engine/workers/coding-worker/goal-graph/]; write [src/engine/workers/coding-worker/goal-graph/loop-brain.ts, focused goal-graph loop decision-core tests assigned to this member]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `300` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the goal-graph loop decision core.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the decision core is inert until the tool-adoption slice wires it into the worker.
+- Approval required: `true`
+- Acceptance:
+  - `loop-decision-core-tested` (test): The enforcement-seam decision logic covers every branch (plan-first, orient, work-next-node, fix-checks, confirm-checks, declare, unblock) and the done/stuck settlement paths, each covered by a unit test. Evidence: `runtime:evidence/implement-goal-graph-core-loop/loop-decision-core-tested.json`
+  - `budget-enforcement-d16` (test): The D16 iteration cap, no-progress detector, and per-node attempt caps are enforced at the recorded budget-profile values and unit-tested. Evidence: `runtime:evidence/implement-goal-graph-core-loop/budget-enforcement-d16.json`
+  - `completion-gate-enforced` (test): The completion gate refuses unless every node is verified and the most recent checks passed; repo-profile jobs additionally pass the git-discipline settlement gate, with build churn surfaced as a warning rather than a refusal. Evidence: `runtime:evidence/implement-goal-graph-core-loop/completion-gate-enforced.json`
+  - `honest-blocked-exit` (test): The honest-blocked transition records a precise reason and settles the loop, and the completion transition records evidence. Evidence: `runtime:evidence/implement-goal-graph-core-loop/honest-blocked-exit.json`
+  - `pure-no-second-authority` (policy): The decision core is pure and side-effect free — no I/O and no task-run-store mutation — preserving the single durable authority (D15); live wiring and model-facing tools land in the tool-adoption slice. Evidence: `runtime:evidence/implement-goal-graph-core-loop/pure-no-second-authority.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-core-loop/focused-verification.json`
 
 ## Assumptions
 

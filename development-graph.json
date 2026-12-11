@@ -10322,13 +10322,169 @@
       "max_traversals": null,
       "to": "integrate-and-repair",
       "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "The goal-graph core loop requires the current bounded implementation plan.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-to-goal-graph-core-loop-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-core-loop-change"
+      ],
+      "condition": "A material implementation-plan change invalidates the goal-graph core-loop change.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "plan-invalidates-goal-graph-core-loop",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The goal-graph core loop requires the current owner-approved beta contract.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-to-goal-graph-core-loop-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:beta-release-contract"
+      ],
+      "condition": "The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-approves-goal-graph-core-loop",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-core-loop-change"
+      ],
+      "condition": "A material beta-contract change invalidates the goal-graph core-loop change.",
+      "exit_condition": null,
+      "from": "approve-beta-release-contract",
+      "id": "beta-contract-invalidates-goal-graph-core-loop",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-coding-core-spec"
+      ],
+      "condition": "The goal-graph coding core specification is current and bound to this run.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-to-core-loop-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-core-loop-change"
+      ],
+      "condition": "A material change to the goal-graph coding core specification invalidates the core-loop change.",
+      "exit_condition": null,
+      "from": "specify-goal-graph-coding-core",
+      "id": "goal-graph-spec-invalidates-core-loop",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "decision:d15-goal-graph-durable-state"
+      ],
+      "condition": "The goal-loop decision core operates on the durable goal-graph state shape from the resolved D15 decision.",
+      "exit_condition": null,
+      "from": "resolve-d15-goal-graph-durable-state",
+      "id": "d15-to-goal-graph-core-loop-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-core-loop-change"
+      ],
+      "condition": "A material D15 change invalidates the goal-graph core-loop change.",
+      "exit_condition": null,
+      "from": "resolve-d15-goal-graph-durable-state",
+      "id": "d15-invalidates-goal-graph-core-loop",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "decision:d16-bounded-loop-budgets"
+      ],
+      "condition": "The goal-loop decision core enforces the D16 iteration, no-progress, and per-node attempt budgets.",
+      "exit_condition": null,
+      "from": "resolve-d16-bounded-loop-budgets",
+      "id": "d16-to-goal-graph-core-loop-consumes",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-core-loop-change"
+      ],
+      "condition": "A material D16 change invalidates the goal-graph core-loop change.",
+      "exit_condition": null,
+      "from": "resolve-d16-bounded-loop-budgets",
+      "id": "d16-invalidates-goal-graph-core-loop",
+      "max_traversals": null,
+      "to": "implement-goal-graph-core-loop",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:goal-graph-core-loop-change"
+      ],
+      "condition": "Integration requires the goal-graph core-loop change.",
+      "exit_condition": null,
+      "from": "implement-goal-graph-core-loop",
+      "id": "goal-graph-core-loop-to-integration-consumes",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:integrated-change"
+      ],
+      "condition": "A material goal-graph core-loop change invalidates the integrated change.",
+      "exit_condition": null,
+      "from": "implement-goal-graph-core-loop",
+      "id": "goal-graph-core-loop-invalidates-integration",
+      "max_traversals": null,
+      "to": "integrate-and-repair",
+      "type": "invalidates"
     }
   ],
   "entry_nodes": [
     "baseline-context"
   ],
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 83,
+  "graph_version": 84,
   "nodes": [
     {
       "acceptance": [
@@ -12857,6 +13013,11 @@
         {
           "artifact": "artifact:goal-graph-contracts-slice-change",
           "name": "goal-graph contracts slice change",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-core-loop-change",
+          "name": "goal-graph core-loop change",
           "required": true
         }
       ],
@@ -22313,6 +22474,130 @@
         "model-card"
       ],
       "title": "Implement Goal-Graph Contracts Slice",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The enforcement-seam decision logic covers every branch (plan-first, orient, work-next-node, fix-checks, confirm-checks, declare, unblock) and the done/stuck settlement paths, each covered by a unit test.",
+          "evidence": "runtime:evidence/implement-goal-graph-core-loop/loop-decision-core-tested.json",
+          "id": "loop-decision-core-tested",
+          "kind": "test"
+        },
+        {
+          "criterion": "The D16 iteration cap, no-progress detector, and per-node attempt caps are enforced at the recorded budget-profile values and unit-tested.",
+          "evidence": "runtime:evidence/implement-goal-graph-core-loop/budget-enforcement-d16.json",
+          "id": "budget-enforcement-d16",
+          "kind": "test"
+        },
+        {
+          "criterion": "The completion gate refuses unless every node is verified and the most recent checks passed; repo-profile jobs additionally pass the git-discipline settlement gate, with build churn surfaced as a warning rather than a refusal.",
+          "evidence": "runtime:evidence/implement-goal-graph-core-loop/completion-gate-enforced.json",
+          "id": "completion-gate-enforced",
+          "kind": "test"
+        },
+        {
+          "criterion": "The honest-blocked transition records a precise reason and settles the loop, and the completion transition records evidence.",
+          "evidence": "runtime:evidence/implement-goal-graph-core-loop/honest-blocked-exit.json",
+          "id": "honest-blocked-exit",
+          "kind": "test"
+        },
+        {
+          "criterion": "The decision core is pure and side-effect free — no I/O and no task-run-store mutation — preserving the single durable authority (D15); live wiring and model-facing tools land in the tool-adoption slice.",
+          "evidence": "runtime:evidence/implement-goal-graph-core-loop/pure-no-second-authority.json",
+          "id": "pure-no-second-authority",
+          "kind": "policy"
+        },
+        {
+          "criterion": "Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence.",
+          "evidence": "runtime:evidence/implement-goal-graph-core-loop/focused-verification.json",
+          "id": "focused-verification",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+        "max_attempts": 3,
+        "timeout_minutes": 300
+      },
+      "executor": {
+        "instructions": "Build the goal-graph loop enforcement seam and completion/honest-blocked gates as a pure, fully unit-tested decision core that later slices wire into the worker. Preserve the single durable authority; do not mutate the task-run store or register providers from this module.",
+        "kind": "agent",
+        "name": "SIM-ONE Coding Worker lead"
+      },
+      "goal": "Build the goal-graph loop decision core — the enforcement seam, budget enforcement, and completion/honest-blocked gates — so the phase-loop replacement and model-facing tools can land without re-opening core-loop decisions.",
+      "id": "implement-goal-graph-core-loop",
+      "inputs": [
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:beta-release-contract",
+          "name": "0.1.0 Beta release contract approval",
+          "required": true
+        },
+        {
+          "artifact": "artifact:goal-graph-coding-core-spec",
+          "name": "goal-graph coding core specification",
+          "required": true
+        },
+        {
+          "artifact": "decision:d15-goal-graph-durable-state",
+          "name": "resolved durable state decision",
+          "required": true
+        },
+        {
+          "artifact": "decision:d16-bounded-loop-budgets",
+          "name": "resolved budget decision",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:goal-graph-core-loop-change",
+          "format": "git-diff-or-no-change-record",
+          "name": "goal-graph core-loop change"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:implementation-plan",
+          "artifact:beta-release-contract",
+          "artifact:goal-graph-coding-core-spec",
+          "decision:d15-goal-graph-durable-state",
+          "decision:d16-bounded-loop-budgets",
+          "docs/architecture/goal-graph-coding-core.md",
+          "doc/decisions/d15-goal-graph-durable-state.md",
+          "doc/decisions/d16-bounded-loop-budgets.md",
+          "src/core/schemas/goal-graph.ts",
+          "src/engine/workers/coding-worker/goal-graph/"
+        ],
+        "write": [
+          "src/engine/workers/coding-worker/goal-graph/loop-brain.ts",
+          "focused goal-graph loop decision-core tests assigned to this member"
+        ]
+      },
+      "resources": [
+        "project:goal-graph-core-loop"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Changes approval-service-authorized files for the goal-graph loop decision core.",
+        "level": "reversible",
+        "rollback": "Restore this member's exclusively owned files from the pre-change Git commit; the decision core is inert until the tool-adoption slice wires it into the worker."
+      },
+      "state": "planned",
+      "tags": [
+        "implementation",
+        "goal-graph",
+        "core-loop",
+        "coding-worker"
+      ],
+      "title": "Implement Goal-Graph Loop Decision Core",
       "type": "work"
     }
   ],
