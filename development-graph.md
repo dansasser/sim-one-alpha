@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: 1919320138d7b2a1c9015eb2f66b5d909cd65ba1c31c2157aee55a3287eee7a9 -->
+<!-- development-graph-sha256: 77e3088fd92481c1c5c2249d9e60ba443460afb8079649350bea7b26cb8ad0d1 -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,16 +9,16 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `60` |
+| Graph version | `88` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
 | Project root | `.` |
-| Context version | `runpod-live-model-ci:2026-08-01` |
+| Context version | `research-qa-orchestration:2026-12-11` |
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `1919320138d7b2a1c9015eb2f66b5d909cd65ba1c31c2157aee55a3287eee7a9` |
+| Canonical checksum | `77e3088fd92481c1c5c2249d9e60ba443460afb8079649350bea7b26cb8ad0d1` |
 
 ## Flow
 
@@ -104,6 +104,32 @@ flowchart TD
     n_resolve_d10_sealed_node_context{"Seal Per-Node Context Envelopes\\n(decision / planned)"}
     n_resolve_d11_shared_task_graph_engine{"Share Task Graph Engine Across Agents\\n(decision / planned)"}
     n_specify_task_lifecycle_architecture["Specify Task Lifecycle Graph Architecture\\n(work / planned)"]
+    n_specify_flue_v2_migration["Specify Flue 2 Migration\\n(work / planned)"]
+    n_migrate_flue_v2_foundation["Migrate Flue 2 Foundation\\n(work / planned)"]
+    n_migrate_flue_v2_agents_workers["Migrate Flue 2 Agents And Workers\\n(work / planned)"]
+    n_migrate_flue_v2_capabilities["Migrate Flue 2 Tools Skills MCP And Registries\\n(work / planned)"]
+    n_migrate_flue_v2_execution_persistence["Migrate Flue 2 Execution Persistence And Observability\\n(work / planned)"]
+    n_migrate_flue_v2_connectors_clients["Migrate Flue 2 Connectors And Clients\\n(work / planned)"]
+    n_migrate_flue_v2_product_packaging["Migrate Flue 2 Product Packaging\\n(work / planned)"]
+    n_migrate_flue_v2_documentation["Update Flue 2 Documentation\\n(work / planned)"]
+    n_verify_flue_v2_production_migration(["Verify Flue 2 Production Migration\\n(verification / planned)"])
+    n_resolve_d12_flue_v2_persistence_and_compaction{"Resolve Flue 2 Persistence History And Compaction\\n(decision / planned)"}
+    n_repair_flue_v2_verification_regressions["Repair Flue 2 Verification Regressions\\n(work / planned)"]
+    n_repair_flue_v2_memory_smoke_harness["Repair Flue 2 Memory Smoke Harness\\n(work / planned)"]
+    n_repair_flue_v2_tui_e2e_harness["Repair Flue 2 TUI E2E Harness\\n(work / planned)"]
+    n_repair_flue_v2_telegram_connector_flow["Repair Flue 2 Telegram Connector Flow\\n(work / planned)"]
+    n_deliver_flue_v2_stacked_pull_requests[["Deliver Flue 2 Stacked Pull Requests\\n(operation / planned)"]]
+    n_resolve_d13_gorombo_connect_model_card{"Resolve D13 Gorombo Connect Model Card\\n(decision / planned)"}
+    n_resolve_d14_internal_subagent_disposition{"Resolve D14 Internal Subagent Disposition\\n(decision / planned)"}
+    n_resolve_d15_goal_graph_durable_state{"Resolve D15 Goal-Graph Durable State\\n(decision / planned)"}
+    n_resolve_d16_bounded_loop_budgets{"Resolve D16 Bounded Loop Budgets\\n(decision / planned)"}
+    n_specify_goal_graph_coding_core["Specify Goal-Graph Coding Core\\n(work / planned)"]
+    n_implement_goal_graph_contracts_slice["Implement Goal-Graph Contracts Slice\\n(work / planned)"]
+    n_implement_goal_graph_core_loop["Implement Goal-Graph Loop Decision Core\\n(work / planned)"]
+    n_implement_goal_graph_tool_adoption["Implement Goal-Graph Tool Adoption and Live Wiring\\n(work / planned)"]
+    n_implement_goal_graph_subagent_disposition["Implement Goal-Graph Subagent Disposition\\n(work / planned)"]
+    n_implement_research_agent_integration["Implement Research-Agent Integration\\n(work / planned)"]
+    n_implement_qa_agent_integration["Implement QA-Agent Integration\\n(work / planned)"]
     n_baseline_context -- "consumes" --> n_install_dependencies
     n_install_dependencies -- "consumes" --> n_fetch_embedding_model
     n_install_dependencies -- "consumes" --> n_build_wasm_memory
@@ -858,6 +884,159 @@ flowchart TD
     n_resolve_d10_sealed_node_context -. "invalidates" .-> n_integrate_and_repair
     n_baseline_context -- "consumes" --> n_specify_task_lifecycle_architecture
     n_baseline_context -. "invalidates" .-> n_specify_task_lifecycle_architecture
+    n_baseline_context -- "consumes" --> n_specify_flue_v2_migration
+    n_baseline_context -. "invalidates" .-> n_specify_flue_v2_migration
+    n_specify_flue_v2_migration -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_specify_flue_v2_migration -. "invalidates" .-> n_verify_release_reconciliation_specifications
+    n_specify_flue_v2_migration -- "consumes" --> n_plan_implementation
+    n_specify_flue_v2_migration -. "invalidates" .-> n_plan_implementation
+    n_specify_flue_v2_migration -- "consumes" --> n_review_architecture_security
+    n_specify_flue_v2_migration -. "invalidates" .-> n_review_architecture_security
+    n_specify_flue_v2_migration -- "consumes" --> n_integrate_and_repair
+    n_specify_flue_v2_migration -. "invalidates" .-> n_integrate_and_repair
+    n_specify_flue_v2_migration -- "consumes" --> n_migrate_flue_v2_foundation
+    n_specify_flue_v2_migration -. "invalidates" .-> n_migrate_flue_v2_foundation
+    n_migrate_flue_v2_foundation -- "consumes" --> n_migrate_flue_v2_agents_workers
+    n_migrate_flue_v2_foundation -. "invalidates" .-> n_migrate_flue_v2_agents_workers
+    n_migrate_flue_v2_agents_workers -- "consumes" --> n_migrate_flue_v2_capabilities
+    n_migrate_flue_v2_agents_workers -. "invalidates" .-> n_migrate_flue_v2_capabilities
+    n_migrate_flue_v2_capabilities -- "consumes" --> n_migrate_flue_v2_execution_persistence
+    n_migrate_flue_v2_capabilities -. "invalidates" .-> n_migrate_flue_v2_execution_persistence
+    n_migrate_flue_v2_execution_persistence -- "consumes" --> n_migrate_flue_v2_connectors_clients
+    n_migrate_flue_v2_execution_persistence -. "invalidates" .-> n_migrate_flue_v2_connectors_clients
+    n_migrate_flue_v2_connectors_clients -- "consumes" --> n_migrate_flue_v2_product_packaging
+    n_migrate_flue_v2_connectors_clients -. "invalidates" .-> n_migrate_flue_v2_product_packaging
+    n_migrate_flue_v2_product_packaging -- "consumes" --> n_migrate_flue_v2_documentation
+    n_migrate_flue_v2_product_packaging -. "invalidates" .-> n_migrate_flue_v2_documentation
+    n_migrate_flue_v2_documentation -- "consumes" --> n_verify_flue_v2_production_migration
+    n_migrate_flue_v2_documentation -. "invalidates" .-> n_verify_flue_v2_production_migration
+    n_baseline_context -- "consumes" --> n_migrate_flue_v2_foundation
+    n_baseline_context -. "invalidates" .-> n_migrate_flue_v2_foundation
+    n_baseline_context -- "consumes" --> n_resolve_d12_flue_v2_persistence_and_compaction
+    n_baseline_context -. "invalidates" .-> n_resolve_d12_flue_v2_persistence_and_compaction
+    n_resolve_d12_flue_v2_persistence_and_compaction -- "consumes" --> n_migrate_flue_v2_execution_persistence
+    n_resolve_d12_flue_v2_persistence_and_compaction -- "consumes" --> n_migrate_flue_v2_connectors_clients
+    n_resolve_d12_flue_v2_persistence_and_compaction -- "consumes" --> n_migrate_flue_v2_product_packaging
+    n_resolve_d12_flue_v2_persistence_and_compaction -- "consumes" --> n_migrate_flue_v2_documentation
+    n_resolve_d12_flue_v2_persistence_and_compaction -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_resolve_d12_flue_v2_persistence_and_compaction -- "consumes" --> n_plan_implementation
+    n_migrate_flue_v2_agents_workers -- "consumes" --> n_repair_flue_v2_verification_regressions
+    n_migrate_flue_v2_execution_persistence -- "consumes" --> n_repair_flue_v2_verification_regressions
+    n_migrate_flue_v2_documentation -- "consumes" --> n_repair_flue_v2_verification_regressions
+    n_repair_flue_v2_verification_regressions -- "consumes" --> n_verify_flue_v2_production_migration
+    n_migrate_flue_v2_capabilities -- "consumes" --> n_repair_flue_v2_memory_smoke_harness
+    n_migrate_flue_v2_execution_persistence -- "consumes" --> n_repair_flue_v2_memory_smoke_harness
+    n_repair_flue_v2_memory_smoke_harness -- "consumes" --> n_verify_flue_v2_production_migration
+    n_migrate_flue_v2_connectors_clients -- "consumes" --> n_repair_flue_v2_tui_e2e_harness
+    n_migrate_flue_v2_product_packaging -- "consumes" --> n_repair_flue_v2_tui_e2e_harness
+    n_repair_flue_v2_tui_e2e_harness -- "consumes" --> n_verify_flue_v2_production_migration
+    n_migrate_flue_v2_connectors_clients -- "consumes" --> n_repair_flue_v2_telegram_connector_flow
+    n_migrate_flue_v2_execution_persistence -- "consumes" --> n_repair_flue_v2_telegram_connector_flow
+    n_migrate_flue_v2_product_packaging -- "consumes" --> n_repair_flue_v2_telegram_connector_flow
+    n_repair_flue_v2_telegram_connector_flow -- "consumes" --> n_verify_flue_v2_production_migration
+    n_verify_flue_v2_production_migration -- "consumes" --> n_deliver_flue_v2_stacked_pull_requests
+    n_repair_flue_v2_verification_regressions -- "requires" --> n_repair_flue_v2_telegram_connector_flow
+    n_repair_flue_v2_tui_e2e_harness -- "requires" --> n_repair_flue_v2_telegram_connector_flow
+    n_implement_core_contracts -. "conflicts" .-> n_migrate_flue_v2_foundation
+    n_implement_agent_runtime -. "conflicts" .-> n_migrate_flue_v2_foundation
+    n_baseline_context -- "consumes" --> n_specify_goal_graph_coding_core
+    n_baseline_context -. "invalidates" .-> n_specify_goal_graph_coding_core
+    n_baseline_context -- "consumes" --> n_resolve_d13_gorombo_connect_model_card
+    n_baseline_context -. "invalidates" .-> n_resolve_d13_gorombo_connect_model_card
+    n_baseline_context -- "consumes" --> n_resolve_d14_internal_subagent_disposition
+    n_baseline_context -. "invalidates" .-> n_resolve_d14_internal_subagent_disposition
+    n_baseline_context -- "consumes" --> n_resolve_d15_goal_graph_durable_state
+    n_baseline_context -. "invalidates" .-> n_resolve_d15_goal_graph_durable_state
+    n_baseline_context -- "consumes" --> n_resolve_d16_bounded_loop_budgets
+    n_baseline_context -. "invalidates" .-> n_resolve_d16_bounded_loop_budgets
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_specify_goal_graph_coding_core
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_specify_goal_graph_coding_core
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_specify_goal_graph_coding_core
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_specify_goal_graph_coding_core
+    n_specify_goal_graph_coding_core -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_verify_release_reconciliation_specifications
+    n_specify_goal_graph_coding_core -- "consumes" --> n_plan_implementation
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_plan_implementation
+    n_specify_goal_graph_coding_core -- "consumes" --> n_review_architecture_security
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_review_architecture_security
+    n_specify_goal_graph_coding_core -- "consumes" --> n_integrate_and_repair
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_integrate_and_repair
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_plan_implementation
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_review_architecture_security
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_integrate_and_repair
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_plan_implementation
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_review_architecture_security
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_integrate_and_repair
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_plan_implementation
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_review_architecture_security
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_integrate_and_repair
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_plan_implementation
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_review_architecture_security
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_plan_implementation -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_approve_beta_release_contract -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_approve_beta_release_contract -- "approves" --> n_implement_goal_graph_contracts_slice
+    n_approve_beta_release_contract -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_specify_goal_graph_coding_core -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_resolve_d13_gorombo_connect_model_card -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_resolve_d13_gorombo_connect_model_card -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_resolve_d15_goal_graph_durable_state -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_implement_goal_graph_contracts_slice
+    n_resolve_d16_bounded_loop_budgets -. "invalidates" .-> n_implement_goal_graph_contracts_slice
+    n_implement_goal_graph_contracts_slice -- "consumes" --> n_integrate_and_repair
+    n_implement_goal_graph_contracts_slice -. "invalidates" .-> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_goal_graph_core_loop
+    n_plan_implementation -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_approve_beta_release_contract -- "consumes" --> n_implement_goal_graph_core_loop
+    n_approve_beta_release_contract -- "approves" --> n_implement_goal_graph_core_loop
+    n_approve_beta_release_contract -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_specify_goal_graph_coding_core -- "consumes" --> n_implement_goal_graph_core_loop
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_implement_goal_graph_core_loop
+    n_resolve_d15_goal_graph_durable_state -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_implement_goal_graph_core_loop
+    n_resolve_d16_bounded_loop_budgets -. "invalidates" .-> n_implement_goal_graph_core_loop
+    n_implement_goal_graph_core_loop -- "consumes" --> n_integrate_and_repair
+    n_implement_goal_graph_core_loop -. "invalidates" .-> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_plan_implementation -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_approve_beta_release_contract -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_approve_beta_release_contract -- "approves" --> n_implement_goal_graph_tool_adoption
+    n_approve_beta_release_contract -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_specify_goal_graph_coding_core -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_resolve_d15_goal_graph_durable_state -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_resolve_d15_goal_graph_durable_state -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_resolve_d16_bounded_loop_budgets -- "consumes" --> n_implement_goal_graph_tool_adoption
+    n_resolve_d16_bounded_loop_budgets -. "invalidates" .-> n_implement_goal_graph_tool_adoption
+    n_implement_goal_graph_tool_adoption -- "consumes" --> n_integrate_and_repair
+    n_implement_goal_graph_tool_adoption -. "invalidates" .-> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_goal_graph_subagent_disposition
+    n_plan_implementation -. "invalidates" .-> n_implement_goal_graph_subagent_disposition
+    n_approve_beta_release_contract -- "consumes" --> n_implement_goal_graph_subagent_disposition
+    n_approve_beta_release_contract -- "approves" --> n_implement_goal_graph_subagent_disposition
+    n_approve_beta_release_contract -. "invalidates" .-> n_implement_goal_graph_subagent_disposition
+    n_specify_goal_graph_coding_core -- "consumes" --> n_implement_goal_graph_subagent_disposition
+    n_specify_goal_graph_coding_core -. "invalidates" .-> n_implement_goal_graph_subagent_disposition
+    n_resolve_d14_internal_subagent_disposition -- "consumes" --> n_implement_goal_graph_subagent_disposition
+    n_resolve_d14_internal_subagent_disposition -. "invalidates" .-> n_implement_goal_graph_subagent_disposition
+    n_implement_goal_graph_subagent_disposition -- "consumes" --> n_integrate_and_repair
+    n_implement_goal_graph_subagent_disposition -. "invalidates" .-> n_integrate_and_repair
+    n_plan_implementation -- "consumes" --> n_implement_research_agent_integration
+    n_plan_implementation -. "invalidates" .-> n_implement_research_agent_integration
+    n_approve_beta_release_contract -- "consumes" --> n_implement_research_agent_integration
+    n_approve_beta_release_contract -- "approves" --> n_implement_research_agent_integration
+    n_plan_implementation -- "consumes" --> n_implement_qa_agent_integration
+    n_plan_implementation -. "invalidates" .-> n_implement_qa_agent_integration
+    n_approve_beta_release_contract -- "consumes" --> n_implement_qa_agent_integration
+    n_approve_beta_release_contract -- "approves" --> n_implement_qa_agent_integration
 ```
 
 ## Nodes
@@ -944,6 +1123,32 @@ flowchart TD
 | `resolve-d10-sealed-node-context` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Make exact bounded context envelopes and capability absence enforceable for every model-executed task graph node. | decision:d10-sealed-node-context |
 | `resolve-d11-shared-task-graph-engine` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Use one graph engine for orchestrator and Coding Worker definitions while preserving private worker subgraphs and DLG authority. | decision:d11-shared-task-graph-engine |
 | `specify-task-lifecycle-architecture` | `work` | `planned` | agent: SIM-ONE architecture adapter | Synthesize the five accepted architecture decisions into one implementation-independent task lifecycle graph contract. | artifact:task-lifecycle-architecture-spec |
+| `specify-flue-v2-migration` | `work` | `planned` | agent: SIM-ONE Flue migration architect | Translate the official Flue 2.0.1 migration contract and SIM-ONE current implementation into one implementation-ready, graph-bound migration specification. | artifact:flue-v2-migration-spec |
+| `migrate-flue-v2-foundation` | `work` | `planned` | agent: SIM-ONE Flue foundation migrator | Establish checklist items 1 through 3 and the provider foundation from item 9: coordinated package pins, Vite build/config, explicit routing, and Pi provider registration, with exact handoff diagnostics for dependent source conversions. | artifact:flue-v2-foundation-change |
+| `migrate-flue-v2-agents-workers` | `work` | `planned` | agent: SIM-ONE Flue agent migrator | Convert the orchestrator and built-in worker hierarchy to synchronous Flue 2 agent functions, hooks, subagent definitions, explicit sandbox ownership, and the named application router binding. | artifact:flue-v2-agents-workers-change |
+| `migrate-flue-v2-capabilities` | `work` | `planned` | agent: SIM-ONE Flue capability migrator | Convert built-in and runtime-extensible capability contracts to Flue 2 tools, skills, MCP connections, registries, scaffolds, approval-preserving adapters, and authorized agent mounts. | artifact:flue-v2-capabilities-change |
+| `migrate-flue-v2-execution-persistence` | `work` | `planned` | agent: SIM-ONE Flue execution migrator | Replace removed workflows and beta session stores with public Flue 2 dispatch/read, distinct persistence, session/history compatibility, schedules, submission observability, and the minimal connector compile bridge required to verify them. | artifact:flue-v2-execution-persistence-change |
+| `migrate-flue-v2-connectors-clients` | `work` | `planned` | agent: SIM-ONE Flue client migrator | Migrate Telegram, Ratatui, CLI, and remaining clients to conversation-scoped Flue 2 identities, submissions, history, and update streams. | artifact:flue-v2-connectors-clients-change |
+| `migrate-flue-v2-product-packaging` | `work` | `planned` | agent: SIM-ONE Flue product packager | Stage the Vite Node output into the movable .gorombo product runtime and preserve launcher, dependency, configuration, service, and arbitrary-cwd behavior. | artifact:flue-v2-product-packaging-change |
+| `migrate-flue-v2-documentation` | `work` | `planned` | agent: SIM-ONE Flue documentation migrator | Update every affected current-state architecture, guide, operations, OpenWiki, example, diagram, and release document after the implementation behavior is verified. | artifact:flue-v2-documentation-change |
+| `verify-flue-v2-production-migration` | `verification` | `planned` | hybrid: SIM-ONE Flue production verifier | Prove the complete Flue 2 migration through static scans, full automated suites, standalone product flows, persistence boundaries, connector behavior, and graph/documentation parity. | artifact:flue-v2-production-verification |
+| `resolve-d12-flue-v2-persistence-and-compaction` | `decision` | `planned` | agent: SIM-ONE Flue migration architect | Bind Flue 2 to a separate persistence namespace while preserving SIM-ONE product sessions and implementing explicit compaction through public runtime generations. | decision:d12-flue-v2-persistence-and-compaction |
+| `repair-flue-v2-verification-regressions` | `work` | `planned` | hybrid: SIM-ONE Flue verification repair | Repair the three bounded regressions found by the final Flue 2 verification without changing migrated runtime architecture. | artifact:flue-v2-verification-repair |
+| `repair-flue-v2-memory-smoke-harness` | `work` | `planned` | hybrid: SIM-ONE Flue 2 memory smoke repair | Migrate the deterministic structured-memory product smoke from removed beta tool execution to the Flue 2 tool contract. | artifact:flue-v2-memory-smoke-repair |
+| `repair-flue-v2-tui-e2e-harness` | `work` | `planned` | hybrid: SIM-ONE Flue 2 TUI E2E repair | Migrate the TUI end-to-end product harness from the removed beta synchronous HTTP contract to the Flue 2 conversation client contract. | artifact:flue-v2-tui-e2e-repair |
+| `repair-flue-v2-telegram-connector-flow` | `work` | `planned` | hybrid: SIM-ONE Flue 2 Telegram connector repair | Complete and prove the Flue 2 Telegram connector flow from verified webhook ingress through persistent conversation routing to outbound Bot API delivery. | artifact:flue-v2-telegram-connector-repair |
+| `deliver-flue-v2-stacked-pull-requests` | `operation` | `planned` | hybrid: SIM-ONE Flue 2 stacked pull-request delivery | Deliver the verified Flue 2 migration as a CI-bootstrap pull request plus eight dependency-ordered, review-complete stacked migration pull requests without merging them. | artifact:flue-v2-stacked-pr-delivery |
+| `resolve-d13-gorombo-connect-model-card` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record the Gorombo Connect model card as the coding core's model route under the model card contract. | decision:d13-gorombo-connect-model-card |
+| `resolve-d14-internal-subagent-disposition` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record which Coding Worker internal subagents survive under the goal-graph core and which collapse into it. | decision:d14-internal-subagent-disposition |
+| `resolve-d15-goal-graph-durable-state` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record where the goal-graph core's durable task state lives without creating a competing writable authority. | decision:d15-goal-graph-durable-state |
+| `resolve-d16-bounded-loop-budgets` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Record the bounded-loop budgets that replace the phase-loop turn guard and replan budget. | decision:d16-bounded-loop-budgets |
+| `specify-goal-graph-coding-core` | `work` | `planned` | agent: SIM-ONE architecture adapter | Specify the re-constitution of the Coding Worker execution core around the evidence-gated goal graph, under the unchanged worker governance shell, with model-card routing, subagent disposition, durable-state mapping, and budget profiles bound to D13-D16. | artifact:goal-graph-coding-core-spec |
+| `implement-goal-graph-contracts-slice` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Land the shared contracts of the goal-graph coding core so later slices can replace the phase loop, adopt the worker-local tools, and reconcile subagent disposition without re-opening contract decisions. | artifact:goal-graph-contracts-slice-change |
+| `implement-goal-graph-core-loop` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Build the goal-graph loop decision core — the enforcement seam, budget enforcement, and completion/honest-blocked gates — so the phase-loop replacement and model-facing tools can land without re-opening core-loop decisions. | artifact:goal-graph-core-loop-change |
+| `implement-goal-graph-tool-adoption` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Adopt the goal-graph tools as worker-local typed tools and make the goal-graph loop the live execution core of the Coding Worker, with the enforcement seam running at every would-stop point. | artifact:goal-graph-tool-adoption-change |
+| `implement-goal-graph-subagent-disposition` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Collapse the triage, implementer, and test-debug internal subagents into the goal-graph execution core per D14, retaining code review and GitHub, and reconcile the worker surface text and skills with the disposition. | artifact:goal-graph-subagent-disposition-change |
+| `implement-research-agent-integration` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Make the existing researcher worker execute research through the fleet research agent's evidence-gated core in-process, so research settles with a cited report and evidence ledger or an honest blocked report, without introducing a parallel research authority. | artifact:research-agent-integration-change |
+| `implement-qa-agent-integration` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Make orchestrator validation rigorous by routing worker results through the QA agent's grounded verdict before a response goes out, keeping verification evidence-gated and failures honest within the existing governance shell. | artifact:qa-agent-integration-change |
 
 ## Edges
 
@@ -1703,6 +1908,159 @@ flowchart TD
 | `decide-sealed-node-context-to-integrate-and-repair-invalidates` | `resolve-d10-sealed-node-context` | `invalidates` | `integrate-and-repair` | A material change to the consumed task-lifecycle decision or specification invalidates integration and requires fresh execution. | artifact:integrated-change | — |
 | `baseline-context-to-specify-task-lifecycle-architecture` | `baseline-context` | `consumes` | `specify-task-lifecycle-architecture` | Grounded project context is current and bound before the task-lifecycle specification is maintained. | artifact:baseline-context | — |
 | `baseline-context-invalidates-task-lifecycle-architecture` | `baseline-context` | `invalidates` | `specify-task-lifecycle-architecture` | A changed grounded baseline invalidates the task-lifecycle architecture specification. | artifact:task-lifecycle-architecture-spec | — |
+| `baseline-context-to-specify-flue-v2-migration` | `baseline-context` | `consumes` | `specify-flue-v2-migration` | Grounded project context is current and bound before the Flue 2 migration specification is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-flue-v2-migration` | `baseline-context` | `invalidates` | `specify-flue-v2-migration` | A changed grounded baseline invalidates the Flue 2 migration specification. | artifact:flue-v2-migration-spec | — |
+| `flue-v2-spec-to-verify-release-reconciliation-specifications-consumes` | `specify-flue-v2-migration` | `consumes` | `verify-release-reconciliation-specifications` | The Flue 2 migration specification is current and bound to this run. | artifact:flue-v2-migration-spec | — |
+| `flue-v2-spec-to-verify-release-reconciliation-specifications-invalidates` | `specify-flue-v2-migration` | `invalidates` | `verify-release-reconciliation-specifications` | A material change to the Flue 2 migration specification invalidates this downstream output. | artifact:release-reconciliation-specification-verification | — |
+| `flue-v2-spec-to-plan-implementation-consumes` | `specify-flue-v2-migration` | `consumes` | `plan-implementation` | The Flue 2 migration specification is current and bound to this run. | artifact:flue-v2-migration-spec | — |
+| `flue-v2-spec-to-plan-implementation-invalidates` | `specify-flue-v2-migration` | `invalidates` | `plan-implementation` | A material change to the Flue 2 migration specification invalidates this downstream output. | artifact:implementation-plan | — |
+| `flue-v2-spec-to-review-architecture-security-consumes` | `specify-flue-v2-migration` | `consumes` | `review-architecture-security` | The Flue 2 migration specification is current and bound to this run. | artifact:flue-v2-migration-spec | — |
+| `flue-v2-spec-to-review-architecture-security-invalidates` | `specify-flue-v2-migration` | `invalidates` | `review-architecture-security` | A material change to the Flue 2 migration specification invalidates this downstream output. | artifact:architecture-security-review | — |
+| `flue-v2-spec-to-integrate-and-repair-consumes` | `specify-flue-v2-migration` | `consumes` | `integrate-and-repair` | The Flue 2 migration specification is current and bound to this run. | artifact:flue-v2-migration-spec | — |
+| `flue-v2-spec-to-integrate-and-repair-invalidates` | `specify-flue-v2-migration` | `invalidates` | `integrate-and-repair` | A material change to the Flue 2 migration specification invalidates this downstream output. | artifact:integrated-change | — |
+| `specify-flue-v2-migration-to-migrate-flue-v2-foundation-consumes` | `specify-flue-v2-migration` | `consumes` | `migrate-flue-v2-foundation` | The upstream Flue 2 migration milestone is verified and its artifact is current. | artifact:flue-v2-migration-spec | — |
+| `specify-flue-v2-migration-to-migrate-flue-v2-foundation-invalidates` | `specify-flue-v2-migration` | `invalidates` | `migrate-flue-v2-foundation` | A material upstream migration change invalidates the dependent milestone. | artifact:flue-v2-foundation-change | — |
+| `migrate-flue-v2-foundation-to-migrate-flue-v2-agents-workers-consumes` | `migrate-flue-v2-foundation` | `consumes` | `migrate-flue-v2-agents-workers` | The upstream Flue 2 migration milestone is verified and its artifact is current. | artifact:flue-v2-foundation-change | — |
+| `migrate-flue-v2-foundation-to-migrate-flue-v2-agents-workers-invalidates` | `migrate-flue-v2-foundation` | `invalidates` | `migrate-flue-v2-agents-workers` | A material upstream migration change invalidates the dependent milestone. | artifact:flue-v2-agents-workers-change | — |
+| `migrate-flue-v2-agents-workers-to-migrate-flue-v2-capabilities-consumes` | `migrate-flue-v2-agents-workers` | `consumes` | `migrate-flue-v2-capabilities` | The upstream Flue 2 migration milestone is verified and its artifact is current. | artifact:flue-v2-agents-workers-change | — |
+| `migrate-flue-v2-agents-workers-to-migrate-flue-v2-capabilities-invalidates` | `migrate-flue-v2-agents-workers` | `invalidates` | `migrate-flue-v2-capabilities` | A material upstream migration change invalidates the dependent milestone. | artifact:flue-v2-capabilities-change | — |
+| `migrate-flue-v2-capabilities-to-migrate-flue-v2-execution-persistence-consumes` | `migrate-flue-v2-capabilities` | `consumes` | `migrate-flue-v2-execution-persistence` | The upstream Flue 2 migration milestone is verified and its artifact is current. | artifact:flue-v2-capabilities-change | — |
+| `migrate-flue-v2-capabilities-to-migrate-flue-v2-execution-persistence-invalidates` | `migrate-flue-v2-capabilities` | `invalidates` | `migrate-flue-v2-execution-persistence` | A material upstream migration change invalidates the dependent milestone. | artifact:flue-v2-execution-persistence-change | — |
+| `migrate-flue-v2-execution-persistence-to-migrate-flue-v2-connectors-clients-consumes` | `migrate-flue-v2-execution-persistence` | `consumes` | `migrate-flue-v2-connectors-clients` | The upstream Flue 2 migration milestone is verified and its artifact is current. | artifact:flue-v2-execution-persistence-change | — |
+| `migrate-flue-v2-execution-persistence-to-migrate-flue-v2-connectors-clients-invalidates` | `migrate-flue-v2-execution-persistence` | `invalidates` | `migrate-flue-v2-connectors-clients` | A material upstream migration change invalidates the dependent milestone. | artifact:flue-v2-connectors-clients-change | — |
+| `migrate-flue-v2-connectors-clients-to-migrate-flue-v2-product-packaging-consumes` | `migrate-flue-v2-connectors-clients` | `consumes` | `migrate-flue-v2-product-packaging` | The upstream Flue 2 migration milestone is verified and its artifact is current. | artifact:flue-v2-connectors-clients-change | — |
+| `migrate-flue-v2-connectors-clients-to-migrate-flue-v2-product-packaging-invalidates` | `migrate-flue-v2-connectors-clients` | `invalidates` | `migrate-flue-v2-product-packaging` | A material upstream migration change invalidates the dependent milestone. | artifact:flue-v2-product-packaging-change | — |
+| `migrate-flue-v2-product-packaging-to-migrate-flue-v2-documentation-consumes` | `migrate-flue-v2-product-packaging` | `consumes` | `migrate-flue-v2-documentation` | The upstream Flue 2 migration milestone is verified and its artifact is current. | artifact:flue-v2-product-packaging-change | — |
+| `migrate-flue-v2-product-packaging-to-migrate-flue-v2-documentation-invalidates` | `migrate-flue-v2-product-packaging` | `invalidates` | `migrate-flue-v2-documentation` | A material upstream migration change invalidates the dependent milestone. | artifact:flue-v2-documentation-change | — |
+| `migrate-flue-v2-documentation-to-verify-flue-v2-production-migration-consumes` | `migrate-flue-v2-documentation` | `consumes` | `verify-flue-v2-production-migration` | The upstream Flue 2 migration milestone is verified and its artifact is current. | artifact:flue-v2-documentation-change | — |
+| `migrate-flue-v2-documentation-to-verify-flue-v2-production-migration-invalidates` | `migrate-flue-v2-documentation` | `invalidates` | `verify-flue-v2-production-migration` | A material upstream migration change invalidates the dependent milestone. | artifact:flue-v2-production-verification | — |
+| `baseline-to-flue-v2-foundation` | `baseline-context` | `consumes` | `migrate-flue-v2-foundation` | Grounded repository context is verified before implementation. | artifact:baseline-context | — |
+| `baseline-invalidates-flue-v2-foundation` | `baseline-context` | `invalidates` | `migrate-flue-v2-foundation` | A changed repository baseline invalidates the migration foundation. | artifact:flue-v2-foundation-change | — |
+| `baseline-to-resolve-d12-flue-v2-persistence-and-compaction-consumes` | `baseline-context` | `consumes` | `resolve-d12-flue-v2-persistence-and-compaction` | The grounded repository and installed Flue 2 baseline are current and bound to this decision. | artifact:baseline-context | — |
+| `baseline-to-resolve-d12-flue-v2-persistence-and-compaction-invalidates` | `baseline-context` | `invalidates` | `resolve-d12-flue-v2-persistence-and-compaction` | A changed runtime or framework baseline invalidates the persistence decision. | decision:d12-flue-v2-persistence-and-compaction | — |
+| `resolve-d12-flue-v2-persistence-and-compaction-to-migrate-flue-v2-execution-persistence-consumes` | `resolve-d12-flue-v2-persistence-and-compaction` | `consumes` | `migrate-flue-v2-execution-persistence` | The resolved Flue 2 persistence and compaction decision is current and bound to this consumer. | decision:d12-flue-v2-persistence-and-compaction | — |
+| `resolve-d12-flue-v2-persistence-and-compaction-to-migrate-flue-v2-connectors-clients-consumes` | `resolve-d12-flue-v2-persistence-and-compaction` | `consumes` | `migrate-flue-v2-connectors-clients` | The resolved Flue 2 persistence and compaction decision is current and bound to this consumer. | decision:d12-flue-v2-persistence-and-compaction | — |
+| `resolve-d12-flue-v2-persistence-and-compaction-to-migrate-flue-v2-product-packaging-consumes` | `resolve-d12-flue-v2-persistence-and-compaction` | `consumes` | `migrate-flue-v2-product-packaging` | The resolved Flue 2 persistence and compaction decision is current and bound to this consumer. | decision:d12-flue-v2-persistence-and-compaction | — |
+| `resolve-d12-flue-v2-persistence-and-compaction-to-migrate-flue-v2-documentation-consumes` | `resolve-d12-flue-v2-persistence-and-compaction` | `consumes` | `migrate-flue-v2-documentation` | The resolved Flue 2 persistence and compaction decision is current and bound to this consumer. | decision:d12-flue-v2-persistence-and-compaction | — |
+| `resolve-d12-flue-v2-persistence-and-compaction-to-verify-release-reconciliation-specifications-consumes` | `resolve-d12-flue-v2-persistence-and-compaction` | `consumes` | `verify-release-reconciliation-specifications` | The resolved Flue 2 persistence and compaction decision is current and bound to this consumer. | decision:d12-flue-v2-persistence-and-compaction | — |
+| `resolve-d12-flue-v2-persistence-and-compaction-to-plan-implementation-consumes` | `resolve-d12-flue-v2-persistence-and-compaction` | `consumes` | `plan-implementation` | The resolved Flue 2 persistence and compaction decision is current and bound to this consumer. | decision:d12-flue-v2-persistence-and-compaction | — |
+| `migrate-flue-v2-agents-workers-to-repair-flue-v2-verification-regressions-consumes` | `migrate-flue-v2-agents-workers` | `consumes` | `repair-flue-v2-verification-regressions` | The verified agent and Coding Worker migration remains current. | artifact:flue-v2-agents-workers-change | — |
+| `migrate-flue-v2-execution-persistence-to-repair-flue-v2-verification-regressions-consumes` | `migrate-flue-v2-execution-persistence` | `consumes` | `repair-flue-v2-verification-regressions` | The verified execution migration remains current. | artifact:flue-v2-execution-persistence-change | — |
+| `migrate-flue-v2-documentation-to-repair-flue-v2-verification-regressions-consumes` | `migrate-flue-v2-documentation` | `consumes` | `repair-flue-v2-verification-regressions` | The verified documentation migration remains current. | artifact:flue-v2-documentation-change | — |
+| `repair-flue-v2-verification-regressions-to-verify-flue-v2-production-migration-consumes` | `repair-flue-v2-verification-regressions` | `consumes` | `verify-flue-v2-production-migration` | The bounded final-verification repair is verified before production verification resumes. | artifact:flue-v2-verification-repair | — |
+| `migrate-flue-v2-capabilities-to-repair-flue-v2-memory-smoke-harness-consumes` | `migrate-flue-v2-capabilities` | `consumes` | `repair-flue-v2-memory-smoke-harness` | The verified Flue 2 capability definitions remain current. | artifact:flue-v2-capabilities-change | — |
+| `migrate-flue-v2-execution-persistence-to-repair-flue-v2-memory-smoke-harness-consumes` | `migrate-flue-v2-execution-persistence` | `consumes` | `repair-flue-v2-memory-smoke-harness` | The verified Flue 2 structured-memory execution and persistence migration remains current. | artifact:flue-v2-execution-persistence-change | — |
+| `repair-flue-v2-memory-smoke-harness-to-verify-flue-v2-production-migration-consumes` | `repair-flue-v2-memory-smoke-harness` | `consumes` | `verify-flue-v2-production-migration` | The deterministic memory smoke repair is verified before final production verification resumes. | artifact:flue-v2-memory-smoke-repair | — |
+| `migrate-flue-v2-connectors-clients-to-repair-flue-v2-tui-e2e-harness-consumes` | `migrate-flue-v2-connectors-clients` | `consumes` | `repair-flue-v2-tui-e2e-harness` | The verified Flue 2 client integration remains current. | artifact:flue-v2-connectors-clients-change | — |
+| `migrate-flue-v2-product-packaging-to-repair-flue-v2-tui-e2e-harness-consumes` | `migrate-flue-v2-product-packaging` | `consumes` | `repair-flue-v2-tui-e2e-harness` | The verified Flue 2 product package remains current. | artifact:flue-v2-product-packaging-change | — |
+| `repair-flue-v2-tui-e2e-harness-to-verify-flue-v2-production-migration-consumes` | `repair-flue-v2-tui-e2e-harness` | `consumes` | `verify-flue-v2-production-migration` | The TUI E2E harness repair is verified before final production verification resumes. | artifact:flue-v2-tui-e2e-repair | — |
+| `migrate-flue-v2-connectors-clients-to-repair-flue-v2-telegram-connector-flow-consumes` | `migrate-flue-v2-connectors-clients` | `consumes` | `repair-flue-v2-telegram-connector-flow` | The verified Flue 2 connector integration remains current. | artifact:flue-v2-connectors-clients-change | — |
+| `migrate-flue-v2-execution-persistence-to-repair-flue-v2-telegram-connector-flow-consumes` | `migrate-flue-v2-execution-persistence` | `consumes` | `repair-flue-v2-telegram-connector-flow` | The verified Flue 2 persistence integration remains current. | artifact:flue-v2-execution-persistence-change | — |
+| `migrate-flue-v2-product-packaging-to-repair-flue-v2-telegram-connector-flow-consumes` | `migrate-flue-v2-product-packaging` | `consumes` | `repair-flue-v2-telegram-connector-flow` | The verified Flue 2 product package remains current. | artifact:flue-v2-product-packaging-change | — |
+| `repair-flue-v2-telegram-connector-flow-to-verify-flue-v2-production-migration-consumes` | `repair-flue-v2-telegram-connector-flow` | `consumes` | `verify-flue-v2-production-migration` | The Telegram connector repair is verified before final production verification resumes. | artifact:flue-v2-telegram-connector-repair | — |
+| `verify-flue-v2-production-migration-to-deliver-flue-v2-stacked-pull-requests-consumes` | `verify-flue-v2-production-migration` | `consumes` | `deliver-flue-v2-stacked-pull-requests` | The complete Flue 2 production migration remains verified before GitHub stack publication begins. | artifact:flue-v2-production-verification | — |
+| `repair-flue-v2-verification-regressions-to-repair-flue-v2-telegram-connector-flow-requires` | `repair-flue-v2-verification-regressions` | `requires` | `repair-flue-v2-telegram-connector-flow` | Verification-regression documentation writes finish before the Telegram repair begins so their shared documentation scope cannot overlap. | — | — |
+| `repair-flue-v2-tui-e2e-harness-to-repair-flue-v2-telegram-connector-flow-requires` | `repair-flue-v2-tui-e2e-harness` | `requires` | `repair-flue-v2-telegram-connector-flow` | The TUI harness package-manifest writes finish before the Telegram repair begins so package.json and pnpm-lock.yaml cannot be changed concurrently. | — | — |
+| `implement-core-contracts-conflicts-migrate-flue-v2-foundation` | `implement-core-contracts` | `conflicts` | `migrate-flue-v2-foundation` | Both nodes can write src/app.ts and core model contracts, so they require exclusive mutation ownership. | — | — |
+| `implement-agent-runtime-conflicts-migrate-flue-v2-foundation` | `implement-agent-runtime` | `conflicts` | `migrate-flue-v2-foundation` | Both nodes can write src/core/models and the assigned model-contract tests, so they require exclusive mutation ownership. | — | — |
+| `baseline-context-to-specify-goal-graph-coding-core` | `baseline-context` | `consumes` | `specify-goal-graph-coding-core` | Grounded project context is current and bound before the goal-graph coding core specification is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-goal-graph-coding-core` | `baseline-context` | `invalidates` | `specify-goal-graph-coding-core` | A changed grounded baseline invalidates the goal-graph coding core specification. | artifact:goal-graph-coding-core-spec | — |
+| `baseline-context-to-resolve-d13-gorombo-connect-model-card` | `baseline-context` | `consumes` | `resolve-d13-gorombo-connect-model-card` | Grounded project context is current and bound before the D13 decision record is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-d13` | `baseline-context` | `invalidates` | `resolve-d13-gorombo-connect-model-card` | A material change to artifact:baseline-context invalidates decision:d13-gorombo-connect-model-card. | decision:d13-gorombo-connect-model-card | — |
+| `baseline-context-to-resolve-d14-internal-subagent-disposition` | `baseline-context` | `consumes` | `resolve-d14-internal-subagent-disposition` | Grounded project context is current and bound before the D14 decision record is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-d14` | `baseline-context` | `invalidates` | `resolve-d14-internal-subagent-disposition` | A material change to artifact:baseline-context invalidates decision:d14-internal-subagent-disposition. | decision:d14-internal-subagent-disposition | — |
+| `baseline-context-to-resolve-d15-goal-graph-durable-state` | `baseline-context` | `consumes` | `resolve-d15-goal-graph-durable-state` | Grounded project context is current and bound before the D15 decision record is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-d15` | `baseline-context` | `invalidates` | `resolve-d15-goal-graph-durable-state` | A material change to artifact:baseline-context invalidates decision:d15-goal-graph-durable-state. | decision:d15-goal-graph-durable-state | — |
+| `baseline-context-to-resolve-d16-bounded-loop-budgets` | `baseline-context` | `consumes` | `resolve-d16-bounded-loop-budgets` | Grounded project context is current and bound before the D16 decision record is maintained. | artifact:baseline-context | — |
+| `baseline-context-invalidates-d16` | `baseline-context` | `invalidates` | `resolve-d16-bounded-loop-budgets` | A material change to artifact:baseline-context invalidates decision:d16-bounded-loop-budgets. | decision:d16-bounded-loop-budgets | — |
+| `decide-d13-model-card-to-goal-graph-spec` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `specify-goal-graph-coding-core` | The decision record is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d14-subagent-disposition-to-goal-graph-spec` | `resolve-d14-internal-subagent-disposition` | `consumes` | `specify-goal-graph-coding-core` | The decision record is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d15-durable-state-to-goal-graph-spec` | `resolve-d15-goal-graph-durable-state` | `consumes` | `specify-goal-graph-coding-core` | The decision record is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d16-budgets-to-goal-graph-spec` | `resolve-d16-bounded-loop-budgets` | `consumes` | `specify-goal-graph-coding-core` | The decision record is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `goal-graph-spec-to-verify-release-reconciliation-specifications-consumes` | `specify-goal-graph-coding-core` | `consumes` | `verify-release-reconciliation-specifications` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-to-verify-release-reconciliation-specifications-invalidates` | `specify-goal-graph-coding-core` | `invalidates` | `verify-release-reconciliation-specifications` | A material change to the goal-graph coding core specification invalidates this downstream output. | artifact:release-reconciliation-specification-verification | — |
+| `goal-graph-spec-to-plan-implementation-consumes` | `specify-goal-graph-coding-core` | `consumes` | `plan-implementation` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-to-plan-implementation-invalidates` | `specify-goal-graph-coding-core` | `invalidates` | `plan-implementation` | A material change to the goal-graph coding core specification invalidates this downstream output. | artifact:implementation-plan | — |
+| `goal-graph-spec-to-review-architecture-security-consumes` | `specify-goal-graph-coding-core` | `consumes` | `review-architecture-security` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-to-review-architecture-security-invalidates` | `specify-goal-graph-coding-core` | `invalidates` | `review-architecture-security` | A material change to the goal-graph coding core specification invalidates this downstream output. | artifact:architecture-security-review | — |
+| `goal-graph-spec-to-integrate-and-repair-consumes` | `specify-goal-graph-coding-core` | `consumes` | `integrate-and-repair` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-to-integrate-and-repair-invalidates` | `specify-goal-graph-coding-core` | `invalidates` | `integrate-and-repair` | A material change to the goal-graph coding core specification invalidates this downstream output. | artifact:integrated-change | — |
+| `decide-d13-to-verify-release-reconciliation-specifications` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `verify-release-reconciliation-specifications` | The architecture decision is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d13-to-plan-implementation` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `plan-implementation` | The architecture decision is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d13-to-review-architecture-security` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `review-architecture-security` | The architecture decision is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d13-to-integrate-and-repair` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `integrate-and-repair` | The architecture decision is current, accepted, and bound to this run. | decision:d13-gorombo-connect-model-card | — |
+| `decide-d14-to-verify-release-reconciliation-specifications` | `resolve-d14-internal-subagent-disposition` | `consumes` | `verify-release-reconciliation-specifications` | The architecture decision is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d14-to-plan-implementation` | `resolve-d14-internal-subagent-disposition` | `consumes` | `plan-implementation` | The architecture decision is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d14-to-review-architecture-security` | `resolve-d14-internal-subagent-disposition` | `consumes` | `review-architecture-security` | The architecture decision is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d14-to-integrate-and-repair` | `resolve-d14-internal-subagent-disposition` | `consumes` | `integrate-and-repair` | The architecture decision is current, accepted, and bound to this run. | decision:d14-internal-subagent-disposition | — |
+| `decide-d15-to-verify-release-reconciliation-specifications` | `resolve-d15-goal-graph-durable-state` | `consumes` | `verify-release-reconciliation-specifications` | The architecture decision is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d15-to-plan-implementation` | `resolve-d15-goal-graph-durable-state` | `consumes` | `plan-implementation` | The architecture decision is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d15-to-review-architecture-security` | `resolve-d15-goal-graph-durable-state` | `consumes` | `review-architecture-security` | The architecture decision is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d15-to-integrate-and-repair` | `resolve-d15-goal-graph-durable-state` | `consumes` | `integrate-and-repair` | The architecture decision is current, accepted, and bound to this run. | decision:d15-goal-graph-durable-state | — |
+| `decide-d16-to-verify-release-reconciliation-specifications` | `resolve-d16-bounded-loop-budgets` | `consumes` | `verify-release-reconciliation-specifications` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `decide-d16-to-plan-implementation` | `resolve-d16-bounded-loop-budgets` | `consumes` | `plan-implementation` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `decide-d16-to-review-architecture-security` | `resolve-d16-bounded-loop-budgets` | `consumes` | `review-architecture-security` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `decide-d16-to-integrate-and-repair` | `resolve-d16-bounded-loop-budgets` | `consumes` | `integrate-and-repair` | The architecture decision is current, accepted, and bound to this run. | decision:d16-bounded-loop-budgets | — |
+| `plan-to-goal-graph-contracts-slice-consumes` | `plan-implementation` | `consumes` | `implement-goal-graph-contracts-slice` | The goal-graph contracts slice requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-goal-graph-contracts-slice` | `plan-implementation` | `invalidates` | `implement-goal-graph-contracts-slice` | A material implementation-plan change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `beta-contract-to-goal-graph-contracts-slice-consumes` | `approve-beta-release-contract` | `consumes` | `implement-goal-graph-contracts-slice` | The goal-graph contracts slice requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-goal-graph-contracts-slice` | `approve-beta-release-contract` | `approves` | `implement-goal-graph-contracts-slice` | The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval. | artifact:beta-release-contract | — |
+| `beta-contract-invalidates-goal-graph-contracts-slice` | `approve-beta-release-contract` | `invalidates` | `implement-goal-graph-contracts-slice` | A material beta-contract change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `goal-graph-spec-to-contracts-slice-consumes` | `specify-goal-graph-coding-core` | `consumes` | `implement-goal-graph-contracts-slice` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-invalidates-contracts-slice` | `specify-goal-graph-coding-core` | `invalidates` | `implement-goal-graph-contracts-slice` | A material change to the goal-graph coding core specification invalidates the contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `d13-to-goal-graph-contracts-slice-consumes` | `resolve-d13-gorombo-connect-model-card` | `consumes` | `implement-goal-graph-contracts-slice` | The contracts slice declares the Gorombo Connect model route from the resolved D13 decision. | decision:d13-gorombo-connect-model-card | — |
+| `d13-invalidates-goal-graph-contracts-slice` | `resolve-d13-gorombo-connect-model-card` | `invalidates` | `implement-goal-graph-contracts-slice` | A material D13 change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `d15-to-goal-graph-contracts-slice-consumes` | `resolve-d15-goal-graph-durable-state` | `consumes` | `implement-goal-graph-contracts-slice` | The contracts slice maps durable goal-graph state into the sanctioned task-run record from the resolved D15 decision. | decision:d15-goal-graph-durable-state | — |
+| `d15-invalidates-goal-graph-contracts-slice` | `resolve-d15-goal-graph-durable-state` | `invalidates` | `implement-goal-graph-contracts-slice` | A material D15 change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `d16-to-goal-graph-contracts-slice-consumes` | `resolve-d16-bounded-loop-budgets` | `consumes` | `implement-goal-graph-contracts-slice` | The contracts slice declares the D16 budget profiles at the resolved values. | decision:d16-bounded-loop-budgets | — |
+| `d16-invalidates-goal-graph-contracts-slice` | `resolve-d16-bounded-loop-budgets` | `invalidates` | `implement-goal-graph-contracts-slice` | A material D16 change invalidates the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `goal-graph-contracts-slice-to-integration-consumes` | `implement-goal-graph-contracts-slice` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph contracts slice change. | artifact:goal-graph-contracts-slice-change | — |
+| `goal-graph-contracts-slice-invalidates-integration` | `implement-goal-graph-contracts-slice` | `invalidates` | `integrate-and-repair` | A material goal-graph contracts slice change invalidates the integrated change. | artifact:integrated-change | — |
+| `plan-to-goal-graph-core-loop-consumes` | `plan-implementation` | `consumes` | `implement-goal-graph-core-loop` | The goal-graph core loop requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-goal-graph-core-loop` | `plan-implementation` | `invalidates` | `implement-goal-graph-core-loop` | A material implementation-plan change invalidates the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `beta-contract-to-goal-graph-core-loop-consumes` | `approve-beta-release-contract` | `consumes` | `implement-goal-graph-core-loop` | The goal-graph core loop requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-goal-graph-core-loop` | `approve-beta-release-contract` | `approves` | `implement-goal-graph-core-loop` | The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval. | artifact:beta-release-contract | — |
+| `beta-contract-invalidates-goal-graph-core-loop` | `approve-beta-release-contract` | `invalidates` | `implement-goal-graph-core-loop` | A material beta-contract change invalidates the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `goal-graph-spec-to-core-loop-consumes` | `specify-goal-graph-coding-core` | `consumes` | `implement-goal-graph-core-loop` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-invalidates-core-loop` | `specify-goal-graph-coding-core` | `invalidates` | `implement-goal-graph-core-loop` | A material change to the goal-graph coding core specification invalidates the core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `d15-to-goal-graph-core-loop-consumes` | `resolve-d15-goal-graph-durable-state` | `consumes` | `implement-goal-graph-core-loop` | The goal-loop decision core operates on the durable goal-graph state shape from the resolved D15 decision. | decision:d15-goal-graph-durable-state | — |
+| `d15-invalidates-goal-graph-core-loop` | `resolve-d15-goal-graph-durable-state` | `invalidates` | `implement-goal-graph-core-loop` | A material D15 change invalidates the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `d16-to-goal-graph-core-loop-consumes` | `resolve-d16-bounded-loop-budgets` | `consumes` | `implement-goal-graph-core-loop` | The goal-loop decision core enforces the D16 iteration, no-progress, and per-node attempt budgets. | decision:d16-bounded-loop-budgets | — |
+| `d16-invalidates-goal-graph-core-loop` | `resolve-d16-bounded-loop-budgets` | `invalidates` | `implement-goal-graph-core-loop` | A material D16 change invalidates the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `goal-graph-core-loop-to-integration-consumes` | `implement-goal-graph-core-loop` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph core-loop change. | artifact:goal-graph-core-loop-change | — |
+| `goal-graph-core-loop-invalidates-integration` | `implement-goal-graph-core-loop` | `invalidates` | `integrate-and-repair` | A material goal-graph core-loop change invalidates the integrated change. | artifact:integrated-change | — |
+| `plan-to-goal-graph-tool-adoption-consumes` | `plan-implementation` | `consumes` | `implement-goal-graph-tool-adoption` | The goal-graph tool-adoption slice requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-goal-graph-tool-adoption` | `plan-implementation` | `invalidates` | `implement-goal-graph-tool-adoption` | A material implementation-plan change invalidates the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `beta-contract-to-goal-graph-tool-adoption-consumes` | `approve-beta-release-contract` | `consumes` | `implement-goal-graph-tool-adoption` | The goal-graph tool-adoption slice requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-goal-graph-tool-adoption` | `approve-beta-release-contract` | `approves` | `implement-goal-graph-tool-adoption` | The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval. | artifact:beta-release-contract | — |
+| `beta-contract-invalidates-goal-graph-tool-adoption` | `approve-beta-release-contract` | `invalidates` | `implement-goal-graph-tool-adoption` | A material beta-contract change invalidates the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `goal-graph-spec-to-tool-adoption-consumes` | `specify-goal-graph-coding-core` | `consumes` | `implement-goal-graph-tool-adoption` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-invalidates-tool-adoption` | `specify-goal-graph-coding-core` | `invalidates` | `implement-goal-graph-tool-adoption` | A material change to the goal-graph coding core specification invalidates the tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `d15-to-goal-graph-tool-adoption-consumes` | `resolve-d15-goal-graph-durable-state` | `consumes` | `implement-goal-graph-tool-adoption` | The tool-adoption slice persists all goal-graph state (graph, loop, checks, discovery cache, conventions brief) only inside the sanctioned task-run record. | decision:d15-goal-graph-durable-state | — |
+| `d15-invalidates-goal-graph-tool-adoption` | `resolve-d15-goal-graph-durable-state` | `invalidates` | `implement-goal-graph-tool-adoption` | A material D15 change invalidates the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `d16-to-goal-graph-tool-adoption-consumes` | `resolve-d16-bounded-loop-budgets` | `consumes` | `implement-goal-graph-tool-adoption` | The tool-adoption slice runs the loop under the D16 budget profiles and surfaces them in the worker contract. | decision:d16-bounded-loop-budgets | — |
+| `d16-invalidates-goal-graph-tool-adoption` | `resolve-d16-bounded-loop-budgets` | `invalidates` | `implement-goal-graph-tool-adoption` | A material D16 change invalidates the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `goal-graph-tool-adoption-to-integration-consumes` | `implement-goal-graph-tool-adoption` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph tool-adoption change. | artifact:goal-graph-tool-adoption-change | — |
+| `goal-graph-tool-adoption-invalidates-integration` | `implement-goal-graph-tool-adoption` | `invalidates` | `integrate-and-repair` | A material goal-graph tool-adoption change invalidates the integrated change. | artifact:integrated-change | — |
+| `plan-to-goal-graph-subagent-disposition-consumes` | `plan-implementation` | `consumes` | `implement-goal-graph-subagent-disposition` | The goal-graph subagent-disposition slice requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-goal-graph-subagent-disposition` | `plan-implementation` | `invalidates` | `implement-goal-graph-subagent-disposition` | A material implementation-plan change invalidates the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `beta-contract-to-goal-graph-subagent-disposition-consumes` | `approve-beta-release-contract` | `consumes` | `implement-goal-graph-subagent-disposition` | The goal-graph subagent-disposition slice requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-goal-graph-subagent-disposition` | `approve-beta-release-contract` | `approves` | `implement-goal-graph-subagent-disposition` | The current owner-approved beta contract authorizes this bounded reversible implementation member; each runtime mutation still requires its own trusted approval. | artifact:beta-release-contract | — |
+| `beta-contract-invalidates-goal-graph-subagent-disposition` | `approve-beta-release-contract` | `invalidates` | `implement-goal-graph-subagent-disposition` | A material beta-contract change invalidates the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `goal-graph-spec-to-subagent-disposition-consumes` | `specify-goal-graph-coding-core` | `consumes` | `implement-goal-graph-subagent-disposition` | The goal-graph coding core specification is current and bound to this run. | artifact:goal-graph-coding-core-spec | — |
+| `goal-graph-spec-invalidates-subagent-disposition` | `specify-goal-graph-coding-core` | `invalidates` | `implement-goal-graph-subagent-disposition` | A material change to the goal-graph coding core specification invalidates the subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `d14-to-goal-graph-subagent-disposition-consumes` | `resolve-d14-internal-subagent-disposition` | `consumes` | `implement-goal-graph-subagent-disposition` | The subagent-disposition slice implements the D14 disposition: triage, implementer, and test-debug collapse into the goal-graph core; code review and GitHub remain. | decision:d14-internal-subagent-disposition | — |
+| `d14-invalidates-goal-graph-subagent-disposition` | `resolve-d14-internal-subagent-disposition` | `invalidates` | `implement-goal-graph-subagent-disposition` | A material D14 change invalidates the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `goal-graph-subagent-disposition-to-integration-consumes` | `implement-goal-graph-subagent-disposition` | `consumes` | `integrate-and-repair` | Integration requires the goal-graph subagent-disposition change. | artifact:goal-graph-subagent-disposition-change | — |
+| `goal-graph-subagent-disposition-invalidates-integration` | `implement-goal-graph-subagent-disposition` | `invalidates` | `integrate-and-repair` | A material goal-graph subagent-disposition change invalidates the integrated change. | artifact:integrated-change | — |
+| `plan-to-research-agent-integration-consumes` | `plan-implementation` | `consumes` | `implement-research-agent-integration` | The research-agent integration requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-research-agent-integration` | `plan-implementation` | `invalidates` | `implement-research-agent-integration` | A material implementation-plan change invalidates the research-agent integration change. | artifact:research-agent-integration-change | — |
+| `beta-contract-to-research-agent-integration-consumes` | `approve-beta-release-contract` | `consumes` | `implement-research-agent-integration` | The research-agent integration requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-research-agent-integration` | `approve-beta-release-contract` | `approves` | `implement-research-agent-integration` | The owner-approved beta contract authorizes the research-agent integration. | artifact:beta-release-contract | — |
+| `plan-to-qa-agent-integration-consumes` | `plan-implementation` | `consumes` | `implement-qa-agent-integration` | The QA-agent integration requires the current bounded implementation plan. | artifact:implementation-plan | — |
+| `plan-invalidates-qa-agent-integration` | `plan-implementation` | `invalidates` | `implement-qa-agent-integration` | A material implementation-plan change invalidates the QA-agent integration change. | artifact:qa-agent-integration-change | — |
+| `beta-contract-to-qa-agent-integration-consumes` | `approve-beta-release-contract` | `consumes` | `implement-qa-agent-integration` | The QA-agent integration requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
+| `beta-contract-approves-qa-agent-integration` | `approve-beta-release-contract` | `approves` | `implement-qa-agent-integration` | The owner-approved beta contract authorizes the QA-agent integration. | artifact:beta-release-contract | — |
 
 ## Node contracts
 
@@ -1822,9 +2180,9 @@ flowchart TD
 
 - Goal: Produce the repository-owned executable implementation lineage for every required 0.1.0 member, with exact file ownership, decision boundaries, evidence, approval scopes, and rollback under the development graph.
 - Executor instructions: Verify the current graph, manifest, decision catalog, repository specifications, implementation lineage, and release ledger against artifact:baseline-context and artifact:beta-release-contract; stop on any missing, added, or changed planning artifact. Then map the decision to bounded workstreams. Keep shared types and contracts ahead of dependent implementation, name the exact scripts from package.json, classify every workspace-related change by instruction/persona/runtime-root ownership, and assign every changed file and focused test file to exactly one workstream before parallel execution. Update doc/implementation-lineage.md; do not create an external plan.
-- Inputs: artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime
+- Inputs: artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
 - Resources: project:implementation-lineage
-- Permissions: read [artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, decision:d1-github-auth-strategy, docs/getting-started/pre-release-status.md, package.json, .github/workflows/ci.yml, src/AGENTS.md, src/workspace-loader.ts, src/agents/orchestrator.ts, src/engine/workers/, docs/architecture/flue-architecture.md, docs/architecture/gorombo-flue-map.md, src/tests/architecture-contract.test.ts, src/tests/workspace-loader.test.ts, specification-manifest.json, decisions.json, doc/decisions/d1-github-auth-strategy.md, doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, development-graph.json, doc/implementation-lineage.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime]; write [doc/implementation-lineage.md]; external [—]; destructive `false`
+- Permissions: read [artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, decision:d1-github-auth-strategy, docs/getting-started/pre-release-status.md, package.json, .github/workflows/ci.yml, src/AGENTS.md, src/workspace-loader.ts, src/agents/orchestrator.ts, src/engine/workers/, docs/architecture/flue-architecture.md, docs/architecture/gorombo-flue-map.md, src/tests/architecture-contract.test.ts, src/tests/workspace-loader.test.ts, specification-manifest.json, decisions.json, doc/decisions/d1-github-auth-strategy.md, doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, development-graph.json, doc/implementation-lineage.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, docs/architecture/flue-v2-migration.md]; write [doc/implementation-lineage.md]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `60` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
 - Side effects: `reversible` — Updates the repository-owned implementation lineage consumed by the development graph.
 - Rollback: Restore the prior implementation-lineage revision and invalidate downstream work that consumed it.
@@ -1839,6 +2197,7 @@ flowchart TD
   - `repository-planning-lineage-preserved` (policy): Before producing any implementation workstream, the planner verifies current graph, manifest, decision, specification, implementation-lineage, and release-ledger bindings; a mismatch stops planning and requires a fresh baseline and approval. Evidence: `runtime:evidence/plan-implementation/repository-planning-lineage.json`
   - `runtime-configuration-lineage-mapped` (policy): REL-CFG-001 is assigned to one serialized configuration implementation member and one integrated-build verification member; every environment-sensitive downstream member consumes D5 or the consolidated configuration artifact without parallel file ownership. Evidence: `runtime:evidence/plan-implementation/runtime-configuration-lineage.json`
   - `tui-status-approval-lineage-mapped` (policy): REL-TUI-002 and REL-APP-001 use separate serialized members: the status member owns the exact two-row split through messages: N and context remaining, then the approval member consumes that geometry and owns the slash-menu-style drop-up interface. Evidence: `runtime:evidence/plan-implementation/tui-status-approval-lineage.json`
+  - `flue-v2-migration-bound` (review): The current Flue 2 migration specification is consumed and its applicable requirements are reflected in this node output. Evidence: `runtime:evidence/plan-implementation/flue-v2-migration.json`
 
 ### `implement-core-contracts` — Implement Core Contracts And Architecture
 
@@ -2010,9 +2369,9 @@ flowchart TD
 
 - Goal: Combine selected domain outputs into one coherent change set, resolve cross-domain contract issues, and apply bounded repairs from verification or observation evidence.
 - Executor instructions: Integrate only authorized outputs. Before every integration or repair mutation, call the already active Coding Worker approval service with the exact run, failed evidence, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Preserve unrelated verified branches, route failures to the owning domain, and emit a complete diff plus typed progress record. Reconcile the implementation plan's exact file-ownership matrix before combining changes; a file with multiple parallel producers is a failed integration precondition, not an automatic merge.
-- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context
+- Inputs: artifact:beta-release-contract, artifact:core-contracts-change, artifact:agent-runtime-change, artifact:memory-retrieval-change, artifact:capabilities-security-change, artifact:ingress-operations-change, artifact:product-delivery-change, artifact:dependency-environment, artifact:embedding-model-assets, artifact:memory-wasm, artifact:typecheck-report, artifact:unit-test-report, artifact:documentation-verification-report, artifact:rust-test-report, artifact:runtime-build, artifact:sim-one-tui-build, artifact:sim-one-tui-product-report, artifact:onboarding-distribution-report, artifact:release-package, artifact:cli-build, artifact:cli-behavior-report, artifact:http-test-report, artifact:tui-e2e-report, artifact:memory-smoke-report, artifact:verification-summary, artifact:architecture-security-review, artifact:canary-behavior-report, artifact:production-observation, artifact:coding-worker-progress-change, artifact:coding-worker-github-flow-change, artifact:coding-worker-scaffold-tooling-change, artifact:orchestrator-worker-verification-change, artifact:image-reasoning-worker-change, artifact:document-index-change, artifact:protocol-scoring-change, artifact:runtime-configuration-consolidation-change, artifact:capability-management-worker-change, artifact:coding-worker-capability-authoring-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d10-sealed-node-context, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:goal-graph-contracts-slice-change, artifact:goal-graph-core-loop-change, artifact:goal-graph-tool-adoption-change, artifact:goal-graph-subagent-disposition-change
 - Resources: project:core-contracts, project:agent-runtime, project:memory-retrieval, project:capabilities-security, project:ingress-operations, project:product-delivery
-- Permissions: read [artifact:beta-release-contract, authorized project tree, domain change artifacts, verification evidence, artifact:runtime-configuration-consolidation-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, doc/decisions/d11-shared-task-graph-engine.md]; write [authorized project files across affected domains, excluding src/AGENTS.md]; external [—]; destructive `false`
+- Permissions: read [artifact:beta-release-contract, authorized project tree, domain change artifacts, verification evidence, artifact:runtime-configuration-consolidation-change, decision:d11-shared-task-graph-engine, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md]; write [authorized project files across affected domains, excluding src/AGENTS.md]; external [—]; destructive `false`
 - Execution: max `3` attempt(s), `180` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
 - Side effects: `reversible` — Integrates and repairs only approval-service-authorized project files in the isolated worktree.
 - Rollback: Restore the affected files from the pre-integration Git commit while preserving unrelated branches and evidence.
@@ -2025,6 +2384,7 @@ flowchart TD
   - `post-merge-repair-republication-required` (policy): A repair caused by post-merge package or onboarding evidence records the superseded merged candidate and cannot return to post-merge verification until the repaired integrated diff completes fresh pre-merge verification, architecture review, owner approval, non-draft pull request checks, merge, and main-branch readback as a new artifact:release-candidate. Evidence: `runtime:evidence/integrate-and-repair/post-merge-republication.json`
   - `parallel-file-ownership-reconciled` (policy): Every changed file has one recorded producer; shared or cross-domain files were serialized or assigned to integration, and no parallel branch silently overwrote another branch. Evidence: `runtime:evidence/integrate-and-repair/file-ownership.json`
   - `company-instruction-exclusion-preserved` (policy): Integration and repair never writes src/AGENTS.md. Any company-owned system-instruction change remains outside this ordinary lifecycle and requires a separately scoped owner-approved gate. Evidence: `runtime:evidence/integrate-and-repair/company-instruction-exclusion.json`
+  - `flue-v2-migration-bound` (review): The current Flue 2 migration specification is consumed and its applicable requirements are reflected in this node output. Evidence: `runtime:evidence/integrate-and-repair/flue-v2-migration.json`
 
 ### `verify-typecheck` — Verify TypeScript Types
 
@@ -2269,9 +2629,9 @@ flowchart TD
 
 - Goal: Review the integrated change and verification summary for Flue ownership, instruction and persona workspace boundaries, Coding Worker runtime-root scope, trusted context, approval gates, durable progress, product identity, secret boundaries, and release-document accuracy, clarity, and scanability.
 - Executor instructions: Perform a fresh review independent of implementation self-report. Confirm user-visible behavior, fail-closed mutations, research ownership, workspace instruction composition, lead-only worker exposure, internal-subagent ownership, runtime-root scoping, disjoint parallel file ownership, documented rollback, and release-document accuracy and readability.
-- Inputs: artifact:integrated-change, artifact:verification-summary, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec
+- Inputs: artifact:integrated-change, artifact:verification-summary, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, artifact:flue-v2-migration-spec, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
 - Resources: —
-- Permissions: read [artifact:integrated-change, artifact:verification-summary, AGENTS.md, AUTHORS.md, CHANGELOG.md, CODE_OF_CONDUCT.md, CONTRIBUTING.md, LICENSE, README.md, SECURITY.md, SUPPORT.md, THIRD_PARTY_NOTICES.md, docs/README.md, docs/architecture/, docs/getting-started/, docs/guides/, docs/operations/, docs/reference/, docs/tui/, openwiki/, src/AGENTS.md, src/workspace-loader.ts, src/agents/orchestrator.ts, src/workspace/, src/engine/workers/*/workspace/, src/engine/workers/coding-worker/subagents/*/workspace/, src/tests/architecture-contract.test.ts, src/tests/workspace-loader.test.ts, src/tests/coding-worker.test.ts, src/tests/coding-worker-internal-subagents.test.ts, src/tests/research-agent.test.ts, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md]; write [—]; external [—]; destructive `false`
+- Permissions: read [artifact:integrated-change, artifact:verification-summary, AGENTS.md, AUTHORS.md, CHANGELOG.md, CODE_OF_CONDUCT.md, CONTRIBUTING.md, LICENSE, README.md, SECURITY.md, SUPPORT.md, THIRD_PARTY_NOTICES.md, docs/README.md, docs/architecture/, docs/getting-started/, docs/guides/, docs/operations/, docs/reference/, docs/tui/, openwiki/, src/AGENTS.md, src/workspace-loader.ts, src/agents/orchestrator.ts, src/workspace/, src/engine/workers/*/workspace/, src/engine/workers/coding-worker/subagents/*/workspace/, src/tests/architecture-contract.test.ts, src/tests/workspace-loader.test.ts, src/tests/coding-worker.test.ts, src/tests/coding-worker-internal-subagents.test.ts, src/tests/research-agent.test.ts, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, docs/architecture/flue-v2-migration.md]; write [—]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `90` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
 - Side effects: `none` — Produces evidence without mutating project or external state.
 - Rollback: none
@@ -2285,6 +2645,7 @@ flowchart TD
   - `verification-claims-match-probes` (review): Every release claim is mapped to a probe that actually exercises it. Direct gateway/CLI smoke, built HTTP session/transcript tests, TypeScript approval/progress tests, Rust TUI state/rendering tests, packaged SIM-ONE TUI PTY tests, isolated onboarding/distribution tests, and any user-visible approval/subagent end-to-end evidence remain distinct; missing applicable evidence blocks approval. Evidence: `runtime:evidence/review-architecture-security/probe-claim-map.json`
   - `release-documentation-reviewed` (review): Release documentation is source-accurate, uses clear topic and paragraph boundaries, remains scannable, and distinguishes current behavior, required release gates, and owner-scoped planned product work without making speculative promises. Evidence: `runtime:evidence/review-architecture-security/release-documentation.json`
   - `release-lineage-consistent` (review): The release ledger, graph members, owner scope decision, repository specification lineage, and verification summary contain the same complete set of stable release IDs and no required item is hidden by a generic workstream. Evidence: `runtime:evidence/review-architecture-security/release-lineage.json`
+  - `flue-v2-migration-bound` (review): The current Flue 2 migration specification is consumed and its applicable requirements are reflected in this node output. Evidence: `runtime:evidence/review-architecture-security/flue-v2-migration.json`
 
 ### `approve-release-candidate` — Approve Release Candidate Publication
 
@@ -2592,9 +2953,9 @@ flowchart TD
 
 - Goal: Verify graph/schema/manifest lineage, document containment, resolved-decision coverage, open-decision isolation, and release-ledger completeness.
 - Executor instructions: Run the graph and specification validators and retain their bounded JSON result.
-- Inputs: artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine
+- Inputs: artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
 - Resources: —
-- Permissions: read [doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, doc/decisions/d1-github-auth-strategy.md, development-graph.json, development-graph.md, specification-manifest.json, decisions.json, docs/getting-started/pre-release-status.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, decision:d9-flue-native-task-graph-runtime, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, decision:d11-shared-task-graph-engine, doc/decisions/d11-shared-task-graph-engine.md]; write [—]; external [—]; destructive `false`
+- Permissions: read [doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, doc/decisions/d1-github-auth-strategy.md, development-graph.json, development-graph.md, specification-manifest.json, decisions.json, docs/getting-started/pre-release-status.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, decision:d9-flue-native-task-graph-runtime, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, decision:d11-shared-task-graph-engine, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md]; write [—]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `30` minute(s); Graph and specification validation pass with no errors or warnings.
 - Side effects: `none` — Produces deterministic verification evidence without project mutation.
 - Rollback: none
@@ -2603,6 +2964,7 @@ flowchart TD
   - `specctl-pass` (schema): specctl verify passes against the current graph, Markdown, manifest, decisions, and project root. Evidence: `runtime:evidence/verify-release-reconciliation-specifications/specctl-pass.json`
   - `open-decisions-isolated` (policy): D4 remains the only open owner decision and blocks only its named consumer; resolved D1-D3 and D5-D11 are consumed by specification, planning, verification, and every declared affected implementation or release member. Evidence: `runtime:evidence/verify-release-reconciliation-specifications/open-decisions-isolated.json`
   - `release-ledger-complete` (review): Every stable 0.1.0 release ID has one producing graph member and behavioral acceptance evidence. Evidence: `runtime:evidence/verify-release-reconciliation-specifications/release-ledger-complete.json`
+  - `flue-v2-migration-bound` (test): The current Flue 2 migration specification is consumed and its applicable requirements are reflected in this node output. Evidence: `runtime:evidence/verify-release-reconciliation-specifications/flue-v2-migration.json`
 
 ### `implement-runtime-root-layout` — Implement Install-Relative Runtime Root
 
@@ -3083,6 +3445,463 @@ flowchart TD
   - `memory-helper-boundary-complete` (review): The specification uses the Rust/WASM Memory Helper as shared durable task state and distinguishes user-visible checklist projection from execution state. Evidence: `docs/architecture/task-lifecycle-graphs.md`
   - `flue-context-boundary-complete` (policy): The specification preserves Flue ownership and requires sealed per-node context envelopes, typed broker requests, interrupts, checkpoints, and bounded recovery. Evidence: `docs/architecture/task-lifecycle-graphs.md`
   - `shared-engine-boundary-complete` (policy): The specification requires one shared graph engine with separate validated definitions and private worker subgraph state while preserving DLG definition, run-state, mutation, and evidence authority through retry-safe compare-and-swap, stale-version rejection, idempotent operation identity, and unknown-outcome recovery. Evidence: `docs/architecture/task-lifecycle-graphs.md`
+
+### `specify-flue-v2-migration` — Specify Flue 2 Migration
+
+- Goal: Translate the official Flue 2.0.1 migration contract and SIM-ONE current implementation into one implementation-ready, graph-bound migration specification.
+- Executor instructions: Maintain the normative Flue 2 migration specification from official Flue 2.0.1 sources and observed SIM-ONE beta.1 behavior. Do not rewrite current-state architecture documents as if migration were already implemented.
+- Inputs: artifact:baseline-context
+- Resources: docs/architecture/flue-v2-migration.md, specification-manifest.json, docs/architecture/README.md
+- Permissions: read [artifact:baseline-context, package.json, pnpm-lock.yaml, flue.config.ts, src/, sim-one-cli/, tui/ratatui/, scripts/, .github/workflows/, docs/, openwiki/, development-graph.json, development-graph.md, specification-manifest.json, decisions.json]; write [docs/architecture/flue-v2-migration.md, specification-manifest.json, docs/architecture/README.md]; external [https://flueframework.com/docs/guide/migration/, https://flueframework.com/docs/, https://github.com/withastro/flue/blob/main/CHANGELOG.md, https://www.npmjs.com/package/@flue/runtime]; destructive `false`
+- Execution: max `2` attempt(s), `120` minute(s); Every migration acceptance criterion is represented in the specification and the specification manifest verifies against the current graph.
+- Side effects: `reversible` — Creates or updates the Flue 2 migration specification and its manifest binding.
+- Rollback: Restore the specification and manifest from version control, then invalidate downstream planning and implementation.
+- Approval required: `false`
+- Acceptance:
+  - `official-checklist-mapped` (review): All 13 official Flue 2 migration checklist items are mapped to observed SIM-ONE beta.1 source, runtime, packaging, documentation, and test surfaces with required changes and evidence. Evidence: `docs/architecture/flue-v2-migration.md`
+  - `product-contracts-preserved` (policy): The target preserves Flue ownership, protocol-first orchestration, runtime capability registries, connector-owned session policy, approval boundaries, the movable .gorombo product runtime, and the SIM-ONE TUI product contract. Evidence: `docs/architecture/flue-v2-migration.md`
+  - `reset-boundary-explicit` (policy): The reset-only Flue persistence boundary is explicit, no beta database is silently reused or deleted, and any unresolved history-retention choice is recorded before implementation crosses the storage boundary. Evidence: `docs/architecture/flue-v2-migration.md`
+  - `delivery-slices-bounded` (review): Implementation is sequenced into dependency-ordered, stackable milestones whose pull requests each remain below 100 changed files, with shared contracts landing before dependent slices. Evidence: `docs/architecture/flue-v2-migration.md`
+  - `verification-and-docs-mapped` (test): The specification names focused and full production verification for agents, tools, providers, persistence, sessions, HTTP, Telegram, TUI streaming, packaging, and documentation. Evidence: `docs/architecture/flue-v2-migration.md`
+  - `architecture-indexed` (review): The migration specification is registered in the architecture documentation index and the repository documentation checker passes. Evidence: `docs/architecture/README.md`
+
+### `migrate-flue-v2-foundation` — Migrate Flue 2 Foundation
+
+- Goal: Establish checklist items 1 through 3 and the provider foundation from item 9: coordinated package pins, Vite build/config, explicit routing, and Pi provider registration, with exact handoff diagnostics for dependent source conversions.
+- Executor instructions: Establish official Flue 2 checklist items 1-3 and provider requirements without compatibility shims. Use tests first, preserve product routes, record exact downstream compiler/build diagnostics, and stop before agent/tool conversion. Full repository green status belongs to the final stacked verification node.
+- Inputs: artifact:baseline-context, artifact:flue-v2-migration-spec
+- Resources: package.json, pnpm-lock.yaml, vite.config.ts, flue.config.ts, scripts/run-flue.mjs, src/app.ts, src/core/models/, sim-one-cli/package.json, docs/architecture/flue-v2-migration.md
+- Permissions: read [artifact:baseline-context, artifact:flue-v2-migration-spec, package.json, pnpm-lock.yaml, flue.config.ts, scripts/, src/app.ts, src/core/models/, src/tests/, docs/architecture/flue-v2-migration.md, sim-one-cli/package.json]; write [package.json, pnpm-lock.yaml, vite.config.ts, flue.config.ts, scripts/run-flue.mjs, src/app.ts, src/core/models/, src/tests/models.test.ts, src/tests/build-script-regressions.test.ts, src/tests/architecture-contract.test.ts, sim-one-cli/package.json, docs/architecture/flue-v2-migration.md]; external [https://flueframework.com/docs/guide/migration/, https://flueframework.com/docs/guide/models/, https://flueframework.com/docs/guide/routing/, https://flueframework.com/docs/guide/node-target/, https://www.npmjs.com/]; destructive `false`
+- Execution: max `3` attempt(s), `240` minute(s); All focused foundation acceptance evidence passes, downstream migration diagnostics are recorded, and the changed-file count is below 100.
+- Side effects: `reversible` — Migrates the dependency, build, route, and provider foundation in the authorized worktree.
+- Rollback: Restore milestone files from the prior Git commit.
+- Approval required: `false`
+- Acceptance:
+  - `foundation-under-file-cap` (policy): The milestone changes fewer than 100 tracked files and records the exact changed-file count before commit or PR preparation. Evidence: `runtime:evidence/migrate-flue-v2-foundation/file-count.json`
+  - `flue-2-pins` (test): All coordinated @flue packages are pinned to the same verified 2.0.1 release and required Vite, Pi, and sandbox dependencies are declared without a beta Flue package remaining in the lockfile. Evidence: `runtime:evidence/migrate-flue-v2-foundation/package-pins.json`
+  - `vite-build-contract` (test): Vite owns dev/build, flue.config.ts uses @flue/runtime/config without root/output, and Vite resolves the Node project through the foundation into an exact downstream migration diagnostic; executable server artifact verification is reserved for the final stacked verification node. Evidence: `runtime:evidence/migrate-flue-v2-foundation/vite-build.json`
+  - `explicit-routing-contract` (test): src/app.ts explicitly mounts the orchestrator agent router while preserving health, auth, custom API routes, schedules, telemetry, approvals, and Telegram administration. Evidence: `runtime:evidence/migrate-flue-v2-foundation/routing.json`
+  - `pi-provider-contract` (test): RunPod, Ollama cloud/local, and Codex Brain providers use Pi createProvider plus Flue setProvider while preserving model-card metadata and canonical runtime credential lookup. Evidence: `runtime:evidence/migrate-flue-v2-foundation/providers.json`
+  - `foundation-focused-verification` (test): Focused package, routing, provider, and configuration checks pass; repository-wide typecheck and Vite build diagnostics are captured as explicit downstream handoff evidence rather than hidden or bypassed. Evidence: `runtime:evidence/migrate-flue-v2-foundation/verification.json`
+
+### `migrate-flue-v2-agents-workers` — Migrate Flue 2 Agents And Workers
+
+- Goal: Convert the orchestrator and built-in worker hierarchy to synchronous Flue 2 agent functions, hooks, subagent definitions, explicit sandbox ownership, and the named application router binding.
+- Executor instructions: Convert only agents, worker composition, and the explicit named-agent router import. Preserve protocol-first orchestration, worker ownership, progress, and workspace boundaries. Record exact beta tool diagnostics for the following capability stack instead of adding compatibility shims.
+- Inputs: artifact:flue-v2-foundation-change
+- Resources: src/app.ts, src/agents/, src/engine/workers/, src/workspace-loader.ts
+- Permissions: read [artifact:flue-v2-foundation-change, src/app.ts, src/agents/, src/engine/workers/, src/workspace/, src/workspace-loader.ts, src/engine/registries/, src/tests/, docs/architecture/flue-v2-migration.md]; write [src/app.ts, src/agents/, src/engine/workers/, src/workspace-loader.ts, src/tests/ files assigned exclusively to agent and worker migration]; external [https://flueframework.com/docs/guide/agents/, https://flueframework.com/docs/guide/agent-hooks/, https://flueframework.com/docs/guide/subagents/, https://flueframework.com/docs/guide/sandboxes/, https://flueframework.com/docs/guide/routing/]; destructive `false`
+- Execution: max `3` attempt(s), `300` minute(s); All focused built-in agent, router, and worker contracts pass, the exact downstream capability compiler boundary is recorded, and the changed-file count is below 100.
+- Side effects: `reversible` — Migrates built-in agent and worker composition plus the named application router binding.
+- Rollback: Restore milestone files from the prior stacked commit.
+- Approval required: `false`
+- Acceptance:
+  - `agents-under-file-cap` (policy): The milestone changes fewer than 100 tracked files and records the exact changed-file count. Evidence: `runtime:evidence/migrate-flue-v2-agents-workers/file-count.json`
+  - `agent-function-contract` (test): Every built-in agent is a discovered exported capitalized synchronous function in a use-agent module with exactly one root useModel declaration and supported statics. Evidence: `runtime:evidence/migrate-flue-v2-agents-workers/agents.json`
+  - `agent-router-contract` (test): The explicit application router imports and mounts the named orchestrator agent function required by Flue 2. Evidence: `runtime:evidence/migrate-flue-v2-agents-workers/routing.json`
+  - `worker-ownership-preserved` (test): The orchestrator exposes only lead workers; worker-internal subagents remain worker-owned; runtime-added worker definitions have one validated Flue 2 adapter. Evidence: `runtime:evidence/migrate-flue-v2-agents-workers/workers.json`
+  - `sandbox-boundaries-preserved` (test): The orchestrator has no generic mutable filesystem surface and coding workers retain explicit runtime-root-scoped sandbox access. Evidence: `runtime:evidence/migrate-flue-v2-agents-workers/sandboxes.json`
+  - `agents-focused-verification` (test): Focused orchestrator, worker, delegation, workspace, routing, and type checks pass; compiler diagnostics owned by the following capability stack are recorded exactly as handoff evidence. Evidence: `runtime:evidence/migrate-flue-v2-agents-workers/verification.json`
+
+### `migrate-flue-v2-capabilities` — Migrate Flue 2 Tools Skills MCP And Registries
+
+- Goal: Convert built-in and runtime-extensible capability contracts to Flue 2 tools, skills, MCP connections, registries, scaffolds, approval-preserving adapters, and authorized agent mounts.
+- Executor instructions: Convert tools, skills, MCP connections, registries, runtime package contracts, and their agent mount points consistently. Preserve protocol-first routing, capability ownership, credentials, and approval boundaries. Do not add beta compatibility shims or migrate session, workflow, and connector lifecycle APIs assigned to later stacks.
+- Inputs: artifact:flue-v2-agents-workers-change
+- Resources: src/agents/orchestrator.ts, src/engine/tools/, src/skills/, src/engine/capabilities/, src/engine/registries/, src/engine/workers/capability-manager/, src/engine/workers/coding-worker/
+- Permissions: read [artifact:flue-v2-agents-workers-change, package.json, node_modules/@flue/, src/agents/orchestrator.ts, src/channels/telegram.ts, src/engine/tools/, src/skills/, src/engine/capabilities/, src/engine/registries/, src/engine/workers/capability-manager/, src/engine/workers/coding-worker/, scripts/, src/tests/, docs/architecture/flue-v2-migration.md]; write [src/agents/orchestrator.ts, src/channels/telegram.ts tool definition only, src/engine/tools/, src/skills/, src/engine/capabilities/, src/engine/registries/, src/engine/workers/capability-manager/, src/engine/workers/coding-worker/coding-worker.ts, src/engine/workers/coding-worker/runtime-capabilities.ts, src/engine/workers/coding-worker/skills.ts, src/engine/workers/coding-worker/capability-authoring/, src/engine/workers/coding-worker/github/, src/engine/workers/coding-worker/skills/, src/engine/workers/coding-worker/tools/, scripts/generate-builtin-registry.mjs, scripts/capability-admin.mjs, scripts/test-capability-product.mjs, src/tests/ files assigned exclusively to capability migration]; external [https://flueframework.com/docs/guide/tools/, https://flueframework.com/docs/guide/skills/, https://flueframework.com/docs/guide/mcp/]; destructive `false`
+- Execution: max `3` attempt(s), `360` minute(s); All owned capability contracts, mounts, and generated forms pass focused verification below the file cap, with exact later-stack diagnostics recorded.
+- Side effects: `reversible` — Migrates capability contracts, registries, generated forms, and authorized agent mounts.
+- Rollback: Restore milestone files from the prior stacked commit.
+- Approval required: `false`
+- Acceptance:
+  - `capabilities-under-file-cap` (policy): The milestone changes fewer than 100 tracked files and records the exact changed-file count. Evidence: `runtime:evidence/migrate-flue-v2-capabilities/file-count.json`
+  - `tool-contract-complete` (test): Every built-in, worker-owned, and generated tool uses input, run({ data }), and valid result envelopes; no beta parameters or execute definition marker remains in the owned capability surface. Evidence: `runtime:evidence/migrate-flue-v2-capabilities/tools.json`
+  - `skill-contract-complete` (test): Skill imports and inline skills use Flue 2 SKILL.md and defineSkill semantics without removed import attributes or protocol leakage. Evidence: `runtime:evidence/migrate-flue-v2-capabilities/skills.json`
+  - `mcp-contract-complete` (test): Built-in, GitHub, and runtime-added MCP connections use supported Flue 2 connection definitions and hooks while preserving canonical config, ownership, credential, and approval controls. Evidence: `runtime:evidence/migrate-flue-v2-capabilities/mcp.json`
+  - `capability-mounts-complete` (test): The orchestrator and coding worker mount their authorized dynamic capability resources without exposing worker-internal agents or bypassing approval gates. Evidence: `runtime:evidence/migrate-flue-v2-capabilities/mounts.json`
+  - `runtime-scaffolds-complete` (test): Capability package schemas, validators, scaffolds, CLI add flows, fixtures, and authoring instructions agree on the Flue 2 contracts. Evidence: `runtime:evidence/migrate-flue-v2-capabilities/runtime-packages.json`
+  - `capabilities-focused-verification` (test): Focused capability, registry, approval, generated-package, MCP, agent-mount, and type checks pass; exact diagnostics owned by later migration stacks are retained as handoff evidence. Evidence: `runtime:evidence/migrate-flue-v2-capabilities/verification.json`
+
+### `migrate-flue-v2-execution-persistence` — Migrate Flue 2 Execution Persistence And Observability
+
+- Goal: Replace removed workflows and beta session stores with public Flue 2 dispatch/read, distinct persistence, session/history compatibility, schedules, submission observability, and the minimal connector compile bridge required to verify them.
+- Executor instructions: Replace removed execution and persistence APIs using only public Flue 2 contracts. Preserve connector-owned sessions and never reuse beta Flue storage. Implement D12 exactly: use db/flue-v2.sqlite, leave beta db/flue.sqlite untouched, preserve sessions.sqlite, and rotate public Flue instance generations for explicit compaction. In src/channels/telegram.ts, change only the named orchestrator export, stable connector session id, and public AgentDispatchRequest shape required for Stack 4 compilation; Stack 5 owns all remaining connector and client behavior. In src/engine/workers/coding-worker/skills.ts, mechanically replace dots in the five built-in process skill ids with single hyphens so Flue 2 validation passes; do not change instructions or behavior.
+- Inputs: artifact:flue-v2-capabilities-change, decision:d12-flue-v2-persistence-and-compaction
+- Resources: src/workflows/, src/api/routes/chat-events.ts, src/api/routes/chat-sessions.ts, src/engine/session/, src/engine/schedules/, src/core/telemetry/, src/agents/orchestrator.ts, src/channels/telegram.ts, src/engine/workers/coding-worker/skills.ts, src/db.ts, src/core/config/gorombo-config.ts, src/core/config/gorombo.config.json
+- Permissions: read [artifact:flue-v2-capabilities-change, src/workflows/, src/api/, src/engine/session/, src/engine/schedules/, src/core/telemetry/, src/tests/, docs/architecture/flue-v2-migration.md, decision:d12-flue-v2-persistence-and-compaction, src/agents/orchestrator.ts, src/channels/telegram.ts, src/engine/workers/coding-worker/skills.ts, src/db.ts, src/core/config/gorombo-config.ts, src/core/config/gorombo.config.json]; write [src/workflows/, src/api/routes/chat-events.ts, src/api/routes/chat-sessions.ts, src/engine/session/, src/engine/schedules/, src/core/telemetry/, src/tests/ files assigned exclusively to execution and persistence migration, src/agents/orchestrator.ts, src/channels/telegram.ts minimal Flue 2 compile bridge only, src/engine/workers/coding-worker/skills.ts Flue 2 id validation bridge only, src/db.ts, src/core/config/gorombo-config.ts, src/core/config/gorombo.config.json]; external [https://flueframework.com/docs/guide/migration/, https://flueframework.com/docs/guide/workflows/, https://flueframework.com/docs/guide/database/, https://flueframework.com/docs/reference/events/]; destructive `false`
+- Execution: max `3` attempt(s), `360` minute(s); Execution, persistence, session, and observability checks pass below the file cap.
+- Side effects: `reversible` — Migrates execution and persistence contracts without deleting beta data.
+- Rollback: Restore code and point runtime back to the prior package; preserve both persistence namespaces.
+- Approval required: `false`
+- Acceptance:
+  - `execution-under-file-cap` (policy): The milestone changes fewer than 100 tracked files and records the exact changed-file count. Evidence: `runtime:evidence/migrate-flue-v2-execution-persistence/file-count.json`
+  - `workflow-removal-complete` (test): No removed Flue workflow or FlueSession API remains; each behavior uses an awaited agent handle, durable tool, or app-owned orchestrator. Evidence: `runtime:evidence/migrate-flue-v2-execution-persistence/workflows.json`
+  - `persistence-reset-boundary` (test): Flue 2 uses a distinct persistence path, never opens or deletes beta persistence, and app-owned session/history data follows the recorded compatibility decision. Evidence: `runtime:evidence/migrate-flue-v2-execution-persistence/persistence.json`
+  - `chat-facade-contract` (test): The product chat facade uses public dispatch/read behavior and preserves TUI submission semantics without ?wait=result or runtime-internal imports. Evidence: `runtime:evidence/migrate-flue-v2-execution-persistence/chat-facade.json`
+  - `observability-contract` (test): Progress and telemetry correlate instanceId and submissionId and settlement outcomes without beta run fields. Evidence: `runtime:evidence/migrate-flue-v2-execution-persistence/observability.json`
+  - `execution-focused-verification` (test): Focused session, history, compact, schedules, telemetry, HTTP, restart, and type checks pass. Evidence: `runtime:evidence/migrate-flue-v2-execution-persistence/verification.json`
+
+### `migrate-flue-v2-connectors-clients` — Migrate Flue 2 Connectors And Clients
+
+- Goal: Migrate Telegram, Ratatui, CLI, and remaining clients to conversation-scoped Flue 2 identities, submissions, history, and update streams.
+- Executor instructions: Migrate connector and client contracts to conversation-scoped Flue 2 behavior while preserving product UX and connector session policy.
+- Inputs: artifact:flue-v2-execution-persistence-change, decision:d12-flue-v2-persistence-and-compaction
+- Resources: src/app.ts, src/channels/, src/api/routes/chat-client-facade, sim-one-cli/, tui/, product-packaging
+- Permissions: read [artifact:flue-v2-execution-persistence-change, src/app.ts, src/channels/, src/api/routes/chat-events.ts, src/api/routes/chat-sessions.ts, src/api/routes/telegram-admin.ts, src/engine/session/session-transcript.ts, sim-one-cli/, tui/, scripts/test-tui-e2e.mjs, scripts/test-ratatui-product.mjs, src/tests/, docs/architecture/flue-v2-migration.md, package.json, vite.config.ts, scripts/test-ratatui-interactive.py, scripts/test-ratatui-visible-final.py]; write [src/app.ts, src/channels/, src/api/routes/chat-events.ts, src/api/routes/chat-sessions.ts, src/api/routes/telegram-admin.ts, src/engine/session/session-transcript.ts, sim-one-cli/, tui/, scripts/test-tui-e2e.mjs, scripts/test-ratatui-product.mjs, src/tests/ files assigned exclusively to connector and client migration, package.json, vite.config.ts, scripts/test-ratatui-interactive.py, scripts/test-ratatui-visible-final.py]; external [https://flueframework.com/docs/guide/channels/, https://flueframework.com/docs/sdk/create-flue-client/, https://flueframework.com/docs/sdk/flue-client/, https://flueframework.com/docs/reference/streaming-protocol/]; destructive `false`
+- Execution: max `3` attempt(s), `420` minute(s); All connector and client tests pass below the file cap.
+- Side effects: `reversible` — Migrates connectors, CLI, and terminal clients.
+- Rollback: Restore milestone files and prior packaged binaries.
+- Approval required: `false`
+- Acceptance:
+  - `clients-under-file-cap` (policy): The milestone changes fewer than 100 tracked files and records the exact changed-file count. Evidence: `runtime:evidence/migrate-flue-v2-connectors-clients/file-count.json`
+  - `telegram-instance-contract` (test): Telegram uses instanceId semantics and preserves its persistent connector-owned conversation policy, pairing, approvals, and restart behavior. Evidence: `runtime:evidence/migrate-flue-v2-connectors-clients/telegram.json`
+  - `tui-stream-contract` (test): Ratatui consumes materialized history and conversation update chunks with offset replay, SSE reconnect, UTF-8 safety, deduplication, settlement, reasoning, and tool lifecycle rendering. Evidence: `runtime:evidence/migrate-flue-v2-connectors-clients/tui-stream.json`
+  - `tui-session-contract` (test): The packaged TUI starts fresh by default, resumes explicitly, preserves rename/new/compact/exit behavior, starts or reuses the gateway, and shows one final response. Evidence: `runtime:evidence/migrate-flue-v2-connectors-clients/tui-session.json`
+  - `client-contract-complete` (test): CLI, SDK, and remaining React/Ink clients use conversation-scoped Flue 2 APIs or have an explicit verified non-production disposition. Evidence: `runtime:evidence/migrate-flue-v2-connectors-clients/clients.json`
+  - `clients-focused-verification` (test): Focused Telegram, Rust, CLI, packaged TUI, reconnect, and multi-turn tests pass. Evidence: `runtime:evidence/migrate-flue-v2-connectors-clients/verification.json`
+
+### `migrate-flue-v2-product-packaging` — Migrate Flue 2 Product Packaging
+
+- Goal: Stage the Vite Node output into the movable .gorombo product runtime and preserve launcher, dependency, configuration, service, and arbitrary-cwd behavior.
+- Executor instructions: Integrate Vite output into the existing movable product package without changing product names or runtime-root behavior.
+- Inputs: artifact:flue-v2-connectors-clients-change, decision:d12-flue-v2-persistence-and-compaction
+- Resources: package.json, scripts/, sim-one-cli/
+- Permissions: read [artifact:flue-v2-connectors-clients-change, package.json, scripts/, sim-one-cli/, tui/, src/tests/, docs/architecture/flue-v2-migration.md]; write [package.json, pnpm-lock.yaml, scripts/ product build, staging, launcher, and smoke files, sim-one-cli/ packaging files, src/tests/ files assigned exclusively to product packaging]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `360` minute(s); The standalone packaged product passes all product smoke checks below the file cap.
+- Side effects: `reversible` — Migrates build staging and product packaging.
+- Rollback: Restore packaging files and regenerate the prior product artifact.
+- Approval required: `false`
+- Acceptance:
+  - `packaging-under-file-cap` (policy): The milestone changes fewer than 100 tracked files and records the exact changed-file count. Evidence: `runtime:evidence/migrate-flue-v2-product-packaging/file-count.json`
+  - `movable-runtime-contract` (test): The product stages verified Vite Node output under .gorombo/sim-one-alpha and resolves all runtime state from the owner of the movable .gorombo tree, never caller cwd. Evidence: `runtime:evidence/migrate-flue-v2-product-packaging/runtime-root.json`
+  - `launcher-parity` (test): sim-one and the packaged TUI start or reuse the gateway, preserve service/local-process detection, and work from an arbitrary directory. Evidence: `runtime:evidence/migrate-flue-v2-product-packaging/launcher.json`
+  - `package-content-contract` (test): The package includes required runtime dependencies, workspaces, capability seeds, config example, WASM, and assets without secrets or source-machine absolute paths. Evidence: `runtime:evidence/migrate-flue-v2-product-packaging/package-content.json`
+  - `packaging-focused-verification` (test): Build-all, HTTP, CLI, capability-product, arbitrary-cwd, and packaged Ratatui smoke checks pass. Evidence: `runtime:evidence/migrate-flue-v2-product-packaging/verification.json`
+
+### `migrate-flue-v2-documentation` — Update Flue 2 Documentation
+
+- Goal: Update every affected current-state architecture, guide, operations, OpenWiki, example, diagram, and release document after the implementation behavior is verified.
+- Executor instructions: Document only verified Flue 2 behavior. Update all affected repo documentation and examples without presenting unimplemented behavior as current.
+- Inputs: artifact:flue-v2-product-packaging-change, decision:d12-flue-v2-persistence-and-compaction
+- Resources: docs/, openwiki/, README.md
+- Permissions: read [artifact:flue-v2-product-packaging-change, docs/, openwiki/, README.md, CONTRIBUTING.md, src/, scripts/, package.json]; write [docs/, openwiki/, README.md, CONTRIBUTING.md, CHANGELOG.md, docs/agent-flow.svg]; external [https://flueframework.com/docs/guide/migration/, https://flueframework.com/docs/]; destructive `false`
+- Execution: max `3` attempt(s), `300` minute(s); All documentation and graph checks pass below the file cap.
+- Side effects: `reversible` — Updates documentation to match the verified migration.
+- Rollback: Restore documentation from the prior stacked commit.
+- Approval required: `false`
+- Acceptance:
+  - `docs-under-file-cap` (policy): The milestone changes fewer than 100 tracked files and records the exact changed-file count. Evidence: `runtime:evidence/migrate-flue-v2-documentation/file-count.json`
+  - `current-state-docs` (review): Architecture, Flue map, source maps, session/TUI, connectors, models, tools, skills, workers, registries, build, packaging, installation, and operations docs describe verified Flue 2 behavior with no beta API examples. Evidence: `runtime:evidence/migrate-flue-v2-documentation/current-state.json`
+  - `openwiki-current` (review): OpenWiki architecture, workflows, operations, integrations, testing, and source maps match the verified implementation. Evidence: `runtime:evidence/migrate-flue-v2-documentation/openwiki.json`
+  - `documentation-verification` (test): Documentation index, links, source references, graph/manifest parity, examples, terminology, and release status checks pass. Evidence: `runtime:evidence/migrate-flue-v2-documentation/verification.json`
+
+### `verify-flue-v2-production-migration` — Verify Flue 2 Production Migration
+
+- Goal: Prove the complete Flue 2 migration through static scans, full automated suites, standalone product flows, persistence boundaries, connector behavior, and graph/documentation parity.
+- Executor instructions: Run every configured check and real product flow. Do not infer working status from a process or port. Retain output-level evidence.
+- Inputs: artifact:flue-v2-documentation-change, artifact:flue-v2-verification-repair, artifact:flue-v2-memory-smoke-repair, artifact:flue-v2-tui-e2e-repair, artifact:flue-v2-telegram-connector-repair
+- Resources: authorized project tree, .gorombo/, runtime:evidence/verify-flue-v2-production-migration/
+- Permissions: read [authorized project tree, node_modules/, artifact:flue-v2-documentation-change, artifact:flue-v2-verification-repair, artifact:flue-v2-memory-smoke-repair, artifact:flue-v2-tui-e2e-repair, artifact:flue-v2-telegram-connector-repair]; write [.gorombo/, .tmp/, dist/, target/, crates/gorombo-memory/pkg/, runtime:evidence/verify-flue-v2-production-migration/]; external [configured model providers for authorized production smoke tests, loopback gateway]; destructive `false`
+- Execution: max `3` attempt(s), `600` minute(s); Every migration acceptance criterion passes and all prospective PR slices remain below 100 files.
+- Side effects: `reversible` — Builds and exercises local product artifacts without opening a PR or publishing.
+- Rollback: Stop local test processes and remove only generated test/build artifacts.
+- Approval required: `false`
+- Acceptance:
+  - `no-beta-api-remains` (test): A repository-wide static scan finds no removed beta Flue API or beta package pin in production source, scaffolds, fixtures, clients, or documentation examples. Evidence: `runtime:evidence/verify-flue-v2-production-migration/static-scan.json`
+  - `all-configured-checks-pass` (test): WASM build, typecheck, unit, Rust, Vite build, CLI, capability product, HTTP, Ratatui, TUI E2E, memory, documentation, graph, and ledger checks all pass. Evidence: `runtime:evidence/verify-flue-v2-production-migration/checks.json`
+  - `production-output-proof` (probe): A real packaged multi-turn TUI flow produces correct greeting, tool/worker progress, final responses, session commands, restart history, and clean shutdown from an arbitrary cwd. Evidence: `runtime:evidence/verify-flue-v2-production-migration/tui-product.json`
+  - `connector-output-proof` (probe): A real connector flow proves Telegram instance persistence, gateway restart recovery, and correct response delivery. Evidence: `runtime:evidence/verify-flue-v2-production-migration/telegram-product.json`
+  - `persistence-proof` (probe): Flue 2 persistence survives restart, beta storage remains untouched, and app-owned session/history behavior matches the approved migration decision. Evidence: `runtime:evidence/verify-flue-v2-production-migration/persistence.json`
+  - `stack-ready` (policy): Each dependency-ordered prospective PR remains below 100 changed files, has a detailed commit, and is ready for a stacked non-draft PR only after explicit user approval. Evidence: `runtime:evidence/verify-flue-v2-production-migration/stack.json`
+
+### `resolve-d12-flue-v2-persistence-and-compaction` — Resolve Flue 2 Persistence History And Compaction
+
+- Goal: Bind Flue 2 to a separate persistence namespace while preserving SIM-ONE product sessions and implementing explicit compaction through public runtime generations.
+- Executor instructions: Verify and preserve D12 against the installed Flue 2.0.1 public APIs and the SIM-ONE product-session contract. Keep beta Flue storage untouched and bind every affected migration consumer.
+- Inputs: artifact:baseline-context
+- Resources: doc/decisions/d12-flue-v2-persistence-and-compaction.md
+- Permissions: read [artifact:baseline-context, AGENTS.md, docs/architecture/flue-v2-migration.md, docs/architecture/session-context-budget.md, src/engine/session/, src/api/routes/chat-events.ts, version-matched Flue documentation, doc/decisions/d12-flue-v2-persistence-and-compaction.md, decisions.json, specification-manifest.json]; write [doc/decisions/d12-flue-v2-persistence-and-compaction.md]; external [https://flueframework.com/docs/guide/database/, https://flueframework.com/docs/reference/agent-api/, https://flueframework.com/docs/reference/streaming-protocol/]; destructive `false`
+- Execution: max `2` attempt(s), `45` minute(s); The decision record is source-grounded, internally consistent, and bound to every affected consumer.
+- Side effects: `reversible` — Creates or updates the Flue 2 persistence and compaction decision record.
+- Rollback: Restore the decision record and invalidate only its declared migration consumers.
+- Approval required: `false`
+- Acceptance:
+  - `flue-v2-persistence-decision-complete` (artifact): The decision records the exact Flue 2 database path, beta rollback archive, app-owned session/history boundary, public dispatch/read compaction rotation, failure behavior, and affected consumers. Evidence: `doc/decisions/d12-flue-v2-persistence-and-compaction.md`
+
+### `repair-flue-v2-verification-regressions` — Repair Flue 2 Verification Regressions
+
+- Goal: Repair the three bounded regressions found by the final Flue 2 verification without changing migrated runtime architecture.
+- Executor instructions: Apply only the three verified corrections exposed by final unit verification, run focused checks first, then typecheck and documentation/graph checks, and preserve the project-scoped Coding Worker boundary.
+- Inputs: artifact:flue-v2-agents-workers-change, artifact:flue-v2-execution-persistence-change, artifact:flue-v2-documentation-change
+- Resources: src/workflows/research.ts, src/tests/coding-worker.test.ts, docs/architecture/flue-architecture.md
+- Permissions: read [artifact:flue-v2-agents-workers-change, artifact:flue-v2-execution-persistence-change, artifact:flue-v2-documentation-change, src/engine/workers/coding-worker/, src/workflows/research.ts, src/tests/coding-worker.test.ts, src/tests/research-workflow.test.ts, src/tests/architecture-contract.test.ts, docs/architecture/flue-architecture.md]; write [src/workflows/research.ts, src/tests/coding-worker.test.ts, docs/architecture/flue-architecture.md, runtime:evidence/repair-flue-v2-verification-regressions/]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `120` minute(s); All four failed contracts pass with no unrelated source changes and the repair milestone is committed and pushed.
+- Side effects: `reversible` — Repairs three tracked files and writes local verification evidence.
+- Rollback: Revert the bounded repair commit and restore the prior three tracked files.
+- Approval required: `false`
+- Acceptance:
+  - `research-contract-restored` (test): The research workflow prompt preserves explicit providerFailures reporting and tells the researcher to omit unspecified budget controls so depth defaults remain authoritative. Evidence: `runtime:evidence/repair-flue-v2-verification-regressions/research.json`
+  - `project-scope-test-corrected` (test): The coding-worker ownership test invokes project-scoped tools with project-root-relative paths while continuing to prove that repository execution is available only through the coding-worker lead. Evidence: `runtime:evidence/repair-flue-v2-verification-regressions/coding-worker.json`
+  - `research-ownership-explicit` (test): The current Flue architecture contract explicitly states that the orchestrator must not directly call web search and the architecture contract test passes. Evidence: `runtime:evidence/repair-flue-v2-verification-regressions/documentation.json`
+  - `repair-verification-green` (test): Focused tests, typecheck, documentation checks, graph validation, specification verification, and ledger verification pass, and the repair changes fewer than 100 tracked files. Evidence: `runtime:evidence/repair-flue-v2-verification-regressions/verification.json`
+
+### `repair-flue-v2-memory-smoke-harness` — Repair Flue 2 Memory Smoke Harness
+
+- Goal: Migrate the deterministic structured-memory product smoke from removed beta tool execution to the Flue 2 tool contract.
+- Executor instructions: Replace only stale beta direct tool invocations in the deterministic memory smoke with the project's shared Flue 2 direct-tool runner, then prove the entire smoke and focused memory contracts.
+- Inputs: artifact:flue-v2-capabilities-change, artifact:flue-v2-execution-persistence-change
+- Resources: scripts/smoke-memory-helper.mjs, src/engine/tools/direct-tool-runner.ts
+- Permissions: read [artifact:flue-v2-capabilities-change, artifact:flue-v2-execution-persistence-change, scripts/smoke-memory-helper.mjs, src/engine/tools/direct-tool-runner.ts, src/engine/tools/, src/engine/workers/coding-worker/tools/, src/tests/, node_modules/@flue/runtime/docs/]; write [scripts/smoke-memory-helper.mjs, runtime:evidence/repair-flue-v2-memory-smoke-harness/]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `120` minute(s); The deterministic memory smoke passes end to end under the Flue 2 tool contract and the bounded milestone is committed and pushed.
+- Side effects: `reversible` — Repairs one deterministic product smoke harness and writes local verification evidence.
+- Rollback: Revert the bounded memory-smoke repair commit and restore the prior harness.
+- Approval required: `false`
+- Acceptance:
+  - `memory-smoke-uses-flue-v2-tool-contract` (test): The deterministic memory smoke invokes every orchestrator and Coding Worker Flue 2 tool through the shared direct-tool runner and contains no beta execute calls. Evidence: `runtime:evidence/repair-flue-v2-memory-smoke-harness/static-scan.json`
+  - `memory-smoke-passes` (probe): The complete memory smoke creates, retrieves, restarts, and verifies orchestrator and Coding Worker structured-memory records with the Flue 2 tool contract. Evidence: `runtime:evidence/repair-flue-v2-memory-smoke-harness/memory-smoke.log`
+  - `memory-smoke-repair-verified` (test): Typecheck, focused memory tests, graph validation, specification verification, and ledger verification pass, and the repair changes fewer than 100 tracked files. Evidence: `runtime:evidence/repair-flue-v2-memory-smoke-harness/verification.json`
+
+### `repair-flue-v2-tui-e2e-harness` — Repair Flue 2 TUI E2E Harness
+
+- Goal: Migrate the TUI end-to-end product harness from the removed beta synchronous HTTP contract to the Flue 2 conversation client contract.
+- Executor instructions: Replace only the stale beta direct-agent request in scripts/test-tui-e2e.mjs with the installed Flue 2 SDK conversation client, retain the existing live-model and CLI assertions, and prove the built product path.
+- Inputs: artifact:flue-v2-connectors-clients-change, artifact:flue-v2-product-packaging-change
+- Resources: scripts/test-tui-e2e.mjs, package.json, pnpm-lock.yaml
+- Permissions: read [artifact:flue-v2-connectors-clients-change, artifact:flue-v2-product-packaging-change, scripts/test-tui-e2e.mjs, package.json, pnpm-lock.yaml, node_modules/@flue/runtime/docs/, node_modules/@flue/cli/docs/]; write [scripts/test-tui-e2e.mjs, package.json, pnpm-lock.yaml, runtime:evidence/repair-flue-v2-tui-e2e-harness/]; external [configured model provider for authorized TUI E2E smoke, loopback gateway]; destructive `false`
+- Execution: max `3` attempt(s), `180` minute(s); The built TUI E2E product path passes through the Flue 2 client contract and the bounded milestone is committed and pushed.
+- Side effects: `reversible` — Repairs one product E2E harness, adds the direct Flue 2 SDK dependency, and runs a configured live-model smoke.
+- Rollback: Revert the bounded TUI E2E repair commit and restore the prior harness and dependency manifest.
+- Approval required: `false`
+- Acceptance:
+  - `tui-e2e-uses-flue-v2-client-contract` (test): The TUI E2E harness uses the Flue 2 conversation client contract: structured user-message admission followed by durable reply read, with no ?wait query or beta string message body. Evidence: `runtime:evidence/repair-flue-v2-tui-e2e-harness/static-scan.json`
+  - `tui-e2e-passes` (probe): The built server accepts the direct agent prompt, settles it through the Flue 2 stream, returns a non-error assistant reply, and the packaged CLI remains runnable. Evidence: `runtime:evidence/repair-flue-v2-tui-e2e-harness/tui-e2e.log`
+  - `tui-e2e-repair-verified` (test): Typecheck, graph validation, specification verification, ledger verification, and the TUI E2E product test pass, and the repair changes fewer than 100 tracked files. Evidence: `runtime:evidence/repair-flue-v2-tui-e2e-harness/verification.json`
+
+### `repair-flue-v2-telegram-connector-flow` — Repair Flue 2 Telegram Connector Flow
+
+- Goal: Complete and prove the Flue 2 Telegram connector flow from verified webhook ingress through persistent conversation routing to outbound Bot API delivery.
+- Executor instructions: Follow the installed Flue 2 channel contract: keep webhook acknowledgement asynchronous, expose outbound Telegram behavior through a provider-SDK tool bound from trusted delivery context, add a configurable Bot API root for deterministic testing/self-hosted API use, and prove persistence and delivery through a built server restart.
+- Inputs: artifact:flue-v2-connectors-clients-change, artifact:flue-v2-execution-persistence-change, artifact:flue-v2-product-packaging-change
+- Resources: src/channels/telegram.ts, src/agents/orchestrator.ts, scripts/test-telegram-product.mjs, .gorombo/sim-one-alpha/server.mjs
+- Permissions: read [artifact:flue-v2-connectors-clients-change, artifact:flue-v2-execution-persistence-change, artifact:flue-v2-product-packaging-change, src/channels/telegram.ts, src/agents/orchestrator.ts, src/api/routes/chat-prompt.ts, src/core/config/runtime-environment.ts, sim-one.config.example, scripts/, src/tests/, node_modules/@flue/telegram/, node_modules/@flue/cli/docs/guide/channels.md]; write [src/channels/, src/agents/orchestrator.ts, src/api/routes/chat-prompt.ts, src/core/config/runtime-environment.ts, sim-one.config.example, scripts/test-telegram-product.mjs, scripts/deterministic-telegram-provider.mjs, src/tests/, docs/, openwiki/, package.json, runtime:evidence/repair-flue-v2-telegram-connector-flow/]; external [loopback gateway, loopback deterministic model provider, loopback Telegram Bot API fixture]; destructive `false`
+- Execution: max `3` attempt(s), `300` minute(s); The Telegram channel has a Flue 2-correct bound outbound path and a deterministic packaged restart proof, then the bounded milestone is committed and pushed.
+- Side effects: `reversible` — Repairs Telegram response delivery, adds deterministic loopback product fixtures, and exercises a temporary persistent runtime through restart.
+- Rollback: Revert the bounded Telegram connector repair commit and remove only temporary test runtime files.
+- Approval required: `false`
+- Acceptance:
+  - `telegram-outbound-contract` (test): Telegram ingress dispatches each chat to the canonical Flue conversation id, the orchestrator exposes a reply tool bound to the verified current Telegram event, and product instructions no longer claim that ingress auto-sends final text. Evidence: `runtime:evidence/repair-flue-v2-telegram-connector-flow/contract.json`
+  - `telegram-restart-product-flow` (probe): A packaged product harness posts authenticated Telegram webhooks before and after a gateway restart, captures both outbound Bot API replies, and proves both settled submissions share one persisted Flue 2 session key. Evidence: `runtime:evidence/repair-flue-v2-telegram-connector-flow/telegram-product.log`
+  - `telegram-repair-verified` (test): Focused Telegram/config tests, typecheck, build, graph validation, specification verification, and ledger verification pass, and the repair changes fewer than 100 tracked files. Evidence: `runtime:evidence/repair-flue-v2-telegram-connector-flow/verification.json`
+
+### `deliver-flue-v2-stacked-pull-requests` — Deliver Flue 2 Stacked Pull Requests
+
+- Goal: Deliver the verified Flue 2 migration as a CI-bootstrap pull request plus eight dependency-ordered, review-complete stacked migration pull requests without merging them.
+- Executor instructions: First deliver CI support for feature-based stack members without weakening normal main CI. Then construct the eight migration branches so the original verified commits remain reachable, verify every base/head pair before opening the next non-draft request, and loop over CI and all review systems. Batch repairs by owning slice, propagate descendants deterministically, and never merge.
+- Inputs: artifact:flue-v2-production-verification
+- Resources: git:refs/codex/flue-v2-*, github:pull-request-stack:flue-v2, verified Flue 2 migration files
+- Permissions: read [artifact:flue-v2-production-verification, current Git history and remote refs, .github/workflows/, verified Flue 2 migration diff, GitHub pull-request, CI, review, and thread metadata]; write [.github/workflows/ci.yml, scripts/check-flue-v2-stack-slice.mjs, scripts/check-flue-v2-stack-slice.test.mjs, files already owned by the Flue 2 migration when required by validated review findings, runtime:evidence/deliver-flue-v2-stacked-pull-requests/]; external [GitHub branch refs under codex/flue-v2-*, GitHub non-draft pull-request creation and description updates, GitHub CI, review, comment, reply, and thread-resolution operations]; destructive `false`
+- Execution: max `10` attempt(s), `1440` minute(s); All nine non-draft stacked pull requests are published below the file cap, their boundary-appropriate checks are green, all current reviews are resolved, and the unmerged stack is ready for one controlled bottom-up merge sequence.
+- Side effects: `reversible` — Creates reversible remote stack branches and non-draft pull requests, adds bounded stack-slice CI, and may push bounded review repairs. The owner explicitly authorized this publication phase.
+- Rollback: Close the unmerged stack pull requests and delete only the stack-specific remote branches; preserve codex/flue-v2-migration and all verified commits. Revert the CI bootstrap if it has been merged separately.
+- Approval required: `false`
+- Acceptance:
+  - `stack-branches-valid` (policy): Nine remote stack branches preserve the delivery order: CI bootstrap, foundation, agents/workers, capabilities, execution/persistence, connectors/clients, product packaging, documentation, and production verification. Every adjacent branch diff contains fewer than 100 changed files, and the eight migration branches retain the verified migration commits through ancestry. Evidence: `runtime:evidence/deliver-flue-v2-stacked-pull-requests/branches.json`
+  - `stack-prs-published` (probe): Nine non-draft pull requests exist with the CI bootstrap based on main and each later request based on the preceding stack branch; each body names its dependency, substantive commits, changed-file count, verification evidence, rollback boundary, transitional status where applicable, and merge order. Evidence: `runtime:evidence/deliver-flue-v2-stacked-pull-requests/pull-requests.json`
+  - `stack-ci-green` (test): The CI bootstrap and production-verification tip pass the complete repository CI suite. Each transitional migration slice passes the stack-slice check that validates its exact base/head identity, fewer-than-100-file boundary, lockfile installation, documentation, and the strongest compiler or focused contract applicable at that migration boundary. No failed, cancelled, or timed-out current check remains. Evidence: `runtime:evidence/deliver-flue-v2-stacked-pull-requests/checks.json`
+  - `stack-reviews-resolved` (review): All current actionable review findings and non-outdated review threads are fixed or answered with a concrete reason, reviewer reruns are complete, and no unresolved current thread remains on any stack member. Evidence: `runtime:evidence/deliver-flue-v2-stacked-pull-requests/reviews.json`
+  - `stack-repairs-propagated` (policy): Any review repair is committed to its owning stack slice and propagated through every descendant branch without dropping verified migration commits, changing branch order, or raising any pull request to 100 or more changed files. Evidence: `runtime:evidence/deliver-flue-v2-stacked-pull-requests/propagation.json`
+  - `stack-ready-not-merged` (policy): No pull request is merged, no draft pull request is created, codex/flue-v2-migration remains preserved, and the final report gives the exact bottom-up merge sequence and states that the transitional migration stack must be merged as one controlled release sequence without deployment between its intermediate slices. Evidence: `runtime:evidence/deliver-flue-v2-stacked-pull-requests/final.json`
+
+### `resolve-d13-gorombo-connect-model-card` — Resolve D13 Gorombo Connect Model Card
+
+- Goal: Record the Gorombo Connect model card as the coding core's model route under the model card contract.
+- Executor instructions: Record and verify the owner-established gorombo-connect provider and qwen4-35b-a3b-512k model card decision for the goal-graph coding core. Keep model selection card-bound and credentials out of cards.
+- Inputs: artifact:baseline-context
+- Resources: project:resolve-d13-gorombo-connect-model-card
+- Permissions: read [artifact:baseline-context, doc/decisions/d13-gorombo-connect-model-card.md, decisions.json, specification-manifest.json, src/core/models/]; write [doc/decisions/d13-gorombo-connect-model-card.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); The recorded owner decision and all status surfaces agree.
+- Side effects: `reversible` — Produces or updates one owner-visible decision record.
+- Rollback: Restore the prior decision record and invalidate only its declared affected nodes.
+- Approval required: `false`
+- Acceptance:
+  - `decision-status-consistent` (policy): doc/decisions/d13-gorombo-connect-model-card.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection. Evidence: `runtime:evidence/resolve-d13-gorombo-connect-model-card/decision-status.json`
+  - `model-card-route-fixed` (policy): The decision binds the goal-graph coding core's model route to a gorombo-connect model card (qwen4-35b-a3b-512k, coding role, 512k context, env-declared API key and base URL) and prohibits hardcoded provider registration inside the worker. Evidence: `docs/architecture/goal-graph-coding-core.md`
+
+### `resolve-d14-internal-subagent-disposition` — Resolve D14 Internal Subagent Disposition
+
+- Goal: Record which Coding Worker internal subagents survive under the goal-graph core and which collapse into it.
+- Executor instructions: Record and verify the owner-approved internal subagent disposition for the goal-graph coding core. Preserve internal subagent privacy and the orchestrator-visible contract.
+- Inputs: artifact:baseline-context
+- Resources: project:resolve-d14-internal-subagent-disposition
+- Permissions: read [artifact:baseline-context, doc/decisions/d14-internal-subagent-disposition.md, decisions.json, specification-manifest.json, src/engine/workers/coding-worker/]; write [doc/decisions/d14-internal-subagent-disposition.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); The recorded owner decision and all status surfaces agree.
+- Side effects: `reversible` — Produces or updates one owner-visible decision record.
+- Rollback: Restore the prior decision record and invalidate only its declared affected nodes.
+- Approval required: `false`
+- Acceptance:
+  - `decision-status-consistent` (policy): doc/decisions/d14-internal-subagent-disposition.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection. Evidence: `runtime:evidence/resolve-d14-internal-subagent-disposition/decision-status.json`
+  - `subagent-disposition-fixed` (policy): The decision retains code-review and github as private internal subagents and collapses triage, implementer, and test-debug into the goal-graph core loop, with no internal subagent visible to the orchestrator. Evidence: `docs/architecture/goal-graph-coding-core.md`
+
+### `resolve-d15-goal-graph-durable-state` — Resolve D15 Goal-Graph Durable State
+
+- Goal: Record where the goal-graph core's durable task state lives without creating a competing writable authority.
+- Executor instructions: Record and verify the owner-approved durable-state mapping for the goal-graph coding core. Preserve single task-run authority and restart recovery through the sanctioned store.
+- Inputs: artifact:baseline-context
+- Resources: project:resolve-d15-goal-graph-durable-state
+- Permissions: read [artifact:baseline-context, doc/decisions/d15-goal-graph-durable-state.md, decisions.json, specification-manifest.json, docs/architecture/task-lifecycle-graphs.md]; write [doc/decisions/d15-goal-graph-durable-state.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); The recorded owner decision and all status surfaces agree.
+- Side effects: `reversible` — Produces or updates one owner-visible decision record.
+- Rollback: Restore the prior decision record and invalidate only its declared affected nodes.
+- Approval required: `false`
+- Acceptance:
+  - `decision-status-consistent` (policy): doc/decisions/d15-goal-graph-durable-state.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection. Evidence: `runtime:evidence/resolve-d15-goal-graph-durable-state/decision-status.json`
+  - `durable-state-authority-fixed` (policy): The decision maps goal-graph state and evidence into the sanctioned task-run store boundary and structured task memory, keeps JsonFileCodingTaskRunStore authoritative until the TLG cutover, and prohibits a competing writable store. Evidence: `docs/architecture/goal-graph-coding-core.md`
+
+### `resolve-d16-bounded-loop-budgets` — Resolve D16 Bounded Loop Budgets
+
+- Goal: Record the bounded-loop budgets that replace the phase-loop turn guard and replan budget.
+- Executor instructions: Record and verify the owner-approved bounded-loop budget profiles for the goal-graph coding core. Keep escalation before exhaustion and honest blocked exits.
+- Inputs: artifact:baseline-context
+- Resources: project:resolve-d16-bounded-loop-budgets
+- Permissions: read [artifact:baseline-context, doc/decisions/d16-bounded-loop-budgets.md, decisions.json, specification-manifest.json, src/engine/workers/coding-worker/workflow/]; write [doc/decisions/d16-bounded-loop-budgets.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); The recorded owner decision and all status surfaces agree.
+- Side effects: `reversible` — Produces or updates one owner-visible decision record.
+- Rollback: Restore the prior decision record and invalidate only its declared affected nodes.
+- Approval required: `false`
+- Acceptance:
+  - `decision-status-consistent` (policy): doc/decisions/d16-bounded-loop-budgets.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection. Evidence: `runtime:evidence/resolve-d16-bounded-loop-budgets/decision-status.json`
+  - `budget-profiles-fixed` (policy): The decision adopts the proven task (12/3/4) and repo (24/5/6) budget profiles, replaces maxTurns and maxReplans, and ends exhausted budgets in an honest report_blocked outcome. Evidence: `docs/architecture/goal-graph-coding-core.md`
+
+### `specify-goal-graph-coding-core` — Specify Goal-Graph Coding Core
+
+- Goal: Specify the re-constitution of the Coding Worker execution core around the evidence-gated goal graph, under the unchanged worker governance shell, with model-card routing, subagent disposition, durable-state mapping, and budget profiles bound to D13-D16.
+- Executor instructions: Maintain the normative goal-graph coding core specification from the flue-coding-agent substance and the SIM-ONE Alpha worker governance contract. Do not rewrite current-state architecture documents as if the integration were already implemented.
+- Inputs: artifact:baseline-context, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Resources: docs/architecture/goal-graph-coding-core.md
+- Permissions: read [artifact:baseline-context, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, doc/decisions/d13-gorombo-connect-model-card.md, doc/decisions/d14-internal-subagent-disposition.md, doc/decisions/d15-goal-graph-durable-state.md, doc/decisions/d16-bounded-loop-budgets.md, docs/architecture/worker-system.md, docs/architecture/flue-architecture.md, docs/architecture/task-lifecycle-graphs.md, docs/architecture/model-system.md, src/engine/workers/coding-worker/, src/core/models/, development-graph.json, development-graph.md, specification-manifest.json, decisions.json]; write [docs/architecture/goal-graph-coding-core.md, specification-manifest.json, docs/architecture/README.md, decisions.json]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `120` minute(s); Every goal-graph coding core acceptance criterion is represented in the specification and the specification manifest verifies against the current graph.
+- Side effects: `reversible` — Creates or updates the goal-graph coding core specification, its decision records, and its manifest binding.
+- Rollback: Restore the specification, decision records, and manifest from version control, then invalidate downstream planning and implementation.
+- Approval required: `false`
+- Acceptance:
+  - `goal-graph-core-mapped` (review): The specification maps every element of the current Coding Worker phase loop (triage, plan, implement, verify/debug, review, github, replan, blocked exit) to the goal-graph core or to an explicitly preserved governance mechanism, with no orphaned authority. Evidence: `docs/architecture/goal-graph-coding-core.md`
+  - `worker-contracts-preserved` (policy): The target preserves orchestrator governance, protocol-first delegation, approval-gated mutations, the Bubblewrap sandbox boundary, progress-event visibility, task-run store authority, and model-card model selection. Evidence: `docs/architecture/goal-graph-coding-core.md`
+  - `model-routing-card-bound` (policy): The specification binds the coding core's model route to a gorombo-connect model card per D13 and prohibits hardcoded provider registration inside the worker. Evidence: `doc/decisions/d13-gorombo-connect-model-card.md`
+  - `durable-state-single-authority` (policy): The specification maps goal-graph state and evidence into the sanctioned task-run store boundary and structured task memory per D15, with no competing writable store. Evidence: `doc/decisions/d15-goal-graph-durable-state.md`
+  - `delivery-slices-bounded` (review): Implementation is sequenced into dependency-ordered, stackable milestones whose pull requests each remain below 100 changed files, with shared contracts landing before dependent slices. Evidence: `docs/architecture/goal-graph-coding-core.md`
+  - `verification-mapped` (test): The specification names focused and full verification for the goal-graph state machine, evidence gates, budget enforcement, approval gating, progress events, and worker integration. Evidence: `docs/architecture/goal-graph-coding-core.md`
+  - `architecture-indexed` (review): The specification is registered in the architecture documentation index and the repository documentation checker passes. Evidence: `docs/architecture/README.md`
+
+### `implement-goal-graph-contracts-slice` — Implement Goal-Graph Contracts Slice
+
+- Goal: Land the shared contracts of the goal-graph coding core so later slices can replace the phase loop, adopt the worker-local tools, and reconcile subagent disposition without re-opening contract decisions.
+- Executor instructions: Implement the goal-graph coding core contracts slice: shared goal-graph schemas bound to the Coding Worker result contracts, the gorombo-connect provider module and qwen4-35b-a3b-512k model card under the model card contract (D13), and durable goal-graph state mapped into the sanctioned task-run store boundary (D15) with the D16 budget profiles declared. Stay inside the slice; do not replace the phase loop, adopt worker-local tools, or change internal subagent profiles.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Resources: project:goal-graph-contracts-slice
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, docs/architecture/goal-graph-coding-core.md, doc/decisions/d13-gorombo-connect-model-card.md, doc/decisions/d15-goal-graph-durable-state.md, doc/decisions/d16-bounded-loop-budgets.md, src/core/models/, src/core/schemas/, src/engine/workers/coding-worker/, sim-one.config.example]; write [src/core/schemas/goal-graph.ts, src/core/models/providers/gorombo-connect/, src/engine/workers/coding-worker/goal-graph/, focused goal-graph and model-card tests assigned to this member, sim-one.config.example registration for the card environment variables]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `300` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the goal-graph contracts slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the additive task-run store field and provider registration are inert until the core-loop slice consumes them.
+- Approval required: `true`
+- Acceptance:
+  - `contracts-bound-to-worker-results` (test): Goal-graph schemas bind the goal loop, task graph, check runs, and D16 budget profiles to the Coding Worker result contracts; focused unit tests cover schema validation, ready-node derivation, budget profile values, and phase-to-status mappings. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/contracts-bound-to-worker-results.json`
+  - `model-card-route-d13` (policy): The gorombo-connect provider module and qwen4-35b-a3b-512k model card follow D13: card-bound selection through the existing registry, env-declared credentials, fail-closed validation when the card is selected without a key, and no hardcoded provider registration inside the worker. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/model-card-route-d13.json`
+  - `durable-state-single-authority-d15` (policy): Durable goal-graph state persists inside the sanctioned CodingTaskRunRecord (validated on read, deep-cloned on access) per D15; no competing writable store exists, and the plan-item, verification-evidence, and task-run-status projections are unit-tested. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/durable-state-single-authority-d15.json`
+  - `budget-profiles-declared-d16` (review): The D16 budget profiles are declared at the resolved values (task 12/3/4, repo 24/5/6); enforcement is out of scope for this slice and lands with the core loop. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/budget-profiles-declared-d16.json`
+  - `slice-scope-discipline` (policy): The change lands contracts only: no goal-graph loop replaces the phase loop, no worker-local tools are adopted, and no internal subagent profile changes in this slice. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/slice-scope-discipline.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-contracts-slice/focused-verification.json`
+
+### `implement-goal-graph-core-loop` — Implement Goal-Graph Loop Decision Core
+
+- Goal: Build the goal-graph loop decision core — the enforcement seam, budget enforcement, and completion/honest-blocked gates — so the phase-loop replacement and model-facing tools can land without re-opening core-loop decisions.
+- Executor instructions: Build the goal-graph loop enforcement seam and completion/honest-blocked gates as a pure, fully unit-tested decision core that later slices wire into the worker. Preserve the single durable authority; do not mutate the task-run store or register providers from this module.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Resources: project:goal-graph-core-loop
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, docs/architecture/goal-graph-coding-core.md, doc/decisions/d15-goal-graph-durable-state.md, doc/decisions/d16-bounded-loop-budgets.md, src/core/schemas/goal-graph.ts, src/engine/workers/coding-worker/goal-graph/]; write [src/engine/workers/coding-worker/goal-graph/loop-brain.ts, focused goal-graph loop decision-core tests assigned to this member]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `300` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the goal-graph loop decision core.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the decision core is inert until the tool-adoption slice wires it into the worker.
+- Approval required: `true`
+- Acceptance:
+  - `loop-decision-core-tested` (test): The enforcement-seam decision logic covers every branch (plan-first, orient, work-next-node, fix-checks, confirm-checks, declare, unblock) and the done/stuck settlement paths, each covered by a unit test. Evidence: `runtime:evidence/implement-goal-graph-core-loop/loop-decision-core-tested.json`
+  - `budget-enforcement-d16` (test): The D16 iteration cap, no-progress detector, and per-node attempt caps are enforced at the recorded budget-profile values and unit-tested. Evidence: `runtime:evidence/implement-goal-graph-core-loop/budget-enforcement-d16.json`
+  - `completion-gate-enforced` (test): The completion gate refuses unless every node is verified and the most recent checks passed; repo-profile jobs additionally pass the git-discipline settlement gate, with build churn surfaced as a warning rather than a refusal. Evidence: `runtime:evidence/implement-goal-graph-core-loop/completion-gate-enforced.json`
+  - `honest-blocked-exit` (test): The honest-blocked transition records a precise reason and settles the loop, and the completion transition records evidence. Evidence: `runtime:evidence/implement-goal-graph-core-loop/honest-blocked-exit.json`
+  - `pure-no-second-authority` (policy): The decision core is pure and side-effect free — no I/O and no task-run-store mutation — preserving the single durable authority (D15); live wiring and model-facing tools land in the tool-adoption slice. Evidence: `runtime:evidence/implement-goal-graph-core-loop/pure-no-second-authority.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-core-loop/focused-verification.json`
+
+### `implement-goal-graph-tool-adoption` — Implement Goal-Graph Tool Adoption and Live Wiring
+
+- Goal: Adopt the goal-graph tools as worker-local typed tools and make the goal-graph loop the live execution core of the Coding Worker, with the enforcement seam running at every would-stop point.
+- Executor instructions: Land the goal-graph tool suite and wire the enforcement seam into the production worker. Preserve the single durable authority (D15); do not register providers or add a second writable store. Workspace mutations stay behind the existing approval-gated tools.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Resources: project:goal-graph-tool-adoption
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, docs/architecture/goal-graph-coding-core.md, doc/decisions/d15-goal-graph-durable-state.md, doc/decisions/d16-bounded-loop-budgets.md, src/core/schemas/goal-graph.ts, src/engine/workers/coding-worker/]; write [src/engine/workers/coding-worker/goal-graph/, src/engine/workers/coding-worker/coding-worker.ts, src/engine/workers/coding-worker/session/task-run-store.ts, focused goal-graph tool-adoption tests assigned to this member]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `300` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the goal-graph tool-adoption slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the production worker returns to the phase-loop surface on revert.
+- Approval required: `true`
+- Acceptance:
+  - `tools-typed-tested` (test): The six goal-graph tools (update_plan, run_checks, mark_task_complete, report_blocked, git_snapshot, assemble_conventions_brief) are implemented as worker-local typed tools over the D15 state port, each covered by unit tests including the completion-gate refusal paths and the git-discipline settlement gate. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/tools-typed-tested.json`
+  - `task-identity-deterministic` (test): Task identity is resolved deterministically from the delivered task prompt and workspace root, never from model input, and is unit-tested for determinism and separation. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/task-identity-deterministic.json`
+  - `seam-live-wired` (test): The enforcement seam runs in the production worker (subagent delegate and agent entry) at every would-stop point, persisting loop and graph state through the sanctioned store; every seam branch is unit-tested. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/seam-live-wired.json`
+  - `contract-replaced` (policy): The goal-graph loop contract replaces the phase-loop contract on the production worker surface; the phase-loop contract remains only on the bounded harness surface used by tests. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/contract-replaced.json`
+  - `single-authority-d15` (policy): Durable goal state (graph, loop, last check, discovery cache, conventions brief) persists only inside CodingTaskRunRecord.goalGraph through the task-run store; there is no competing writable store and no usePersistentState in the worker. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/single-authority-d15.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-tool-adoption/focused-verification.json`
+
+### `implement-goal-graph-subagent-disposition` — Implement Goal-Graph Subagent Disposition
+
+- Goal: Collapse the triage, implementer, and test-debug internal subagents into the goal-graph execution core per D14, retaining code review and GitHub, and reconcile the worker surface text and skills with the disposition.
+- Executor instructions: Apply the D14 subagent disposition to the production worker surface. Do not touch the bounded phase-loop harness or its delegation map; those remain the test-only legacy surface. Reconcile the lead description, orchestrator routing text, and process skills with the disposition.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d14-internal-subagent-disposition
+- Resources: project:goal-graph-subagent-disposition
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, artifact:goal-graph-coding-core-spec, decision:d14-internal-subagent-disposition, docs/architecture/goal-graph-coding-core.md, doc/decisions/d14-internal-subagent-disposition.md, src/engine/workers/coding-worker/, src/agents/orchestrator.ts]; write [src/engine/workers/coding-worker/subagents/, src/engine/workers/coding-worker/coding-worker.ts, src/engine/workers/coding-worker/skills.ts, src/agents/orchestrator.ts, focused goal-graph subagent-disposition tests assigned to this member, src/engine/workers/coding-worker/workspace/, src/engine/registries/default-registries.ts]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `180` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the goal-graph subagent-disposition slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the production worker returns to the five-profile mount on revert.
+- Approval required: `true`
+- Acceptance:
+  - `subagent-disposition-mounted` (test): The production worker mounts only the code-review and github internal subagents; the triage, implementer, and test-debug profiles are no longer mounted, covered by the internal-subagents and architecture-contract tests. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/subagent-disposition-mounted.json`
+  - `skills-reconciled` (policy): The process-skill surface is reconciled with the disposition: the triage-loop skill is replaced by a goal-loop skill describing the evidence-gated task-graph process, and the skill-name regression pin is updated. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/skills-reconciled.json`
+  - `routing-reconciled` (policy): The orchestrator routing text and the coding-worker lead description reflect the disposition: the lead executes the goal-graph core and internal subagents remain lead-only. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/routing-reconciled.json`
+  - `harness-preserved` (policy): The bounded phase-loop harness, its delegation map, the collapsed profiles name constants, and their tool modules are retained unchanged as the test-only legacy surface, with the boundary documented. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/harness-preserved.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-goal-graph-subagent-disposition/focused-verification.json`
+
+### `implement-research-agent-integration` — Implement Research-Agent Integration
+
+- Goal: Make the existing researcher worker execute research through the fleet research agent's evidence-gated core in-process, so research settles with a cited report and evidence ledger or an honest blocked report, without introducing a parallel research authority.
+- Executor instructions: Integrate the fleet research agent's execution core into the existing researcher worker as its in-process brain, per the one-way integration constraint. Fold in the evidence-ledger citation discipline so research settles with report.md plus evidence-ledger.json or reports blocked honestly. Do not add a sibling worker, standalone service, or HTTP bridge, and do not create a second research path; the orchestrator keeps admitting, evaluating, and synthesizing.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract
+- Resources: project:research-agent-integration
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, context/flue-agents/handoff-qa-agent-orchestration-role.md, context/flue-agents/fleet-integration-architecture-directive.md, docs/architecture/goal-graph-coding-core.md, src/engine/workers/researcher/, src/agents/orchestrator.ts, src/engine/registries/default-registries.ts]; write [src/engine/workers/researcher/, src/agents/orchestrator.ts, focused research-agent integration tests assigned to this member]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `240` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the research-agent integration slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the researcher returns to its prior execution core on revert.
+- Approval required: `true`
+- Acceptance:
+  - `research-core-integrated` (policy): The fleet research agent's evidence-gated research core is integrated into the existing researcher worker as its in-process execution brain; the researcher plans, searches the operator-configured provider chain, fetches, cites only passages that provably appear in retrieved content, declares material claims, and settles with report.md plus evidence-ledger.json, or reports blocked honestly. Evidence: `runtime:evidence/implement-research-agent-integration/research-core-integrated.json`
+  - `no-second-research-path` (policy): No second research path exists: the integration folds into the existing researcher subagent rather than adding a sibling worker, a standalone research service, or an HTTP bridge; the orchestrator still delegates research to the researcher and synthesizes the final response. Evidence: `runtime:evidence/implement-research-agent-integration/no-second-research-path.json`
+  - `governance-shell-preserved` (policy): The researcher stays inside the unchanged governance shell: protocols, approvals, sandbox boundaries, progress events, and model cards; no agent registers its own provider or hardcodes credentials. Evidence: `runtime:evidence/implement-research-agent-integration/governance-shell-preserved.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-research-agent-integration/focused-verification.json`
+
+### `implement-qa-agent-integration` — Implement QA-Agent Integration
+
+- Goal: Make orchestrator validation rigorous by routing worker results through the QA agent's grounded verdict before a response goes out, keeping verification evidence-gated and failures honest within the existing governance shell.
+- Executor instructions: Wire the QA agent into the orchestrator's dispatch path as an internal evidence-gated verification gate, per the one-way integration constraint. Every worker result gets a verification contract (original goal plus result plus evidence -> verdict); research outputs route through QA first. Keep the QA agent read-only against what it verifies and make a fail verdict loop back with evidence or escalate, never silently retry. Do not add a standalone QA service or HTTP bridge.
+- Inputs: artifact:implementation-plan, artifact:beta-release-contract
+- Resources: project:qa-agent-integration
+- Permissions: read [artifact:implementation-plan, artifact:beta-release-contract, context/flue-agents/handoff-qa-agent-orchestration-role.md, context/flue-agents/fleet-integration-architecture-directive.md, docs/architecture/goal-graph-coding-core.md, src/agents/orchestrator.ts, src/engine/workers/]; write [src/agents/orchestrator.ts, src/engine/workers/, focused QA-agent integration tests assigned to this member]; external [—]; destructive `false`
+- Execution: max `3` attempt(s), `240` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
+- Side effects: `reversible` — Changes approval-service-authorized files for the QA-agent integration slice.
+- Rollback: Restore this member's exclusively owned files from the pre-change Git commit; the orchestrator returns to its prior validation path on revert.
+- Approval required: `true`
+- Acceptance:
+  - `qa-gate-integrated` (policy): The QA agent is wired as an internal evidence-gated verification gate under the orchestrator: it verifies a work product against a goal, runs checks, records evidence, and settles with a grounded verdict (pass/fail/inconclusive) plus verdict.md and verification-ledger.json generated from the ledger. Evidence: `runtime:evidence/implement-qa-agent-integration/qa-gate-integrated.json`
+  - `read-only-and-honest-fail` (policy): The QA agent never edits what it verifies (read-only discipline, proven by artifact hashes byte-identical pre/post); a fail verdict is a valid complete outcome that loops back with verdict plus evidence attached or escalates through approval gates, never a silent retry. Evidence: `runtime:evidence/implement-qa-agent-integration/read-only-and-honest-fail.json`
+  - `research-routed-through-qa` (policy): Research outputs are routed through the QA agent as the first consumer before they become a response: claims versus sources and evidence-chain consistency are checked. Evidence: `runtime:evidence/implement-qa-agent-integration/research-routed-through-qa.json`
+  - `no-standalone-qa-service` (policy): The QA gate stays inside the unchanged governance shell as an internal subagent; no standalone QA service or HTTP bridge is added, and the orchestrator keeps admitting, evaluating, and synthesizing. Evidence: `runtime:evidence/implement-qa-agent-integration/no-standalone-qa-service.json`
+  - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-qa-agent-integration/focused-verification.json`
 
 ## Assumptions
 

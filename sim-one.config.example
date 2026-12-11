@@ -50,6 +50,8 @@ GOROMBO_RESEARCH_LIMIT=
 GOROMBO_RESEARCH_WEB_FETCH=
 GOROMBO_RESEARCH_MIN_SOURCES=
 GOROMBO_RESEARCH_MAX_ITERATIONS=
+GOROMBO_RESEARCH_MAX_SEARCHES=
+GOROMBO_RESEARCH_NODE_ATTEMPT_CAP=
 # non-negative integer milliseconds; defaults are derived from freshness
 GOROMBO_RESEARCH_SEARCH_TTL_MS=
 GOROMBO_RESEARCH_PAGE_TTL_MS=
@@ -57,6 +59,8 @@ GOROMBO_RESEARCH_PAGE_TTL_MS=
 GOROMBO_RESEARCH_CACHE=sqlite
 # runtime-relative path; default: db/research-cache.sqlite
 GOROMBO_RESEARCH_CACHE_DB=db/research-cache.sqlite
+# runtime-relative path; default: researcher/workspace
+GOROMBO_RESEARCH_WORKSPACE_ROOT=researcher/workspace
 
 # Embeddings
 # runtime-relative path; default: packaged all-MiniLM-L6-v2 model
@@ -96,6 +100,8 @@ GOROMBO_SCHEDULES_SESSION_RETENTION=
 # secrets; required when the corresponding Telegram endpoint is enabled
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_WEBHOOK_SECRET_TOKEN=
+# URL; default: https://api.telegram.org
+TELEGRAM_API_ROOT=
 # comma-separated IDs
 TELEGRAM_APPROVED_USER_IDS=
 TELEGRAM_ADMIN_USER_IDS=
@@ -117,6 +123,12 @@ RUNPOD_API_BASE_URL=
 # runtime-relative paths; defaults: packaged catalog and workspace/images
 RUNPOD_IMAGE_MODELS_PATH=
 GOROMBO_IMAGE_OUTPUT_DIR=
+
+# Gorombo Connect (goal-graph coding core model route, D13)
+# secret; required when a Gorombo Connect model card is selected
+GOROMBO_CONNECT_API_KEY=
+# optional URL; default: https://connect.gorombo.com/qwen/v1
+GOROMBO_CONNECT_BASE_URL=
 
 # Runtime storage and workspace
 # runtime-relative paths; blank values use packaged defaults

@@ -1,5 +1,8 @@
 ﻿import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
+import * as v from 'valibot';
+import { GoalGraphRunStateSchema } from '../../../../core/schemas/goal-graph.js';
+import type { GoalGraphRunState } from '../../../../core/schemas/goal-graph.js';
 import type { CodingWorkerEvent } from '../../../../engine/workers/coding-worker/events/coding-worker-events.js';
 import type {
   CodingPlanItem,
@@ -29,6 +32,12 @@ export interface CodingTaskRunRecord {
   events: CodingWorkerEvent[];
   verificationEvidence: CodingVerificationEvidence[];
   checkpoint?: CodingWorkerLoopCheckpoint;
+  /**
+   * Durable goal-graph state for runs executed under the goal-graph coding
+   * core (D15). The task-run record remains the single writable authority;
+   * this state is embedded here, never persisted beside it.
+   */
+  goalGraph?: GoalGraphRunState;
   createdAt: string;
   updatedAt: string;
 }
@@ -169,8 +178,13 @@ function isTaskRunRecord(value: unknown): value is CodingTaskRunRecord {
       Array.isArray(record.verificationEvidence) &&
       typeof record.createdAt === 'string' &&
       typeof record.updatedAt === 'string' &&
-      (record.checkpoint === undefined || isLoopCheckpoint(record.checkpoint)),
+      (record.checkpoint === undefined || isLoopCheckpoint(record.checkpoint)) &&
+      (record.goalGraph === undefined || isGoalGraphRunState(record.goalGraph)),
   );
+}
+
+function isGoalGraphRunState(value: unknown): value is GoalGraphRunState {
+  return v.safeParse(GoalGraphRunStateSchema, value).success;
 }
 
 function isLoopCheckpoint(value: unknown): value is CodingWorkerLoopCheckpoint {
@@ -230,8 +244,34 @@ function cloneRecord(record: CodingTaskRunRecord): CodingTaskRunRecord {
     })),
     verificationEvidence: record.verificationEvidence.map((item) => ({ ...item })),
     ...(record.checkpoint ? { checkpoint: cloneCheckpoint(record.checkpoint) } : {}),
+    ...(record.goalGraph ? { goalGraph: cloneGoalGraphRunState(record.goalGraph) } : {}),
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
+  };
+}
+
+function cloneGoalGraphRunState(state: GoalGraphRunState): GoalGraphRunState {
+  return {
+    graph: {
+      revision: state.graph.revision,
+      goal: state.graph.goal,
+      nodes: state.graph.nodes.map((node) => ({
+        ...node,
+        dependsOn: [...node.dependsOn],
+      })),
+    },
+    loop: { ...state.loop },
+    ...(state.lastCheck
+      ? {
+          lastCheck: {
+            ...state.lastCheck,
+            results: state.lastCheck.results.map((result) => ({ ...result })),
+          },
+        }
+      : {}),
+    budgets: { ...state.budgets },
+    ...(state.discoveredCheck ? { discoveredCheck: { ...state.discoveredCheck } } : {}),
+    ...(state.conventionsBrief ? { conventionsBrief: { ...state.conventionsBrief } } : {}),
   };
 }
 

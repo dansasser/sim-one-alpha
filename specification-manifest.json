@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 60,
-  "context_version": "runpod-live-model-ci:2026-08-01",
+  "graph_version": 88,
+  "context_version": "research-qa-orchestration:2026-12-11",
   "specification_root": "doc",
   "documents": [
     {
@@ -234,6 +234,34 @@
         "integrate-and-repair"
       ],
       "required": true
+    },
+    {
+      "id": "flue-v2-migration-specification",
+      "kind": "architecture",
+      "path": "docs/architecture/flue-v2-migration.md",
+      "artifact": "artifact:flue-v2-migration-spec",
+      "producer_node": "specify-flue-v2-migration",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
+      ],
+      "required": true
+    },
+    {
+      "id": "goal-graph-coding-core-specification",
+      "kind": "architecture",
+      "path": "docs/architecture/goal-graph-coding-core.md",
+      "artifact": "artifact:goal-graph-coding-core-spec",
+      "producer_node": "specify-goal-graph-coding-core",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
+      ],
+      "required": true
     }
   ],
   "decisions": [
@@ -404,6 +432,77 @@
         "review-architecture-security",
         "specify-task-lifecycle-architecture",
         "verify-release-reconciliation-specifications"
+      ]
+    },
+    {
+      "id": "d12-flue-v2-persistence-and-compaction",
+      "status": "resolved",
+      "source_path": "doc/decisions/d12-flue-v2-persistence-and-compaction.md",
+      "decision_node": "resolve-d12-flue-v2-persistence-and-compaction",
+      "artifact": "decision:d12-flue-v2-persistence-and-compaction",
+      "affected_nodes": [
+        "migrate-flue-v2-execution-persistence",
+        "migrate-flue-v2-connectors-clients",
+        "migrate-flue-v2-product-packaging",
+        "migrate-flue-v2-documentation",
+        "verify-release-reconciliation-specifications",
+        "plan-implementation"
+      ]
+    },
+    {
+      "id": "d13-gorombo-connect-model-card",
+      "status": "resolved",
+      "source_path": "doc/decisions/d13-gorombo-connect-model-card.md",
+      "decision_node": "resolve-d13-gorombo-connect-model-card",
+      "artifact": "decision:d13-gorombo-connect-model-card",
+      "affected_nodes": [
+        "specify-goal-graph-coding-core",
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
+      ]
+    },
+    {
+      "id": "d14-internal-subagent-disposition",
+      "status": "resolved",
+      "source_path": "doc/decisions/d14-internal-subagent-disposition.md",
+      "decision_node": "resolve-d14-internal-subagent-disposition",
+      "artifact": "decision:d14-internal-subagent-disposition",
+      "affected_nodes": [
+        "specify-goal-graph-coding-core",
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
+      ]
+    },
+    {
+      "id": "d15-goal-graph-durable-state",
+      "status": "resolved",
+      "source_path": "doc/decisions/d15-goal-graph-durable-state.md",
+      "decision_node": "resolve-d15-goal-graph-durable-state",
+      "artifact": "decision:d15-goal-graph-durable-state",
+      "affected_nodes": [
+        "specify-goal-graph-coding-core",
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
+      ]
+    },
+    {
+      "id": "d16-bounded-loop-budgets",
+      "status": "resolved",
+      "source_path": "doc/decisions/d16-bounded-loop-budgets.md",
+      "decision_node": "resolve-d16-bounded-loop-budgets",
+      "artifact": "decision:d16-bounded-loop-budgets",
+      "affected_nodes": [
+        "specify-goal-graph-coding-core",
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "review-architecture-security",
+        "integrate-and-repair"
       ]
     }
   ],

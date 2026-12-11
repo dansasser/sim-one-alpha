@@ -11,6 +11,7 @@
     ".gorombo/sim-one-alpha/**",
     ".gorombo/sim-one-cli/**",
     ".gorombo/sim-one-ratatui/**",
+    "scripts/deterministic-chat-provider.mjs",
     "scripts/test-built-http.mjs",
     "scripts/smoke-http-endpoints.mjs",
     "AUTHORS.md",
@@ -25,19 +26,20 @@
     "sim-one.config.example"
   ],
   "scripts": {
-    "build": "node scripts/run-flue.mjs build --target node && node scripts/generate-builtin-registry.mjs && node scripts/copy-runtime-config.mjs && node scripts/copy-wasm-artifact.mjs && node scripts/package-runtime-dependencies.mjs",
+    "build": "vite build",
     "build:cli": "pnpm --filter sim-one-cli run build",
     "build:tui": "node scripts/build-ratatui-tui.mjs",
     "build:tui:ratatui": "pnpm run build:tui",
     "build:all": "pnpm run build && pnpm run build:tui && pnpm run build:cli && node scripts/check-sim-one-product-command.mjs",
     "connect": "node scripts/run-flue.mjs connect orchestrator local --target node --session local",
-    "dev": "node scripts/run-flue.mjs dev --target node",
+    "dev": "vite dev",
     "docs:check": "python3 scripts/check-documentation.py",
-    "test:unit": "node scripts/run-unit-tests.mjs && node --test scripts/portable-node-modules.test.mjs scripts/product-artifact-lock.test.mjs scripts/runtime-configuration-files.test.mjs scripts/runtime-configuration-inventory.test.mjs scripts/runtime-root.test.mjs",
+    "test:unit": "node scripts/run-unit-tests.mjs && node --test scripts/deterministic-chat-provider.test.mjs scripts/deterministic-telegram-provider.test.mjs scripts/pnpm-deploy-command.test.mjs scripts/portable-node-modules.test.mjs scripts/product-artifact-lock.test.mjs scripts/runtime-configuration-files.test.mjs scripts/runtime-configuration-inventory.test.mjs scripts/runtime-root.test.mjs",
     "test:capability-product": "node scripts/test-capability-product.mjs",
     "test:http": "node scripts/test-built-http.mjs",
     "test:tui": "node scripts/test-tui-e2e.mjs",
     "test:tui:ratatui": "node scripts/test-ratatui-product.mjs",
+    "test:telegram-product": "node scripts/test-telegram-product.mjs",
     "test:lsp": "node scripts/run-unit-tests.mjs .tmp/tsc/tests/lsp-integration.test.js",
     "smoke:http": "node scripts/smoke-http-endpoints.mjs",
     "research:local": "node scripts/research.mjs",
@@ -62,6 +64,7 @@
     "fetch-embedding-model": "node scripts/fetch-embedding-model.mjs",
     "wasm:build": "node scripts/wasm-build.mjs",
     "prebuild": "node scripts/wasm-build.mjs",
+    "postbuild": "node scripts/generate-builtin-registry.mjs && node scripts/copy-runtime-config.mjs && node scripts/copy-wasm-artifact.mjs && node scripts/package-runtime-dependencies.mjs",
     "smoke:memory": "node scripts/smoke-memory-helper.mjs",
     "cargo:test": "cargo test --workspace"
   },
@@ -70,8 +73,6 @@
   },
   "pnpm": {
     "overrides": {
-      "@flue/cli>@cloudflare/vite-plugin": "1.47.0",
-      "@flue/telegram>hono": "4.12.32",
       "@modelcontextprotocol/sdk>@hono/node-server": "2.0.11",
       "onnxruntime-node>adm-zip": "0.6.0",
       "brace-expansion": "5.0.8",
@@ -84,8 +85,9 @@
   "dependencies": {
     "@ai-sdk/provider": "^3.0.10",
     "@astrojs/language-server": "^2.16.13",
-    "@flue/runtime": "1.0.0-beta.1",
-    "@flue/telegram": "1.0.0-beta.1",
+    "@earendil-works/pi-ai": "0.83.0",
+    "@flue/runtime": "2.0.1",
+    "@flue/telegram": "2.0.1",
     "@hono/node-server": "^2.0.11",
     "@huggingface/tokenizers": "^0.1.3",
     "@lancedb/lancedb": "^0.30.0",
@@ -96,6 +98,7 @@
     "grammy": "^1.44.0",
     "hono": "^4.12.32",
     "js-yaml": "^4.3.0",
+    "just-bash": "3.2.0",
     "onnxruntime-node": "^1.27.0",
     "proper-lockfile": "^4.1.2",
     "pyright": "^1.1.410",
@@ -104,11 +107,14 @@
     "valibot": "^1.4.2"
   },
   "devDependencies": {
-    "@flue/cli": "1.0.0-beta.1",
+    "@flue/cli": "2.0.1",
+    "@flue/sdk": "2.0.1",
+    "@flue/vite": "2.0.1",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^25.9.2",
     "@types/proper-lockfile": "^4.1.4",
     "esbuild": "0.28.1",
+    "vite": "8.2.0",
     "wrangler": "4.114.0"
   },
   "packageManager": "pnpm@10.10.0"

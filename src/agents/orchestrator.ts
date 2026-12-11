@@ -1,9 +1,24 @@
+'use agent';
+
 import {
-  createAgent,
-  type AgentRouteHandler,
+  type AgentProps,
+  type McpConnectionDefinition,
   type SandboxFactory,
+  type Skill,
+  type SubagentDefinition,
+  type ToolDefinition,
+  useInitialData,
+  useModel,
+  useMcpConnection,
+  useSandbox,
+  useSkill,
+  useSubagent,
+  useTool,
+  useDelivery,
+  useResponseFinish,
 } from '@flue/runtime';
 import { local } from '@flue/runtime/node';
+import '../core/models/runtime.js';
 import {
   createGoromboRuntimePaths,
   resolveCodingWorkspaceRoot,
@@ -15,6 +30,8 @@ import {
   resolveWorkspaceDirectory,
 } from '../workspace-loader.js';
 import { calculateContextBudget } from '../engine/session/context-budget.js';
+import { renderContinuationContext } from '../engine/session/continuation-context.js';
+import type { OrchestratorInitialData } from '../engine/session/direct-agent-session.js';
 import {
   addKnowledgeTool,
   loadProtocolsTool,
@@ -50,19 +67,26 @@ import {
   scheduleRunsTool,
 } from '../engine/tools/index.js';
 import type { AgentModelCard } from '../core/models/types.js';
-import { telegramReplyTool } from '../channels/telegram.js';
-import { createCodingWorkerSubagent } from '../engine/workers/coding-worker/coding-worker.js';
+import {
+  asTelegramConversationData,
+  createTelegramReplyTool,
+  resolveTelegramDelivery,
+  type TelegramConversationData,
+} from '../channels/telegram-client.js';
+import {
+  createCodingWorkerSubagent,
+  runtimeCodingWorkerGithubMcp,
+} from '../engine/workers/coding-worker/coding-worker.js';
 import { createCapabilityManagerSubagent } from '../engine/workers/capability-manager/capability-manager.js';
 import { createResearcherSubagent } from '../engine/workers/researcher/researcher.js';
-import { createCapabilityStore } from '../engine/capabilities/capability-store.js';
-import { loadPromotedUserCapabilities } from '../engine/capabilities/capability-loader.js';
-import { connectUserMcpServers } from '../engine/capabilities/mcp-broker.js';
-import { connectBuiltinMcpServers } from '../engine/capabilities/builtin-mcp.js';
-import { loadUserTools } from '../engine/capabilities/tool-loader.js';
-import { loadUserWorkers } from '../engine/capabilities/worker-loader.js';
-import greetingPreflight from '../skills/greeting-preflight/SKILL.md' with { type: 'skill' };
+import { createQaVerificationTools } from '../engine/qa/qa-tools.js';
+import greetingPreflight from '../skills/greeting-preflight/SKILL.md';
+import {
+  loadRuntimeCapabilitySnapshot,
+  type RuntimeCapabilitySnapshot,
+} from '../engine/capabilities/runtime-capability-snapshot.js';
 
-export const route: AgentRouteHandler = async (_c, next) => next();
+const runtimeCapabilitySnapshot = await loadRuntimeCapabilitySnapshot(process.env);
 
 export const orchestratorInstructions = [
   composeWorkspaceInstructions({
@@ -72,21 +96,32 @@ export const orchestratorInstructions = [
   createOrchestratorRuntimeCapabilityBlock(),
 ].join('\n\n');
 
-export default createAgent(async ({ env }) => {
+export interface OrchestratorComposition {
+  model: string;
+  compaction: ReturnType<typeof createFlueCompactionConfig>;
+  instructions: string;
+  skills: Skill[];
+  tools: ToolDefinition[];
+  subagents: SubagentDefinition[];
+  mcpConnections: McpConnectionDefinition[];
+  cwd: string;
+  sandbox: SandboxFactory;
+}
+
+export function createOrchestratorComposition(
+  env: Record<string, unknown> = process.env,
+  runtimeCapabilities?: RuntimeCapabilitySnapshot,
+): OrchestratorComposition {
+  const resolvedRuntimeCapabilities = resolveRuntimeCapabilitySnapshot(
+    env,
+    runtimeCapabilities,
+  );
   const models = configureRuntimeModels(env);
   const selectedModelCard = models.selectedModelCard;
   const runtimeRoot = resolveGoromboRuntimeRoot({ env });
   const runtimePaths = createGoromboRuntimePaths(runtimeRoot);
-  const codingWorker = await createCodingWorkerSubagent({
-    workspaceRoot: resolveCodingWorkerWorkspaceRoot(env),
-    stateRoot: runtimePaths.codingWorkerState,
-    env: createCodingWorkerToolEnv(env, runtimeRoot),
-  });
-  const capabilityManager = createCapabilityManagerSubagent({ env });
-  const researcher = createResearcherSubagent();
-  const sandbox = createOrchestratorSandbox(runtimePaths.packagedServer);
 
-  const builtInTools = [
+  const tools: ToolDefinition[] = [
     loadProtocolsTool,
     retrieveMemoryTool,
     addKnowledgeTool,
@@ -119,31 +154,142 @@ export default createAgent(async ({ env }) => {
     scheduleGetTool,
     scheduleRunNowTool,
     scheduleRunsTool,
-    telegramReplyTool,
+    ...createQaVerificationTools(env),
   ];
-  const builtInSubagents = [capabilityManager, codingWorker, researcher];
-
-  const userCapabilities = loadUserCapabilitiesFromStore(env);
-  const [builtinMcpResult, mcpResult, toolResult, workerResult] = await Promise.all([
-    connectBuiltinMcpServers(),
-    connectUserMcpServers(userCapabilities.mcp, env),
-    loadUserTools(userCapabilities.tools, env),
-    loadUserWorkers(userCapabilities.workers, env),
-  ]);
-  const userTools = [...builtinMcpResult.tools, ...mcpResult.tools, ...toolResult.tools];
-  const userSubagents: typeof builtInSubagents = [...workerResult.profiles];
+  const subagents: SubagentDefinition[] = [
+    createCapabilityManagerSubagent({ env }),
+    createCodingWorkerSubagent({
+      workspaceRoot: resolveCodingWorkerWorkspaceRoot(env),
+      stateRoot: runtimePaths.codingWorkerState,
+      env: createCodingWorkerToolEnv(env, runtimeRoot),
+      githubMcp: runtimeCodingWorkerGithubMcp,
+    }),
+    createResearcherSubagent(),
+  ];
+  const runtimeTools = retainUniqueRuntimeDefinitions(
+    'tool',
+    tools,
+    resolvedRuntimeCapabilities.tools,
+  );
+  const runtimeSubagents = retainUniqueRuntimeDefinitions(
+    'subagent',
+    subagents,
+    resolvedRuntimeCapabilities.subagents,
+  );
 
   return {
     model: selectedModelCard.specifier,
-    instructions: orchestratorInstructions,
     compaction: createFlueCompactionConfig(selectedModelCard),
-    skills: [greetingPreflight],
-    tools: [...builtInTools, ...userTools],
-    subagents: [...builtInSubagents, ...userSubagents],
+    instructions: orchestratorInstructions,
+    skills: [greetingPreflight, ...resolvedRuntimeCapabilities.skills],
+    tools: [...tools, ...runtimeTools],
+    subagents: [...subagents, ...runtimeSubagents],
+    mcpConnections: resolvedRuntimeCapabilities.mcpConnections,
     cwd: runtimePaths.packagedServer,
-    sandbox,
+    sandbox: createOrchestratorSandbox(runtimePaths.packagedServer),
   };
-});
+}
+
+function retainUniqueRuntimeDefinitions<T extends { name: string }>(
+  kind: 'tool' | 'subagent',
+  builtins: T[],
+  runtimeDefinitions: T[],
+): T[] {
+  const usedNames = new Set(builtins.map((definition) => definition.name));
+  return runtimeDefinitions.filter((definition) => {
+    if (usedNames.has(definition.name)) {
+      console.error(
+        `[capabilities] Ignoring runtime ${kind} ${definition.name}: the exported name conflicts with an attached definition.`,
+      );
+      return false;
+    }
+    usedNames.add(definition.name);
+    return true;
+  });
+}
+
+function resolveRuntimeCapabilitySnapshot(
+  env: Record<string, unknown>,
+  runtimeCapabilities: RuntimeCapabilitySnapshot | undefined,
+): RuntimeCapabilitySnapshot {
+  if (runtimeCapabilities) {
+    return runtimeCapabilities;
+  }
+  if (env === process.env) {
+    return runtimeCapabilitySnapshot;
+  }
+  throw new Error(
+    'A capability snapshot loaded from the same environment is required for a custom orchestrator runtime.',
+  );
+}
+
+export function Orchestrator(_props: AgentProps): string {
+  const composition = createOrchestratorComposition(process.env);
+  const initialData = useInitialData<OrchestratorInitialData | TelegramConversationData | undefined>();
+  const delivery = useDelivery();
+
+  useModel(composition.model, { compaction: composition.compaction });
+  useRuntimeCapabilities(composition);
+  useTool(
+    createTelegramReplyTool(
+      asTelegramConversationData(initialData),
+      resolveTelegramDelivery(delivery),
+    ),
+  );
+  useSandbox(composition.sandbox, { cwd: composition.cwd });
+  useResponseFinish(({ response }) => ({
+    simOne: {
+      modelSpecifier: composition.model,
+      usage: response.usage,
+      toolCallCount: response.toolCalls.length,
+    },
+  }));
+  return [
+    composition.instructions,
+    createOrchestratorContinuationInstructions(
+      isOrchestratorInitialData(initialData) ? initialData : undefined,
+    ),
+  ].filter(Boolean).join('\n\n');
+}
+Orchestrator.agentName = 'orchestrator';
+
+function isOrchestratorInitialData(value: unknown): value is OrchestratorInitialData {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  const candidate = value as Partial<OrchestratorInitialData>;
+  return (
+    typeof candidate.productSessionId === 'string' &&
+    typeof candidate.generation === 'number'
+  );
+}
+
+export function createOrchestratorContinuationInstructions(
+  initialData: OrchestratorInitialData | undefined,
+): string {
+  return initialData?.continuationSummary
+    ? renderContinuationContext({
+        productSessionId: initialData.productSessionId,
+        generation: initialData.generation,
+        continuationSummary: initialData.continuationSummary,
+      })
+    : '';
+}
+
+function useRuntimeCapabilities(composition: OrchestratorComposition): void {
+  for (const skill of composition.skills) {
+    useSkill(skill);
+  }
+  for (const tool of composition.tools) {
+    useTool(tool);
+  }
+  for (const subagent of composition.subagents) {
+    useSubagent(subagent);
+  }
+  for (const connection of composition.mcpConnections) {
+    useMcpConnection(connection);
+  }
+}
 
 export function createOrchestratorSandbox(packagedServerRoot: string): SandboxFactory {
   return {
@@ -188,26 +334,6 @@ function readOptionalEnv(env: Record<string, unknown>, key: string): string | un
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-function loadUserCapabilitiesFromStore(env: Record<string, unknown>) {
-  let store;
-  try {
-    store = createCapabilityStore({});
-    const caps = loadPromotedUserCapabilities({ store, env });
-    for (const failure of caps.failures) {
-      console.error(
-        `[capabilities] Failed to load ${failure.kind} ${failure.id}: ${failure.error}`,
-      );
-    }
-    return caps;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`[capabilities] Failed to load user capabilities: ${message}`);
-    return { skills: [], tools: [], workers: [], mcp: [] };
-  } finally {
-    store?.close();
-  }
-}
-
 function createOrchestratorRuntimeCapabilityBlock(): string {
   return `# Runtime Capabilities
 
@@ -226,7 +352,7 @@ The following capabilities are actually attached to this main agent at runtime:
 - Tool: \`list_image_artifacts\`
 - Tool: \`schedule_create\` / \`schedule_pause\` / \`schedule_resume\` / \`schedule_update\` / \`schedule_delete\` / \`schedule_list\` / \`schedule_get\` / \`schedule_run_now\` / \`schedule_runs\` (scheduled/recurring/one-shot agent turns; ownerScope is derived from the trusted eventId and enforced on every non-create op)
 - Tool: \`telegram_reply\` (when TELEGRAM_BOT_TOKEN is configured)
-- MCP: \`astro-docs\` (built-in — search Astro framework documentation via \`mcp__astro-docs__search_astro_docs\`)
+- Tool: \`qa_verify_research_result\` (QA verification gate: independently verifies a research result's evidence chain and returns a grounded verdict)
 - Subagent: \`researcher\`
 - Subagent: \`coding-worker\` (repository inspection/editing, shell/test/debug, code review, repository lifecycle, approval-gated git operations, and GitHub work)
 - Subagent: \`capability-manager\` (validated, approval-gated runtime skill, tool, worker, and MCP lifecycle administration)
@@ -235,7 +361,9 @@ Use the configured model card from the project model registry. Worker-backed cap
 
 For any current, external, web, source-backed, or research task, delegate with the Flue task tool using agent: "researcher". Do not perform web search directly and do not call web-capable retrieval tools from the main agent. The researcher owns \`web_research\`, including basic, standard, and deep research modes.
 
-For coding-related work, including repository work and GitHub work through the Coding Worker, delegate with the Flue task tool using agent: "coding-worker". Do not call coding-worker internal subagents directly. The coding-worker lead decides whether triage, implementer, test-debug, code-review, GitHub/PR, or future worker-local subagents are needed. Surface coding-worker public progress events and structured results to the user when available. GitHub authentication is trusted Coding Worker runtime configuration through the official GitHub MCP; never put a PAT in delegation text or model-visible context.
+Before presenting a research result as verified, run it through the QA verification gate with \`qa_verify_research_result\`. The gate independently checks the research evidence chain (claims vs. sources, ledger consistency) and returns a grounded verdict — you remain the authority; the gate informs your decision. On \`pass\`, you may synthesize the response from the research. On \`fail\`, do NOT present the research as verified and do NOT retry silently: loop back to the researcher with the verdict and its evidence attached, or escalate to the operator. On \`inconclusive\` (the research artifact is missing or unreadable), that is not a pass — re-run the research or locate the artifact before trusting it. Surface the verdict and any warnings when they affect confidence.
+
+For coding-related work, including repository work and GitHub work through the Coding Worker, delegate with the Flue task tool using agent: "coding-worker". Do not call coding-worker internal subagents directly. The coding-worker lead executes the goal-graph core and decides whether code-review, GitHub/PR, or future worker-local subagents are needed. Surface coding-worker public progress events and structured results to the user when available. GitHub authentication is trusted Coding Worker runtime configuration through the official GitHub MCP; never put a PAT in delegation text or model-visible context.
 
 For runtime capability lifecycle requests, delegate with the Flue task tool using agent: "capability-manager" and include the persisted normalized message \`eventId\`. The main agent does not own direct capability mutation tools. The capability-manager owns list, inspect, validate, add, update, enable, disable, and remove through the shared lifecycle service and trusted approval service. Its tools reload the applicable protocol bundle from trusted SQLite state and fail closed when the event or protocol context is unavailable.
 

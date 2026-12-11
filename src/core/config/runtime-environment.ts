@@ -152,6 +152,13 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
     requiredWhen: 'The codex-brain model card is selected',
   }),
 
+  define('GOROMBO_CONNECT_API_KEY', 'gorombo-connect', 'secret', 'Gorombo Connect API credential.', {
+    requiredWhen: 'A Gorombo Connect model card is selected',
+  }),
+  define('GOROMBO_CONNECT_BASE_URL', 'gorombo-connect', 'url', 'OpenAI-compatible Gorombo Connect base URL.', {
+    defaultDescription: 'https://connect.gorombo.com/qwen/v1',
+  }),
+
   define('GOROMBO_WEB_SEARCH_PROVIDER', 'web-search', 'enum', 'Default web-search provider.', {
     defaultDescription: 'ollama',
     allowedValues: ['ollama'],
@@ -200,6 +207,12 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   define('GOROMBO_RESEARCH_MAX_ITERATIONS', 'research', 'positive-integer', 'Maximum research refinement iterations.', {
     defaultDescription: 'Derived from research depth',
   }),
+  define('GOROMBO_RESEARCH_MAX_SEARCHES', 'research', 'positive-integer', 'Maximum web searches per research run.', {
+    defaultDescription: 'Derived from research depth',
+  }),
+  define('GOROMBO_RESEARCH_NODE_ATTEMPT_CAP', 'research', 'positive-integer', 'Maximum attempts per research graph node.', {
+    defaultDescription: 'Derived from research depth',
+  }),
   define('GOROMBO_RESEARCH_SEARCH_TTL_MS', 'research', 'non-negative-integer', 'Search-result cache TTL in milliseconds.', {
     defaultDescription: 'Derived from freshness policy',
   }),
@@ -212,6 +225,9 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   }),
   define('GOROMBO_RESEARCH_CACHE_DB', 'research-cache', 'path', 'Research cache database path within the runtime root.', {
     defaultDescription: 'db/research-cache.sqlite',
+  }),
+  define('GOROMBO_RESEARCH_WORKSPACE_ROOT', 'research', 'path', 'Researcher workspace root within the runtime root.', {
+    defaultDescription: 'researcher/workspace',
   }),
 
   define('GOROMBO_EMBEDDING_MODEL_PATH', 'embeddings', 'path', 'Bundled embedding model directory override.', {
@@ -277,6 +293,9 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   }),
   define('TELEGRAM_WEBHOOK_SECRET_TOKEN', 'telegram', 'secret', 'Telegram webhook verification secret.', {
     requiredWhen: 'The Telegram webhook endpoint is enabled',
+  }),
+  define('TELEGRAM_API_ROOT', 'telegram', 'url', 'Telegram Bot API root URL.', {
+    defaultDescription: 'https://api.telegram.org',
   }),
   define('TELEGRAM_APPROVED_USER_IDS', 'telegram', 'csv', 'Telegram user IDs allowed to message the bot.'),
   define('TELEGRAM_ADMIN_USER_IDS', 'telegram', 'csv', 'Telegram user IDs allowed to perform admin actions.'),

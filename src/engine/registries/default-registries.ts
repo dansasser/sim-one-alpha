@@ -88,14 +88,14 @@ export function createDefaultAgentRegistry() {
       id: 'coding-worker',
       name: 'Coding Worker',
       description:
-        'Lead coding worker that coordinates worker-local triage, implementer, test-debug, code-review, and GitHub/PR subagents.',
+        'Lead coding worker that executes coding goals through an evidence-gated task graph and coordinates worker-local code-review and GitHub/PR subagents.',
       scope: 'base',
       enabled: true,
       kind: 'worker',
       model: false,
       capabilities: [
-        'coding-triage',
-        'plan-edit-test-debug-review',
+        'goal-graph-planning',
+        'evidence-gated-execution',
         'github-context',
         'approval-gates',
         'public-progress-events',
