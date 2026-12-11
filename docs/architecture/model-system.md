@@ -37,21 +37,23 @@ Ollama has two different API paths:
 - Local Ollama uses `http://localhost:11434/v1` or another real Ollama local endpoint.
 - Codex Brain is a separate DT1/provider path, not an Ollama Local model. Its configured base URL must include `/v1`.
 - RunPod chat uses its OpenAI-compatible public endpoint with `RUNPOD_API_KEY`; its chat base URL is separate from image-generation transport configuration.
+- Gorombo Connect serves the goal-graph coding core model route through an OpenAI-compatible endpoint with `GOROMBO_CONNECT_API_KEY`; the base URL comes from `GOROMBO_CONNECT_BASE_URL` (the owner-declared route).
 
 The provider IDs intentionally reflect that split:
 
 ```text
-ollama-cloud  -> direct Ollama Cloud API
-ollama-local  -> local Ollama endpoint
-codex-brain   -> DT1 Codex Brain endpoint
-runpod        -> RunPod OpenAI-compatible public endpoint
+ollama-cloud     -> direct Ollama Cloud API
+ollama-local     -> local Ollama endpoint
+codex-brain      -> DT1 Codex Brain endpoint
+runpod           -> RunPod OpenAI-compatible public endpoint
+gorombo-connect  -> Gorombo Connect OpenAI-compatible endpoint
 ```
 
 Cloud model cards use the direct Ollama Cloud model IDs, such as `minimax-m3` and `deepseek-v4-pro`. The `:cloud` suffix is for the local Ollama CLI/daemon path.
 
 ## Current Cards
 
-`src/core/models/catalog.ts` aggregates nine enabled cards:
+`src/core/models/catalog.ts` aggregates ten enabled cards:
 
 | Card key | Flue specifier | Role |
 | --- | --- | --- |
@@ -61,12 +63,13 @@ Cloud model cards use the direct Ollama Cloud model IDs, such as `minimax-m3` an
 | `kimi-k2.7-code-cloud` | `ollama-cloud/kimi-k2.7-code:cloud` | Agentic chat |
 | `codex-brain` | `codex-brain/gpt-5.5` | Agentic chat |
 | `kimi-k2-6-runpod` | `runpod/kimi-k2.6` | Agentic chat |
+| `qwen4-35b-a3b-512k-gorombo-connect` | `gorombo-connect/qwen4-35b-a3b-512k` | Agentic chat / coding |
 | `nomic-embed-text-cloud` | `ollama-cloud/nomic-embed-text` | Embedding |
 | `nomic-embed-text-local` | `ollama-local/nomic-embed-text` | Embedding |
 | `all-minilm-l6-v2-onnx` | `onnx-local/all-minilm-l6-v2` | Embedding |
 
 `minimax-m3-cloud` is the default agentic-chat card. The runtime chat registry
-uses the eight provider-backed chat and embedding cards from
+uses the nine provider-backed chat and embedding cards from
 `createModelCards()`. The embedding chain reads the complete catalog so the
 bundled ONNX card participates in cloud-to-local fallback.
 
@@ -78,6 +81,7 @@ bundled ONNX card participates in cloud-to-local fallback.
 | `kimi-k2.7-code-cloud` | 1,000,000 | guaranteed 256,000; provider 262,144 | 32,768 |
 | `codex-brain` | 128,000 | not separately reported | 32,000 |
 | `kimi-k2-6-runpod` | 262,144 | provider 262,144 | 32,768 |
+| `qwen4-35b-a3b-512k-gorombo-connect` | 512,000 | provider 512,000 | 16,384 |
 | `nomic-embed-text-cloud` | 8,192 | not separately reported | 768 dimensions |
 | `nomic-embed-text-local` | 8,192 | not separately reported | 768 dimensions |
 | `all-minilm-l6-v2-onnx` | 256 | not separately reported | 384 dimensions |

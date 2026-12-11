@@ -83,11 +83,12 @@ evidence and metadata; it does not authorize an action.
 ```text
 Orchestrator
 -> coding-worker subagent
--> triage and plan
--> approved file changes
--> verification and debug
+-> goal-graph planning (task graph)
+-> ready-node work with approved file changes
+-> verification with real, auto-discovered checks
 -> code review
 -> approved Git or GitHub action when requested
+-> evidence-gated completion or honest blocked report
 -> structured result
 -> orchestrator synthesis
 ```

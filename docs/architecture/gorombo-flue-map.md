@@ -272,7 +272,7 @@ src/engine/workers/researcher/workspace/
 
 src/engine/workers/coding-worker/coding-worker.ts
   Coding Worker lead defineSubagent(...) factory and 'use agent' function.
-  Owns coding-worker instructions, worker-local GitHub tools, coding-process skills, approval-aware side-effect boundaries, public progress event rules, and worker-local internal subagent definitions.
+  Owns coding-worker instructions, worker-local GitHub tools, coding-process skills, approval-aware side-effect boundaries, public progress event rules, worker-local internal subagent definitions, and the goal-graph execution core mounted per render (goal tools plus the useAgentFinish enforcement seam).
   The main orchestrator delegates coding work only to this lead definition.
   Receives `<runtime-root>/workspace` from the orchestrator and passes it to worker-owned tools.
   Connects the official GitHub MCP through Flue when the trusted runtime PAT is configured.
@@ -282,9 +282,20 @@ src/engine/workers/coding-worker/workspace/
   Coding worker user-editable workspace persona files.
   Documents the lead coding worker identity, principal hierarchy, tools, approval gates, verification rules, and progress expectations.
 
+src/engine/workers/coding-worker/goal-graph/
+  Goal-graph execution core for the Coding Worker: plan validation, check
+  auto-discovery, the D15 durable-state port over the task-run store, the six
+  worker-local goal tools (update_plan, run_checks, mark_task_complete,
+  report_blocked, git_snapshot, assemble_conventions_brief), the useAgentFinish
+  enforcement seam, and deterministic task-identity derivation from the
+  delivered task prompt. See `docs/architecture/goal-graph-coding-core.md`.
+
 src/engine/workers/coding-worker/subagents/
   Worker-local internal coding subagents used only by the coding-worker lead.
-  Includes triage, implementer, test-debug, code-review, and GitHub/PR specialists.
+  Includes the code-review and GitHub/PR specialists. The former triage,
+  implementer, and test-debug profiles were collapsed into the goal-graph
+  execution core; their name constants and tool modules remain only on the
+  test-only phase-loop harness surface.
   These are not top-level orchestrator-addressable workers.
 
 src/engine/workers/coding-worker/tools/

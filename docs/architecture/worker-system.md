@@ -57,18 +57,26 @@ not directly own the web-search path.
 
 ### Coding Worker
 
-The Coding Worker is a lead worker for repository tasks. It runs a bounded loop
+The Coding Worker is a lead worker for repository tasks. It executes coding
+goals through an evidence-gated task graph — the goal-graph execution core —
 with approval-gated Git and GitHub mutations:
 
 ```text
-Triage
--> Plan
--> Implement
--> Verify and debug
--> Review
+Plan as a task graph
+-> Work ready nodes, investigating before changing anything
+-> Verify with real, auto-discovered checks
+-> Settle only with evidence, or stop honestly with a precise blocked report
 -> Git and GitHub actions when requested
 -> Structured completion result
 ```
+
+The goal-graph core replaces the former sequential phase loop. Completion
+honesty is tool-enforced rather than prompt discipline: `mark_task_complete`
+refuses unless every node is verified and the checks are green (and, for
+repository jobs, the settlement rules hold). The loop is bounded by budget
+profiles, per-node attempt caps, and no-progress detection, so it cannot run
+eternally. See the [Goal-Graph Coding Core](goal-graph-coding-core.md)
+specification.
 
 The worker owns the tools needed for repository inspection, code intelligence,
 planning, task memory, file changes, verification, Git operations, GitHub
@@ -135,15 +143,18 @@ direct capability mutation tools.
 
 ## Internal Coding Subagents
 
-The Coding Worker coordinates five worker-local subagent definitions:
+The Coding Worker coordinates two worker-local subagent definitions:
 
 | Subagent | Responsibility |
 | --- | --- |
-| Triage | Classify the task, inspect the repository, and establish the plan |
-| Implementer | Produce scoped file edits |
-| Test/Debug | Run verification, diagnose failures, and propose corrections |
 | Code Review | Evaluate correctness, regressions, risk, and missing tests |
 | GitHub | Prepare and execute approved repository publication actions |
+
+The former triage, implementer, and test-debug subagents were collapsed into
+the goal-graph execution core: orientation and graph construction, ready-node
+work, and verification/debugging are handled by the core's own worker-local
+tools instead of separate profiles. Code review maps onto the release
+contract's critic validation; GitHub handles approved publication.
 
 These definitions are private to the Coding Worker. They are not registered as
 top-level orchestrator workers and cannot be selected directly by a connector
@@ -237,7 +248,8 @@ gate.
 | Coding Worker lead | `src/engine/workers/coding-worker/coding-worker.ts` |
 | Internal coding subagents | `src/engine/workers/coding-worker/subagents/` |
 | Worker skills | `src/engine/workers/coding-worker/skills/` |
-| Coding execution loop | `src/engine/workers/coding-worker/workflow/` |
+| Phase-loop harness (test-only) | `src/engine/workers/coding-worker/workflow/` |
+| Goal-graph execution core | `src/engine/workers/coding-worker/goal-graph/` |
 | Approval service | `src/engine/workers/coding-worker/approvals/` |
 | Progress events | `src/engine/workers/coding-worker/events/` |
 | Runtime worker loading | `src/engine/capabilities/worker-loader.ts` |
