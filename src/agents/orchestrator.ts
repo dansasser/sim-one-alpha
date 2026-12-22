@@ -86,6 +86,9 @@ import { createQaVerificationTools, verifyRecordedResearch } from '../engine/qa/
 import { researchScope } from '../engine/workers/researcher/research/research-paths.js';
 import { JsonFileResearchRunStore } from '../engine/workers/researcher/research/research-run-store.js';
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { JsonFileCodingTaskRunStore } from '../engine/workers/coding-worker/session/task-run-store.js';
+import { workspaceDigest } from '../engine/workers/coding-worker/goal-graph/workspace-digest.js';
 import greetingPreflight from '../skills/greeting-preflight/SKILL.md';
 import {
   loadRuntimeCapabilitySnapshot,
@@ -117,7 +120,7 @@ export interface OrchestratorComposition {
 export function createOrchestratorComposition(
   env: Record<string, unknown> = process.env,
   runtimeCapabilities?: RuntimeCapabilitySnapshot,
-  scopeId: string = randomUUID(),
+  scopeId: string | (() => string) = randomUUID(),
   onReviewed?: (taskId: string) => void,
 ): OrchestratorComposition {
   const resolvedRuntimeCapabilities = resolveRuntimeCapabilitySnapshot(
@@ -169,6 +172,9 @@ export function createOrchestratorComposition(
     createCodingWorkerSubagent({
       workspaceRoot: resolveCodingWorkerWorkspaceRoot(env),
       stateRoot: runtimePaths.codingWorkerState,
+      get goalGraphStore() {
+        return codingDeliveryStore(env, typeof scopeId === 'function' ? scopeId() : scopeId);
+      },
       env: createCodingWorkerToolEnv(env, runtimeRoot),
       githubMcp: runtimeCodingWorkerGithubMcp,
     }),
@@ -231,19 +237,54 @@ function resolveRuntimeCapabilitySnapshot(
   );
 }
 
+function codingDeliveryStore(env: Record<string, unknown>, scopeId: string) {
+  const paths = createGoromboRuntimePaths(resolveGoromboRuntimeRoot({ env }));
+  return JsonFileCodingTaskRunStore.atStateRoot(join(paths.codingWorkerState, 'deliveries', scopeId));
+}
+
 export function Orchestrator(_props: AgentProps): string {
   // The parent owns the scope. A task prompt, workspace path or model-supplied
   // task ID cannot select another delivery's store.
-  const [scopeId, setScopeId] = usePersistentState<string>('research-scope', '');
-  const [reviewed, setReviewed] = usePersistentState<string[]>('research-reviewed', []);
+  const [savedScope, setScopeId] = usePersistentState<string>('research-scope', '');
+  const [savedReviews, setReviewed] = usePersistentState<string[]>('research-reviewed', []);
+  // Flue binds tools before start hooks run. Resolve the delivery at execution
+  // time so the first call cannot write to the empty or previous scope.
+  let scopeId = savedScope;
+  let reviewed = savedReviews;
   useAgentStart(() => {
-    setScopeId(randomUUID());
-    setReviewed([]);
+    scopeId = randomUUID();
+    reviewed = [];
+    setScopeId(scopeId);
+    setReviewed(reviewed);
   });
-  const markReviewed = (id: string) => setReviewed((ids) => ids.includes(id) ? ids : [...ids, id]);
-  const composition = createOrchestratorComposition(process.env, undefined, scopeId, markReviewed);
+  const activeScope = () => {
+    if (!scopeId) throw new Error('No active worker delivery.');
+    return scopeId;
+  };
+  const markReviewed = (id: string) => {
+    if (reviewed.includes(id)) return;
+    reviewed = [...reviewed, id];
+    setReviewed(reviewed);
+  };
+  const composition = createOrchestratorComposition(process.env, undefined, activeScope, markReviewed);
   useAgentFinish(async (ctx) => {
     if (!scopeId || !ctx.response.toolCalls.some((call) => call.tool === 'task')) return;
+    const codingRuns = await codingDeliveryStore(process.env, scopeId).list();
+    for (const run of codingRuns) {
+      if (reviewed.includes(run.taskId)) continue;
+      const state = run.goalGraph;
+      const verified = run.status === 'completed' && state?.loop.phase === 'done'
+        && state.lastCheck?.passed && state.lastCheck.workspaceDigest
+        && state.lastCheck.workspaceDigest === await workspaceDigest(resolveCodingWorkerWorkspaceRoot(process.env));
+      markReviewed(run.taskId);
+      ctx.append({
+        kind: 'signal',
+        type: 'coding-verification',
+        body: verified
+          ? 'Coding checks and task graph verified for ' + run.taskId + '. Summarize the recorded evidence.'
+          : 'No current verified coding result for ' + run.taskId + '. Do not claim completion. Report the outstanding work or blocker.',
+      });
+    }
     const scope = researchScope(process.env, scopeId);
     const runs = await JsonFileResearchRunStore.atStateRoot(scope.stateRoot).list();
     for (const run of runs) {
@@ -254,7 +295,7 @@ export function Orchestrator(_props: AgentProps): string {
         kind: 'signal',
         type: 'research-qa',
         body: [
-          'Research ' + run.taskId + ' — ' + qa.verdict + '. ' + qa.rationale,
+          'Research ' + run.taskId + ' - ' + qa.verdict + '. ' + qa.rationale,
           ...qa.warnings,
           qa.verdict === 'pass'
             ? 'Use qa_verify_research_result with this taskId to read the verified report before synthesizing.'

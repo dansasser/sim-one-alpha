@@ -1,8 +1,9 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { createWorkerTrial } from './worker-trial.mjs';
 import { startDeterministicChatProvider } from './deterministic-chat-provider.mjs';
 import { acquireProductArtifactLock } from './product-artifact-lock.mjs';
 
@@ -56,7 +57,10 @@ try {
     vectorStorePath: join(codingWorkspaceRoot, 'vectors'),
   };
   writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
-  deterministicChatProvider = await startDeterministicChatProvider();
+  const project = join(codingWorkspaceRoot, 'project');
+  mkdirSync(project);
+  const trial = createWorkerTrial(project);
+  deterministicChatProvider = await startDeterministicChatProvider({ reply: trial.reply });
 
   child = spawn(process.execPath, nodeArgs, {
     cwd: runtimeRoot,
@@ -67,7 +71,7 @@ try {
       GOROMBO_RUNTIME_ROOT: runtimeRoot,
       PORT: String(port),
       API_SECRET: requestSecret,
-      GOROMBO_WORKSPACE_ROOT: codingWorkspaceRoot,
+      GOROMBO_WORKSPACE_ROOT: project,
       GOROMBO_TEST_MODE: '1',
       TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || 'built-http-test-bot-token',
       TELEGRAM_WEBHOOK_SECRET_TOKEN: process.env.TELEGRAM_WEBHOOK_SECRET_TOKEN || 'built-http-test-webhook-secret',
@@ -457,6 +461,7 @@ try {
     'compact command did not reach the deterministic chat provider',
   );
 
+  if (process.platform === 'linux') await trial.verify(baseUrl, requestSecret);
   const missingExecutionId = 'built-http-missing-execution';
   await expectStatus(
     `${baseUrl}/api/telemetry/executions/${encodeURIComponent(missingExecutionId)}`,

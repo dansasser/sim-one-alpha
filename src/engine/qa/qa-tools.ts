@@ -33,8 +33,8 @@ export function verifyRecordedResearch(workspaceRoot: string, record: ResearchRu
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'verification-ledger.json'), JSON.stringify(result.serializedLedger, null, 2) + '\n');
   writeFileSync(join(dir, 'verdict.md'), [
-    '# Research QA — ' + taskId, '', result.verdict, '', result.rationale, '',
-    ...result.checks.map((check) => '- ' + (check.passed ? 'Pass' : 'Fail') + ' — ' + check.name),
+    '# Research QA - ' + taskId, '', result.verdict, '', result.rationale, '',
+    ...result.checks.map((check) => '- ' + (check.passed ? 'Pass' : 'Fail') + ' - ' + check.name),
     ...result.warnings, '',
   ].join('\n'));
   return result;
@@ -42,10 +42,9 @@ export function verifyRecordedResearch(workspaceRoot: string, record: ResearchRu
 
 export function createQaVerificationTools(
   env: Record<string, unknown> = process.env,
-  scopeId: string = randomUUID(),
+  scopeId: string | (() => string) = randomUUID(),
   onReviewed?: (taskId: string) => void,
 ) {
-  const scope = researchScope(env, scopeId);
   return [
     defineTool({
       name: 'qa_verify_research_result',
@@ -60,6 +59,7 @@ export function createQaVerificationTools(
         taskId: v.pipe(v.string(), v.regex(/^research-[0-9a-f]{16}$/)),
       }),
       async run({ data }) {
+        const scope = researchScope(env, typeof scopeId === 'function' ? scopeId() : scopeId);
         const record = await JsonFileResearchRunStore.atStateRoot(scope.stateRoot).get(data.taskId);
         if (!record) {
           return { output: { verdict: 'inconclusive', rationale: 'No such research task in this delivery.' } };

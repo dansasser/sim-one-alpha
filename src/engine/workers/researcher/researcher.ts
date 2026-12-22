@@ -105,7 +105,7 @@ You execute research goals through an evidence-gated task graph. The research co
  */
 export function createResearcherSubagent(
   model?: string,
-  scopeId: string = randomUUID(),
+  scopeId: string | (() => string) = randomUUID(),
   env: Record<string, unknown> = process.env,
 ): SubagentDefinition {
   const composition = createResearcherComposition(model);
@@ -114,7 +114,7 @@ export function createResearcherSubagent(
     description: composition.description,
     ...(composition.model ? { model: composition.model } : {}),
     agent: function ResearcherDelegate() {
-      return mountResearcherExecutionCore(composition, { scopeId, env });
+      return mountResearcherExecutionCore(composition, { scopeId: typeof scopeId === 'function' ? scopeId() : scopeId, env });
     },
   });
 }

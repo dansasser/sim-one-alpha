@@ -252,6 +252,14 @@ export function advanceGoalLoop(input: GoalLoopAdvanceInput): GoalLoopAdvanceRes
     });
   }
 
+  const running = updatedGraph.nodes.find((node) => node.status === 'running');
+  if (running && checksHaveRun && lastCheck.passed) {
+    return working(updatedLoop, updatedGraph, ready, {
+      type: 'goal-loop-next-node',
+      body: `Checks passed. If the evidence covers ${running.id}, mark it verified with update_plan. Otherwise finish the remaining work.`,
+    });
+  }
+
   // Branch: work the next ready node.
   if (ready.length > 0) {
     const node = updatedGraph.nodes.find((candidate) => candidate.id === ready[0])!;

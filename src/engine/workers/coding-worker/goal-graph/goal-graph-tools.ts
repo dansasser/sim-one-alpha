@@ -360,7 +360,7 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
       input: v.object({}),
       async run({ signal }) {
         const sandbox = await options.getSandbox();
-        const state = await port.read();
+        const state = await port.mutate(previous => ({ ...previous, lastCheck: null }));
         const cached = state.discoveredCheck ?? NO_GOAL_DISCOVERY;
         const { specs, discovered, cacheWrite } = await loadGoalChecks(
           sandbox,
@@ -396,8 +396,6 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
           };
         }
 
-        // A failed or interrupted recheck must not leave a previous pass usable.
-        await port.mutate(previous => ({ ...previous, lastCheck: null }));
         const results: GoalCheckRun['results'] = [];
         for (const spec of specs) {
           const r = await sandbox.exec(spec.command, {

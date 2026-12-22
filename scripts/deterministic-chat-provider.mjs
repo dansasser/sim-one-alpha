@@ -18,8 +18,9 @@ export async function startDeterministicChatProvider(options = {}) {
     resolveRequestStarted();
     request.once('aborted', () => resolveAbortedRequest());
     try {
-      for await (const _chunk of request) {
-        // Drain the request before returning the deterministic SSE response.
+      const chunks = [];
+      for await (const chunk of request) {
+        if (options.reply) chunks.push(chunk);
       }
       if (request.method !== 'POST' || request.url !== '/v1/chat/completions') {
         response.writeHead(404, { 'content-length': '0' });
@@ -29,6 +30,7 @@ export async function startDeterministicChatProvider(options = {}) {
       requestCount += 1;
       await options.beforeResponse?.({ request, response, requestCount });
 
+      const reply = options.reply?.(JSON.parse(Buffer.concat(chunks).toString('utf8')));
       const completionId = `chatcmpl-sim-one-${requestCount}`;
       const events = [
         {
@@ -38,7 +40,7 @@ export async function startDeterministicChatProvider(options = {}) {
           choices: [
             {
               index: 0,
-              delta: { role: 'assistant', content: 'Hello from SIM-ONE Alpha.' },
+              delta: reply ?? { role: 'assistant', content: 'Hello from SIM-ONE Alpha.' },
               finish_reason: null,
             },
           ],
@@ -47,7 +49,7 @@ export async function startDeterministicChatProvider(options = {}) {
           id: completionId,
           object: 'chat.completion.chunk',
           model: 'kimi-k2.6',
-          choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
+          choices: [{ index: 0, delta: {}, finish_reason: reply?.tool_calls ? 'tool_calls' : 'stop' }],
         },
       ];
       response.writeHead(200, {

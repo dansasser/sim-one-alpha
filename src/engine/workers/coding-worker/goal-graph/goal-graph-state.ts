@@ -138,9 +138,7 @@ function applyProjections(record: CodingTaskRunRecord, state: GoalGraphRunState)
   if (state.graph.nodes.length > 0) {
     record.plan = goalGraphToPlanItems(state.graph);
   }
-  if (state.lastCheck) {
-    record.verificationEvidence = goalCheckRunToVerificationEvidence(state.lastCheck);
-  }
+  record.verificationEvidence = state.lastCheck ? goalCheckRunToVerificationEvidence(state.lastCheck) : [];
   if (state.loop.phase === 'done') {
     record.status = 'completed';
     return;

@@ -268,7 +268,7 @@ function cloneGoalGraphRunState(state: GoalGraphRunState): GoalGraphRunState {
             results: state.lastCheck.results.map((result) => ({ ...result })),
           },
         }
-      : {}),
+      : state.lastCheck === null ? { lastCheck: null } : {}),
     budgets: { ...state.budgets },
     ...(state.discoveredCheck ? { discoveredCheck: { ...state.discoveredCheck } } : {}),
     ...(state.conventionsBrief ? { conventionsBrief: { ...state.conventionsBrief } } : {}),
