@@ -44,7 +44,7 @@ except BlockingIOError:
 program = ['sim-one-runtime', 'sim-one-alpha', 'sim-one-ratatui',
            'sim-one-cli', 'sim-one.config.example', 'sim-one']
 configs = ['gorombo.config.json', 'sim-one.config']
-if args.upgrade:
+def check_upgrade():
     for name in program + configs:
         if (root / name).is_symlink():
             sys.exit(f'Cannot upgrade symlink {name}.')
@@ -63,6 +63,8 @@ if args.upgrade:
                 sys.exit('Exit SIM-ONE and stop its gateway before upgrading.')
         except OSError:
             continue
+if args.upgrade:
+    check_upgrade()
 elif root.exists():
     sys.exit(f'{root} already exists. For a stopped installation use --upgrade.')
 for tool in ('tar', 'gzip', 'git', '/usr/bin/bwrap') + (() if args.offline else ('curl',)):
@@ -108,6 +110,19 @@ with tempfile.TemporaryDirectory(prefix='.sim-one-stage-', dir=root.parent) as t
         print('Set GOROMBO_BRAIN_API_KEY in', root / 'sim-one.config',
               'or choose another card in gorombo.config.json and set its credentials.')
     else:
+        check_upgrade()
+        # Persona markdown is loaded from the application tree, separate
+        # from the owner's top-level coding workspace.
+        app = stage / 'sim-one-alpha'
+        for target in [app / 'workspace', *(app / 'workers').rglob('workspace')]:
+            old = root / target.relative_to(stage)
+            if old.resolve() != old or target.resolve() != target:
+                sys.exit(f'Cannot upgrade a linked persona directory: {old}')
+            for source in old.glob('*.md'):
+                dest = target / source.name
+                if source.is_symlink() or not source.is_file() or dest.is_symlink():
+                    sys.exit(f'Cannot upgrade a linked or special persona file: {source}')
+                shutil.copy2(source, dest)
         backup = Path(tempfile.mkdtemp(prefix='.sim-one-previous-', dir=root.parent))
         print('Previous program files saved to', backup, flush=True)
         moved = []

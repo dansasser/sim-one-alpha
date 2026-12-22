@@ -28,7 +28,11 @@ for dir in db workspace logs vector; do
   mkdir -p "$root/$dir"
   printf 'preserve %s\n' "$dir" > "$root/$dir/fixture"
 done
-sha256sum "$root"/{sim-one.config,gorombo.config.json,*/fixture} > "$tmp/before"
+personas=("$root"/sim-one-alpha/{workspace/USER.md,workers/researcher/workspace/MEMORY.md,workers/coding-worker/subagents/triage/workspace/AGENTS.md})
+for file in "${personas[@]}"; do
+  printf 'Owner override\n' > "$file"
+done
+sha256sum "$root"/{sim-one.config,gorombo.config.json,*/fixture} "${personas[@]}" > "$tmp/before"
 if sh sim-one.sh --offline . > "$tmp/log" 2>&1; then
   echo 'Overwrote an existing installation' >&2
   exit 1
