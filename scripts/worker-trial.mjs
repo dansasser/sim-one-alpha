@@ -6,6 +6,14 @@ import { join } from 'node:path';
 // model replies are scripted. Observe worker tools and the parent's verdict.
 export function createWorkerTrial(workspace) {
   let active;
+  let stale = false;
+  let sourced = false;
+  let eventId;
+  let verdict;
+  const source = {
+    title: 'Trial measurement', url: 'https://example.com/measurement',
+    content: 'The measured value is 42 units.',
+  };
   const transcript = [];
   const call = (name, data) => ({
     role: 'assistant',
@@ -16,9 +24,10 @@ export function createWorkerTrial(workspace) {
   const node = { id: 'check', title: 'Check the fixture', dependsOn: [] };
   const plan = (revision, status) => call('update_plan', {
     goal: 'Check the fixture', revision,
-    nodes: [{ ...node, status, ...(status === 'verified' ? { evidence: 'node verify.js exited zero' } : {}) }],
+    nodes: [{ ...node, status, ...(status === 'verified' ? { evidence: sourced ? source.content : 'node verify.js exited zero' } : {}) }],
   });
   const steps = [
+    () => call('coding_progress_emit', { type: 'coding.plan.updated', summary: 'private fixture detail' }),
     () => plan(0, 'running'),
     () => call('run_checks', {}),
     () => plan(1, 'verified'),
@@ -32,10 +41,32 @@ export function createWorkerTrial(workspace) {
     const previous = transcript.filter(row => row.worker === worker).length;
     transcript.push({ worker, last: JSON.stringify(body.messages.at(-1)).slice(-500) });
     if (worker === 'parent') {
-      if (previous === 0) return call('task', { agent: active, prompt: 'Check the fixture and report the outcome.' });
+      if (previous === 0) {
+        eventId = JSON.stringify(body.messages.at(-1)).match(/tui:[a-z0-9]+:[a-z0-9]+/i)?.[0];
+        return call('task', { agent: active, prompt: 'Check the fixture and report the outcome. Event ' + eventId });
+      }
+      if (sourced && previous === 1) {
+        const taskId = JSON.stringify(body.messages.at(-1)).match(/research-[0-9a-f]{16}/)?.[0];
+        return call('qa_verify_research_result', { taskId });
+      }
+      if (sourced && previous === 2) verdict = JSON.parse(body.messages.at(-1).content);
+      if (stale && previous === 1) writeFileSync(join(workspace, 'changed.js'), '// changed after verification');
       return say('Handoff returned.');
     }
     if (worker === 'coding-worker') return steps[previous]?.() ?? say('Coding checks finished.');
+    if (sourced) {
+      const last = body.messages.at(-1).content;
+      switch (previous) {
+        case 0: return plan(0, 'running');
+        case 1: return call('web_research', { eventId, text: 'Trial measurement', depth: 'basic', minSources: 1, maxQueries: 1, maxFetches: 1 });
+        case 2: return call('web_cite', { url: source.url, claim: source.content, passage: source.content });
+        case 3: return call('declare_claim', { text: source.content, citationIds: [JSON.parse(last).citationId] });
+        case 4: return call('write_report', {});
+        case 5: return plan(1, 'verified');
+        case 6: return call('mark_task_complete', { evidence: 'One verified citation supports the measured value.' });
+        default: return say('Research result ' + JSON.parse(last).taskId);
+      }
+    }
     return previous === 0 ? call('report_blocked', { reason: 'No trusted sources available for this fixture.' })
       : say('Missing evidence.');
   }
@@ -45,7 +76,10 @@ export function createWorkerTrial(workspace) {
     writeFileSync(join(workspace, 'agent-checks.json'), JSON.stringify({
       checks: [{ name: 'fixture', command: 'node verify.js' }],
     }));
-    for (const name of ['coding-worker', 'researcher']) {
+    for (const scenario of ['coding-worker', 'stale', 'researcher', 'sourced']) {
+      stale = scenario === 'stale';
+      sourced = scenario === 'sourced';
+      const name = stale ? 'coding-worker' : sourced ? 'researcher' : scenario;
       active = name;
       transcript.length = 0;
       const response = await fetch(baseUrl + '/api/chat/events', {
@@ -61,13 +95,26 @@ export function createWorkerTrial(workspace) {
       assert.ok(transcript.some(row => row.worker === name), trace);
       if (name === 'coding-worker') {
         assert.match(trace, /worker-check-ok/);
-        assert.match(trace, /Coding checks and task graph verified/);
+        const reply = JSON.parse(result).result;
+        const records = reply.metadata.simOne.codingVerification;
+        assert.deepEqual(reply.data['coding-progress'], [{ taskId: records[0].taskId, stage: 'plan' }]);
+        assert.equal(records?.length, 1, trace);
+        assert.equal(records[0].verified, !stale);
+        if (stale) {
+          assert.match(trace, /No current verified coding result/);
+        } else {
+          assert.equal(reply.text, 'Handoff returned.');
+        }
+      } else if (sourced) {
+        assert.equal(verdict?.verdict, 'pass', trace);
+        assert.ok(verdict.report.includes(source.content));
+        assert.ok(verdict.report.includes(source.url));
       } else {
         assert.match(trace, /inconclusive|Do not present this result as verified/);
       }
-      console.log('Verified packaged delegation to ' + name);
+      console.log('Verified packaged delegation to ' + name + ' (' + scenario + ')');
     }
   }
 
-  return { reply, verify };
+  return { reply, verify, source };
 }

@@ -342,35 +342,39 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
         });
       },
     }),
-    defineTool({
-      name: 'coding_progress_emit',
-      description: 'Emit a sanitized public coding-worker progress event for orchestrator/user visibility.',
-      input: v.object({
-        type: v.string(),
-        summary: v.string(),
-        action: v.optional(v.string()),
-        nextAction: v.optional(v.string()),
-        evidence: v.optional(v.array(v.string())),
-      }),
-      run: async ({ data: args }) => {
-        if (!options.reporter || !options.taskId) {
-          return toToolJson({
-            available: false,
-            summary: 'No coding progress reporter is attached to this worker run.',
-          });
-        }
-        options.reporter.emit({
-          type: readEventType(args.type),
-          taskId: options.taskId,
-          summary: requireString(args.summary, 'summary'),
-          action: readString(args.action),
-          nextAction: readString(args.nextAction),
-          evidence: readStringArray(args.evidence),
-        });
-        return toToolJson({ status: 'emitted' });
-      },
-    }),
+    createCodingProgressTool(options),
   ];
+}
+
+export function createCodingProgressTool(options: Pick<CodingRepoToolsOptions, 'reporter' | 'taskId'>) {
+  return defineTool({
+    name: 'coding_progress_emit',
+    description: 'Emit a sanitized public coding-worker progress event for orchestrator/user visibility.',
+    input: v.object({
+      type: v.string(),
+      summary: v.string(),
+      action: v.optional(v.string()),
+      nextAction: v.optional(v.string()),
+      evidence: v.optional(v.array(v.string())),
+    }),
+    run: async ({ data: args }) => {
+      if (!options.reporter || !options.taskId) {
+        return toToolJson({
+          available: false,
+          summary: 'No coding progress reporter is attached to this worker run.',
+        });
+      }
+      options.reporter.emit({
+        type: readEventType(args.type),
+        taskId: options.taskId,
+        summary: requireString(args.summary, 'summary'),
+        action: readString(args.action),
+        nextAction: readString(args.nextAction),
+        evidence: readStringArray(args.evidence),
+      });
+      return toToolJson({ status: 'emitted' });
+    },
+  });
 }
 
 export interface ListRepoFilesOptions {

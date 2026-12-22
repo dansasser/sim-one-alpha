@@ -55,6 +55,13 @@ The orchestrator can decide that current or source-backed information is
 needed, but web research is delegated to the Researcher. The orchestrator does
 not directly own the web-search path.
 
+Only retrievals recorded by the worker can supply source text. A citation
+must match a passage in that record. QA checks the task report and ledger
+against the same delivery before the orchestrator uses them. A missing
+report or a task ID from another delivery cannot earn a pass. In Flue 2.3.1,
+the parent owns the finish hook. The delegated researcher uses its bound
+tools for retrieval and settlement.
+
 ### Coding Worker
 
 The Coding Worker is a lead worker for repository tasks. It executes coding
@@ -77,6 +84,25 @@ repository jobs, the settlement rules hold). The loop is bounded by budget
 profiles, per-node attempt caps, and no-progress detection, so it cannot run
 eternally. See the [Goal-Graph Coding Core](goal-graph-coding-core.md)
 specification.
+
+The Flue 2.3.1 delegate advances its goal loop through `run_checks`.
+The parent checks the completed task, successful check receipt and current
+workspace digest at the end of the delivery. It records the task ID and
+verdict in `metadata.simOne.codingVerification`. A mismatch prompts a
+correction. A successful check does not trigger another model response.
+This check covers graph and workspace freshness only. It does not attest
+to a Git diff, approval history or release artifacts.
+
+To exercise both workers, run `pnpm run test:http` after building on Linux
+with Bubblewrap. The packaged gateway delegates to real worker sessions.
+A local deterministic model drives a passing coding check, a change after
+the check, research with insufficient evidence, and a verified citation
+from a loopback search provider. The trial uses no live search credentials.
+
+The orchestrator owns a Flue data writer for `coding-progress`. The
+worker publishes a task identifier and a stage from a fixed list through
+that writer. The terminal updates one checkpoint per task during streaming
+and reconstructs it from the same public fields on reconnect.
 
 The worker owns the tools needed for repository inspection, code intelligence,
 planning, task memory, file changes, verification, Git operations, GitHub

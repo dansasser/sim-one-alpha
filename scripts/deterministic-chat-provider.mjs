@@ -22,6 +22,13 @@ export async function startDeterministicChatProvider(options = {}) {
       for await (const chunk of request) {
         if (options.reply) chunks.push(chunk);
       }
+      if (options.source && request.method === 'POST' &&
+          ['/api/web_search', '/api/web_fetch'].includes(request.url)) {
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify(request.url === '/api/web_search'
+          ? { results: [options.source] } : options.source));
+        return;
+      }
       if (request.method !== 'POST' || request.url !== '/v1/chat/completions') {
         response.writeHead(404, { 'content-length': '0' });
         response.end();

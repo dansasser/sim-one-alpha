@@ -193,6 +193,30 @@ fn fresh_reset_materializes_visible_history_and_settlements() {
 }
 
 #[test]
+fn coding_progress_updates_one_public_line_per_task_and_survives_replay() {
+    let mut document = TranscriptDocument::default();
+    for stage in ["plan", "verification", "private stage"] {
+        document.apply_chunk(&chunk(serde_json::json!({
+            "type": "data-part", "name": "coding-progress", "submissionId": "work-1",
+            "data": {"taskId":"private-id", "stage":stage, "summary":"private text"}
+        })));
+    }
+    let live = rendered(&document);
+    assert_eq!(live, "log: Coding · Verification");
+    let mut replay = TranscriptDocument::default();
+    replay.apply_chunk(&chunk(serde_json::json!({
+        "type": "conversation-reset", "batch": 1,
+        "snapshot": {"messages": [{
+            "role": "assistant", "purpose": "assistant", "display":"visible",
+            "submissionId": "work-1", "parts": [
+                {"type":"data-coding-progress","data":{"taskId":"private-id","stage":"verification"}}
+            ]
+        }]}
+    })));
+    assert_eq!(rendered(&replay), live);
+}
+
+#[test]
 fn reconnected_worker_names_match_live_handoffs_without_showing_private_fields() {
     let mut document = TranscriptDocument::default();
     document.apply_chunk(&chunk(serde_json::json!({

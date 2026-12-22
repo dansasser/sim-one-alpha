@@ -10,6 +10,11 @@ The repo-level implementation guide is `docs/architecture/tui-cli-session-flow.m
 
 The lower edge of the transcript shows which activities are running, even while you scroll back. On a narrow screen, `Coding +1` means one more activity is running alongside Coding. The transcript keeps the individual entries and durations. A worker marked `returned` has handed control back to SIM-ONE. Check the orchestrator's final response for the outcome, including the verdict of any source check. If the turn ends before a result arrives, the activity shows `no result`.
 
+When the coding worker emits progress, the transcript updates a single
+checkpoint for each task, such as `Coding · Verification`. This label
+describes the current stage. Only the final result reports whether the
+checks passed.
+
 ## Product Commands
 
 ```sh

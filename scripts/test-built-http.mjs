@@ -60,7 +60,7 @@ try {
   const project = join(codingWorkspaceRoot, 'project');
   mkdirSync(project);
   const trial = createWorkerTrial(project);
-  deterministicChatProvider = await startDeterministicChatProvider({ reply: trial.reply });
+  deterministicChatProvider = await startDeterministicChatProvider({ reply: trial.reply, source: trial.source });
 
   child = spawn(process.execPath, nodeArgs, {
     cwd: runtimeRoot,
@@ -68,6 +68,8 @@ try {
       ...process.env,
       ...modelEnv,
       RUNPOD_CHAT_BASE_URL: deterministicChatProvider.baseUrl,
+      OLLAMA_API_KEY: 'built-http-test-key',
+      OLLAMA_WEB_SEARCH_BASE_URL: new URL(deterministicChatProvider.baseUrl).origin,
       GOROMBO_RUNTIME_ROOT: runtimeRoot,
       PORT: String(port),
       API_SECRET: requestSecret,

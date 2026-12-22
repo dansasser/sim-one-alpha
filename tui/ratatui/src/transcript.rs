@@ -283,6 +283,9 @@ impl TranscriptDocument {
                         .push_str(delta);
                 }
             }
+            "data-part" if chunk.value["name"] == "coding-progress" => {
+                self.apply_coding_progress(&exchange_id, &submission_id, &chunk.value["data"]);
+            }
             "tool-input" => self.start_tool_activity(&exchange_id, &submission_id, chunk),
             "tool-output" | "tool-output-error" => {
                 self.complete_tool_activity(&exchange_id, &submission_id, chunk);
@@ -389,6 +392,9 @@ impl TranscriptDocument {
                             },
                         );
                     }
+                    Some("data-coding-progress") => {
+                        self.apply_coding_progress(&exchange_id, submission_id, &part["data"]);
+                    }
                     Some("dynamic-tool") => {
                         self.apply_materialized_tool(&exchange_id, submission_id, part)
                     }
@@ -407,6 +413,46 @@ impl TranscriptDocument {
                 None,
             );
         }
+    }
+
+    // Keep only the latest checkpoint per task. Never render model-authored
+    // summaries, raw arguments, paths or task IDs as a status label.
+    fn apply_coding_progress(
+        &mut self,
+        exchange_id: &str,
+        submission_id: &str,
+        data: &serde_json::Value,
+    ) {
+        let Some(task) = data["taskId"].as_str() else {
+            return;
+        };
+        let stage = match data["stage"].as_str() {
+            Some("protocols") => "Protocols",
+            Some("plan") => "Plan",
+            Some("triage") => "Inspection",
+            Some("implementer") => "Implementation",
+            Some("test-debug") => "Debugging",
+            Some("review") => "Review",
+            Some("verification") => "Verification",
+            Some("approval") => "Approval",
+            Some("github") => "GitHub",
+            Some("work") => "Work",
+            _ => return,
+        };
+        self.upsert_activity(
+            exchange_id,
+            TranscriptActivity {
+                id: format!("coding-progress:{submission_id}:{task}"),
+                kind: TranscriptActivityKind::Log,
+                name: "Coding".to_string(),
+                status: TranscriptActivityStatus::Completed,
+                started_at: None,
+                completed_at: None,
+                duration_ms: None,
+                preview: Some(format!("Coding · {stage}")),
+                error: None,
+            },
+        );
     }
 
     fn apply_diagnostic_message(&mut self, message: &serde_json::Value) {

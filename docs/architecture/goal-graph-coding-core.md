@@ -14,6 +14,15 @@ second authority. The `flue-coding-agent` repository is the source of
 substance — its tools, skills, instruction contracts, and state machinery —
 and the SIM-ONE Alpha Coding Worker is the only surface that ships.
 
+## Implementation notes
+
+SIM-ONE uses the standalone agent's goal loop inside the existing worker.
+The later standalone job lifecycle revision `dd6655c` also informs the
+read-loop guard and Connect session settings. Flue task submissions own
+the job lifecycle here. The optional [Connect Brain Astra card](model-system.md#connect-brain-and-qwen)
+matches the standalone profile. See [Worker System](worker-system.md) for
+delegated verification and the packaged regression trial.
+
 ## Authoritative Sources
 
 - `dansasser/flue-coding-agent` at `main` (`25ae034`), local clone at
@@ -59,8 +68,8 @@ These hold before, during, and after the integration:
 
 ## Current Baseline
 
-The present Coding Worker lead (`src/engine/workers/coding-worker/`, Flue v2
-shape) runs a bounded sequential phase loop:
+The pre-migration Coding Worker lead (`src/engine/workers/coding-worker/`, Flue v2
+shape) ran a bounded sequential phase loop:
 
 ```text
 triage -> plan -> implement -> verify/debug -> review -> github actions
@@ -136,9 +145,7 @@ worker:
 
 The goal-graph core runs on the model the `flue-coding-agent` proved out:
 `qwen4-35b-a3b-512k` served through the Gorombo Connect OpenAI-compatible
-endpoint. SIM-ONE Alpha has no `gorombo-connect` route today (providers are
-codex-brain, ollama-cloud, ollama-local, onnx-local, runpod), so the
-integration adds one:
+endpoint. The integration supplies the following model route.
 
 - A `gorombo-connect` provider module under `src/core/models/providers/`
   following the existing provider pattern.

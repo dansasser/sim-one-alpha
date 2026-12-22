@@ -14,6 +14,7 @@ import {
   useSkill,
   useSubagent,
   useTool,
+  useDataWriter,
   useDelivery,
   useResponseFinish,
   useAgentFinish,
@@ -122,6 +123,7 @@ export function createOrchestratorComposition(
   runtimeCapabilities?: RuntimeCapabilitySnapshot,
   scopeId: string | (() => string) = randomUUID(),
   onReviewed?: (taskId: string) => void,
+  onProgress?: (progress: { taskId: string; stage: string }) => void,
 ): OrchestratorComposition {
   const resolvedRuntimeCapabilities = resolveRuntimeCapabilitySnapshot(
     env,
@@ -172,6 +174,7 @@ export function createOrchestratorComposition(
     createCodingWorkerSubagent({
       workspaceRoot: resolveCodingWorkerWorkspaceRoot(env),
       stateRoot: runtimePaths.codingWorkerState,
+      onProgress,
       get goalGraphStore() {
         return codingDeliveryStore(env, typeof scopeId === 'function' ? scopeId() : scopeId);
       },
@@ -251,7 +254,13 @@ export function Orchestrator(_props: AgentProps): string {
   // time so the first call cannot write to the empty or previous scope.
   let scopeId = savedScope;
   let reviewed = savedReviews;
+  const [savedVerification, setVerification] = usePersistentState<{ taskId: string; verified: boolean }[]>(
+    'coding-verification', [],
+  );
+  let codingVerification = savedVerification;
   useAgentStart(() => {
+    codingVerification = [];
+    setVerification(codingVerification);
     scopeId = randomUUID();
     reviewed = [];
     setScopeId(scopeId);
@@ -266,7 +275,8 @@ export function Orchestrator(_props: AgentProps): string {
     reviewed = [...reviewed, id];
     setReviewed(reviewed);
   };
-  const composition = createOrchestratorComposition(process.env, undefined, activeScope, markReviewed);
+  const publishProgress = useDataWriter('coding-progress');
+  const composition = createOrchestratorComposition(process.env, undefined, activeScope, markReviewed, publishProgress);
   useAgentFinish(async (ctx) => {
     if (!scopeId || !ctx.response.toolCalls.some((call) => call.tool === 'task')) return;
     const codingRuns = await codingDeliveryStore(process.env, scopeId).list();
@@ -277,12 +287,14 @@ export function Orchestrator(_props: AgentProps): string {
         && state.lastCheck?.passed && state.lastCheck.workspaceDigest
         && state.lastCheck.workspaceDigest === await workspaceDigest(resolveCodingWorkerWorkspaceRoot(process.env));
       markReviewed(run.taskId);
+      // Appending on success would ask the model to repeat the answer.
+      codingVerification = [...codingVerification, { taskId: run.taskId, verified: Boolean(verified) }];
+      setVerification(codingVerification);
+      if (verified) continue;
       ctx.append({
         kind: 'signal',
         type: 'coding-verification',
-        body: verified
-          ? 'Coding checks and task graph verified for ' + run.taskId + '. Summarize the recorded evidence.'
-          : 'No current verified coding result for ' + run.taskId + '. Do not claim completion. Report the outstanding work or blocker.',
+        body: 'No current verified coding result for ' + run.taskId + '. Do not claim completion. Report the outstanding work or blocker.',
       });
     }
     const scope = researchScope(process.env, scopeId);
@@ -321,6 +333,7 @@ export function Orchestrator(_props: AgentProps): string {
       modelSpecifier: composition.model,
       usage: response.usage,
       toolCallCount: response.toolCalls.length,
+      ...(codingVerification.length ? { codingVerification } : {}),
     },
   }));
   return [
@@ -446,7 +459,7 @@ For coding-related work, including repository work and GitHub work through the C
 
 For runtime capability lifecycle requests, delegate with the Flue task tool using agent: "capability-manager" and include the persisted normalized message \`eventId\`. The main agent does not own direct capability mutation tools. The capability-manager owns list, inspect, validate, add, update, enable, disable, and remove through the shared lifecycle service and trusted approval service. Its tools reload the applicable protocol bundle from trusted SQLite state and fail closed when the event or protocol context is unavailable.
 
-Use \`load_protocols\` before final reasoning. The result is a JSON string containing a \`ProtocolBundle\`. Parse it and include the parsed object as \`protocolBundle\` when delegating to \`coding-worker\`. When delegating to \`capability-manager\`, include the persisted event id instead; trusted application code reloads and applies that event's protocol directives.
+Call \`load_protocols\` once for the current event before other tools, delegation, or final reasoning. A successful result satisfies the protocols-first directive for this event. Do not reload it. Apply the rules and proceed immediately. For coding, call \`task\` with agent \`coding-worker\` and include the task and the returned \`protocolBundle\` inside the prompt string. When delegating to \`capability-manager\`, include the persisted event id instead; trusted application code reloads and applies that event's protocol directives.
 
 Use \`retrieve_memory\` when stored conversation, project, or user context would materially help. Pass delegated findings into the final answer, and mention \`providerFailures\` when they affect confidence.`;
 }

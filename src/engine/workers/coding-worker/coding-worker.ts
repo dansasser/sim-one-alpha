@@ -52,7 +52,8 @@ import { createCodingTaskMemoryTools } from '../../../engine/workers/coding-work
 import { createCodingScheduleTools } from '../../../engine/workers/coding-worker/tools/coding-schedule-tools.js';
 import { createCodingRuntimeConfigurationTools } from '../../../engine/workers/coding-worker/tools/coding-runtime-configuration-tools.js';
 import { getStructuredMemoryEngine } from '../../../engine/memory/structured-memory-runtime.js';
-import { createCodingRepoTools } from '../../../engine/workers/coding-worker/tools/coding-repo-tools.js';
+import { InMemoryCodingProgressReporter } from './events/progress-reporter.js';
+import { createCodingProgressTool, createCodingRepoTools } from '../../../engine/workers/coding-worker/tools/coding-repo-tools.js';
 import { createCodingRepoWorkflowTools } from '../../../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
 import { createCodingWorkerLoopDelegate } from '../../../engine/workers/coding-worker/workflow/loop.js';
 import type { CodingWorkspaceTargetInput } from '../../../engine/workers/coding-worker/repo/workspace-target.js';
@@ -95,6 +96,7 @@ export interface CodingWorkerSubagentOptions extends CodingWorkspaceTargetInput 
   goalGraphBudgets?: GoalLoopBudgets;
   /** Injected task-run store (tests); defaults to the state-root JSON store. */
   goalGraphStore?: CodingTaskRunStore;
+  onProgress?: (progress: { taskId: string; stage: string }) => void;
 }
 
 export interface CodingWorkerComposition {
@@ -240,7 +242,6 @@ function mountCodingWorkerGoalGraphCore(
     store?: CodingTaskRunStore;
   },
 ): string {
-  mountCodingWorkerComposition(composition);
 
   const delivery = useDelivery();
   const target = resolveCodingWorkspaceTarget({ ...options.target, workspaceRoot: options.workspaceRoot });
@@ -261,6 +262,26 @@ function mountCodingWorkerGoalGraphCore(
     ...(options.budgets ? { budgets: options.budgets } : {}),
     ...(options.store ? { store: options.store } : {}),
   });
+
+  // Only the root agent can declare a Flue data writer. Publish a closed
+  // vocabulary of stages, never the worker's free-form summary or evidence.
+  const reporter = new InMemoryCodingProgressReporter();
+  const progressTool = createCodingProgressTool({
+    taskId: context.taskId,
+    reporter: {
+      events: () => reporter.events(),
+      emit(event) {
+        reporter.emit(event);
+        const stage = event.type.split('.')[1];
+        const allowed = ['protocols', 'plan', 'triage', 'implementer', 'test-debug', 'review', 'verification', 'approval', 'github'];
+        options.target?.onProgress?.({
+          taskId: context.taskId,
+          stage: stage && allowed.includes(stage) ? stage : 'work',
+        });
+      },
+    },
+  });
+  mountCodingWorkerComposition(composition, progressTool);
 
   for (const tool of createGoalGraphTools({
     getSandbox,
@@ -466,9 +487,10 @@ CodingWorker.agentName = 'coding-worker';
 
 function mountCodingWorkerComposition(
   composition: CodingWorkerComposition,
+  progressTool: ToolDefinition,
 ): void {
   for (const tool of composition.tools) {
-    useTool(tool);
+    useTool(tool.name === progressTool.name ? progressTool : tool);
   }
   for (const skill of composition.skills) {
     useSkill(skill);

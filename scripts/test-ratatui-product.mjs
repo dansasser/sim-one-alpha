@@ -941,7 +941,7 @@ function assertPackagedTranscriptResume(output) {
     transcriptFixture.finalLineOne,
     transcriptFixture.finalLineTwo,
     'tool: repository_status completed in 31ms',
-    'task: researcher completed in 1.2s',
+    'task: Research returned in 1.2s',
   ]) {
     assertOccurrenceCount(output, visible, 1, `restored transcript did not render ${visible} exactly once`);
   }
