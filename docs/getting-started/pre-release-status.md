@@ -1,9 +1,8 @@
 # Pre-Release Status
 
-SIM-ONE Alpha `0.1.0 Beta` is not published. This page separates behavior
-available in the source checkout from release dependencies that must be
-completed before the README installation and onboarding contract becomes
-runnable.
+The [Linux terminal prerelease](installation.md) is `0.1.0-alpha.1`.
+It uses manual credential setup and covers Ubuntu 24.04 x86-64 including
+WSL2. The separate `0.1.0 Beta` release remains gated below.
 
 ## Available In Source
 
@@ -27,7 +26,7 @@ no per-run deferral path.
 | ID | Release dependency | Pre-release status | Graph owner | Scope |
 | --- | --- | --- | --- | --- |
 | `REL-FLUE-001` | Complete Flue beta to Flue 2 migration across runtime, persistence, clients, packaging, tests, and documentation | Implementation and documentation stacks are complete on the migration branch; final full-suite and real product/connector verification remains in `verify-flue-v2-production-migration` | `verify-flue-v2-production-migration` | Required |
-| `REL-PKG-001` | Release archive, `sim-one.sh`, and checksums | Not published | `implement-sim-one-onboarding-distribution` | Required |
+| `REL-PKG-001` | Release archive, `sim-one.sh`, and checksums | Linux alpha installer and checksums only. Beta remains gated | `implement-sim-one-onboarding-distribution` | Required |
 | `REL-PKG-002` | Integrity-verified packaged installation | Awaits versioned release assets | `implement-sim-one-onboarding-distribution` | Required |
 | `REL-ONB-001` | Packaged onboarding interface and `sim-one install` | Unavailable in the current CLI | `implement-sim-one-onboarding-distribution` | Required |
 | `REL-OPS-001` | `sim-one config`, `doctor`, `status`, `start`, `restart`, and `stop` | Unavailable in the current CLI | `implement-sim-one-onboarding-distribution` | Required |
@@ -95,11 +94,10 @@ publication.
 
 ## Release Contract
 
-At publication, a version-pinned and checksum-verified installer opens
+At beta publication, a version-pinned and checksum-verified installer opens
 onboarding, collects provider and integration credentials, validates the
 gateway with a real model response, and enters the first secure terminal
 session. Connector pairing follows from that authenticated session.
 
-Until those release gates are complete, use
-[Build From Source](installation.md#build-from-source) and treat package-only
-commands as unavailable.
+Use the [Linux alpha installer](installation.md#packaged-installation) or
+[build from source](installation.md#build-from-source) for file-based setup.

@@ -1,6 +1,6 @@
 # SIM-ONE Alpha
 
-[![Version](https://img.shields.io/badge/version-0.1.0--beta-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.0--alpha.1-blue)](CHANGELOG.md)
 [![CI](https://github.com/dansasser/sim-one-alpha/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/dansasser/sim-one-alpha/actions/workflows/ci.yml)
 [![Gorombo](https://img.shields.io/badge/by-Gorombo-black)](https://gorombo.com)
 ![Node.js](https://img.shields.io/badge/node-%3E%3D22.18-brightgreen)
@@ -15,11 +15,11 @@
 
 SIM-ONE Alpha is a protocol-governed AI employee from [Gorombo](https://gorombo.com), built with [Flue](https://flueframework.com/) and the [SIM-ONE Framework](https://simoneframework.org). It is the base architecture behind Gorombo's AI Employees: a self-hosted runtime that combines protocols, memory, RAG, workers, tools, schedules, connectors, approvals, and local computer control so AI employees can receive work, learn as they work, and act through governed execution paths.
 
-> **Pre-release notice:** SIM-ONE Alpha `0.1.0 Beta` has not been published.
-> The release package and `sim-one.sh` installer are not available yet. The
-> repository can be built from source, while packaged onboarding, service
-> commands, the Web UI, Discord, and full release protocol enforcement remain
-> release gates. See [Pre-Release Status](docs/getting-started/pre-release-status.md).
+> **[Install the Linux terminal prerelease](#quick-start)** · `v0.1.0-alpha.1`
+> includes the Flue 2 orchestrator, coding and research workers, durable
+> sessions and shared Doc Index. It uses file-based setup. Interactive
+> onboarding, service management, Web UI, Discord and full beta protocol
+> enforcement remain [beta release gates](docs/getting-started/pre-release-status.md).
 
 ## Table of Contents
 
@@ -47,7 +47,7 @@ SIM-ONE Alpha is a protocol-governed AI employee from [Gorombo](https://gorombo.
 
 ## Status
 
-SIM-ONE Alpha is the base architecture behind [Gorombo](https://gorombo.com)'s AI Employees. The pre-release source provides the `sim-one` CLI, SIM-ONE terminal UI, gateway API, Telegram connector, scheduled jobs, runtime capability management, memory/RAG, worker delegation, protocol loading, and approval-gated Git and GitHub actions. Packaging and the remaining release gates are tracked in [Pre-Release Status](docs/getting-started/pre-release-status.md).
+SIM-ONE Alpha is the base architecture behind [Gorombo](https://gorombo.com)'s AI Employees. The pre-release source provides the `sim-one` CLI, SIM-ONE terminal UI, gateway API, Telegram connector, scheduled jobs, runtime capability management, memory/RAG, worker delegation, protocol loading, and approval-gated Git and GitHub actions. The Linux prerelease and beta release gates are tracked in [Pre-Release Status](docs/getting-started/pre-release-status.md).
 
 ## What Is SIM-ONE Alpha?
 
@@ -149,26 +149,65 @@ That is the SIM-ONE Alpha difference: security and governance are part of the ru
 
 ## Quick Start
 
-The `0.1.0 Beta` release package and `sim-one.sh` are not published yet. For
-pre-release evaluation, follow [Build From Source](#build-from-source), then
-launch the locally built `sim-one` command. The packaged first-run experience,
-including credential collection, onboarding, first chat, and conversational
-connector pairing, is documented in
-[Pre-Release Status](docs/getting-started/pre-release-status.md) until the
-versioned, checksum-verified release assets are available.
+Install in a Linux terminal on **Ubuntu 24.04 x86-64**, including Ubuntu
+under WSL2. Keep the runtime on the Linux filesystem. Allow 3 GB of free
+space for a fresh install. Node.js, the terminal UI, the memory engine and
+the embedding model are bundled. You supply your own model credentials.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git python3 bubblewrap
+/usr/bin/bwrap --ro-bind / / --unshare-all --share-net -- /bin/true
+```
+
+If the last command fails, follow the [Ubuntu sandbox instructions](docs/getting-started/installation.md#linux-coding-worker-sandbox)
+before continuing. Download and check the [versioned release](https://github.com/dansasser/sim-one-alpha/releases/tag/v0.1.0-alpha.1)
+as your normal user in a fresh directory.
+
+```bash
+(
+  set -e
+  cd "$(mktemp -d)"
+  release=https://github.com/dansasser/sim-one-alpha/releases/download/v0.1.0-alpha.1
+  curl -fLO "$release/sim-one.sh"
+  curl -fLO "$release/SHA256SUMS"
+  sha256sum --check --ignore-missing SHA256SUMS
+  sh sim-one.sh
+)
+```
+
+The installer verifies the archive before extracting it. Open
+`~/.gorombo/sim-one.config` in your editor and fill in the existing
+`GOROMBO_BRAIN_API_KEY=` line with your Connect Brain key. Keep this file
+private. For a different provider, change `models.primary` in
+`~/.gorombo/gorombo.config.json` and supply the matching
+[model credentials](#select-models). Only the selected model needs a key.
+
+```bash
+export PATH="$HOME/.gorombo:$PATH"
+sim-one
+```
+
+The PATH change lasts for this shell. You can always run
+`~/.gorombo/sim-one` directly. Wait for **agent: ready**, then try one of
+these requests in the terminal.
+
+- **Research** — “Check local knowledge first. Research Titan’s orbital period, open the source page and cite the passage you used.”
+- **Code** — Put a scratch project in `~/.gorombo/workspace/`, then ask “Ask the coding worker to inspect this project and identify its test command. Don’t change any files.”
+- **Resume** — Type `/rename First run`, then `/exit`. Reopen with `sim-one --session "First run"`. Use `/sessions` to find other conversations.
+
+DuckDuckGo and the built-in page reader are the default research tools.
+Paid search is opt-in. [Configure research and shared knowledge](#coding-and-research-in-the-terminal)
+to change providers or review how Doc Index retains evidence.
 
 ## Installation
 
 ### Install With `sim-one.sh`
 
-The packaged installer is the release installation method, but it is not
-published during this pre-release. Publication requires a versioned release
-archive, `sim-one.sh`, checksums, and an integrity-verified download procedure.
-It installs the runtime, terminal interface, `sim-one` command,
-structured-memory engine, and local assets under `~/.gorombo/`, then continues
-through onboarding to the first working conversation. See
-[Installation](docs/getting-started/installation.md) for the release contract
-and the currently available source-build path.
+[Quick Start](#quick-start) covers the packaged first run. For an existing
+installation, exit the TUI and follow the [upgrade, offline and rollback
+instructions](docs/getting-started/installation.md#update-an-existing-installation).
+The installer never edits your shell profile.
 
 ### Build From Source
 
@@ -190,7 +229,10 @@ Clone the repository:
 ```bash
 git clone https://github.com/dansasser/sim-one-alpha.git
 cd sim-one-alpha
+install -m 600 sim-one.config.example sim-one.config
 ```
+
+Set the [model card](#select-models) in `src/core/config/gorombo.config.json` and its key in `sim-one.config` before building. The source seed selects MiniMax with a Codex Brain backup. For Astra alone, set `models` to `{"primary":"connect-brain-astra"}`.
 
 Choose either npm or pnpm for the build.
 
@@ -208,11 +250,9 @@ npm --prefix sim-one-cli run build
 #### pnpm
 
 ```bash
-pnpm install
-pnpm fetch-embedding-model
-pnpm run build
-pnpm run build:tui
-pnpm run build:cli
+pnpm install --frozen-lockfile
+pnpm run fetch-embedding-model
+pnpm run build:all
 ```
 
 Start SIM-ONE with:
@@ -246,7 +286,7 @@ source build uses these checkout-local files:
 Edit the source seed before building; rebuilding replaces the generated JSON
 copy. Create `sim-one.config` from the example and keep it mode `0600`.
 Rebuilding copies it into the local `.gorombo` runtime. Public packages contain
-only the example; onboarding creates the installed owner file. Do not commit
+only the example. The installer creates a private owner file from it. Do not commit
 `sim-one.config`, expose its values to an agent, or place credentials in
 `gorombo.config.json`.
 
@@ -319,6 +359,8 @@ Available agentic-chat card keys:
 
 | Model card | Provider credentials |
 | --- | --- |
+| `connect-brain-astra` (Linux package default) | `GOROMBO_BRAIN_API_KEY` |
+| `qwen4-35b-a3b-512k-gorombo-connect` | `GOROMBO_CONNECT_API_KEY` |
 | `minimax-m3-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `deepseek-v4-pro-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `qwen3-5-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
@@ -814,7 +856,7 @@ private reporting paths above.
 ## Changelog
 
 User-visible changes are recorded in the [Changelog](CHANGELOG.md), beginning
-with **SIM-ONE Alpha 0.1.0 - Beta Release**.
+with **SIM-ONE Alpha 0.1.0-alpha.1**.
 
 ## License
 

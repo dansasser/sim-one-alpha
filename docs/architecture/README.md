@@ -42,6 +42,7 @@ runtime flow or inspect a specific subsystem.
 | Document | Scope |
 | --- | --- |
 | [Memory System](memory-system.md) | Rust/WebAssembly structured memory, SQLite durability, trusted scope, retrieval, and tests |
+| [Research and Shared Knowledge](research-knowledge.md) | Search providers, page retrieval, shared Doc Index access and retention |
 | [Retrieval And Research](retrieval-and-research.md) | RAG ownership, document indexing, embeddings, web research, caching, and context packing |
 | [Model System](model-system.md) | Provider registration, model cards, runtime selection, and context-budget metadata |
 | [Session Context Budget](session-context-budget.md) | Flue 2 conversations, product-session generations, persistence, compaction, retrieval allocation, and session commands |

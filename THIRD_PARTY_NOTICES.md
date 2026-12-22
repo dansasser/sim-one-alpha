@@ -12,7 +12,7 @@ upstream license files.
 
 | Component | Version or revision | License | Project |
 | --- | --- | --- | --- |
-| Flue packages | 1.0.0-beta.1 | Apache-2.0 | [withastro/flue](https://github.com/withastro/flue) |
+| Flue packages | 2.3.1 | Apache-2.0 | [withastro/flue](https://github.com/withastro/flue) |
 | Ratatui | 0.30.2 | MIT | [ratatui/ratatui](https://github.com/ratatui/ratatui) |
 | ratatui-textarea | 0.9.2 | MIT | [ratatui/ratatui-textarea](https://github.com/ratatui/ratatui-textarea) |
 | Apache Arrow | 18.1.0 | Apache-2.0 | [apache/arrow](https://github.com/apache/arrow) |

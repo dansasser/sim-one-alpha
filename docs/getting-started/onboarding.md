@@ -5,7 +5,9 @@ This document defines the packaged onboarding contract for SIM-ONE Alpha
 available in the pre-release source checkout. See
 [Pre-Release Status](pre-release-status.md).
 
-## Release Entry Point
+The Linux alpha uses [file-based setup](installation.md#packaged-installation). Launch it with `~/.gorombo/sim-one`. The rest of this page describes the beta contract.
+
+## Beta Release Entry Point
 
 The version-pinned, checksum-verified packaged installer opens onboarding
 automatically. The release command can reopen it when an integration needs
