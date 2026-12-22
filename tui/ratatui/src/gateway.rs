@@ -123,9 +123,7 @@ fn resolve_server_path_with_root(
         return resolve_runtime_path(runtime_root, Path::new(&path));
     }
 
-    Ok(runtime_root
-        .join("sim-one-alpha")
-        .join("server.mjs"))
+    Ok(runtime_root.join("sim-one-alpha").join("server.mjs"))
 }
 
 pub fn read_gateway_port_from_config(path: &Path) -> Option<u16> {
@@ -143,11 +141,10 @@ fn start_server(
     port: u16,
     runtime_root: &Path,
 ) -> Result<StartedServer, String> {
-    let server_arg = server_path
-        .canonicalize()
-        .unwrap_or_else(|_| server_path.to_path_buf());
+    // resolve_server_path_with_root already returns an absolute path. On
+    // Windows canonicalize adds a verbatim prefix Node rejects on startup.
     let mut command = Command::new(resolve_node_executable()?);
-    command.arg(server_arg);
+    command.arg(server_path);
     command.env("GOROMBO_RUNTIME_ROOT", runtime_root);
     command.env("PORT", port.to_string());
     command.current_dir(runtime_root);
@@ -238,7 +235,12 @@ fn resolve_runtime_path(runtime_root: &Path, path: &Path) -> Result<PathBuf, Str
                     path.display()
                 ));
             }
-            Component::RootDir | Component::Prefix(_) => unreachable!(),
+            Component::RootDir | Component::Prefix(_) => {
+                return Err(format!(
+                    "Server path must be fully absolute or relative to the runtime root: {}",
+                    path.display()
+                ));
+            }
         }
     }
     Ok(resolved)

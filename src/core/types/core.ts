@@ -8,9 +8,9 @@ export type OrchestratorStatus = 'ok' | 'error';
 
 export type WorkerStatus = 'completed' | 'failed' | 'not_implemented';
 
-export type RagProviderKind = 'memory' | 'web-search' | 'document-index' | 'future-vector' | 'structured-memory';
+export type RagProviderKind = 'memory' | 'web-search' | 'document-index' | 'future-vector' | 'structured-memory' | 'portable-index' | 'github';
 
-export type RetrievalCaller = 'orchestrator' | 'researcher' | 'research-workflow' | 'system';
+export type RetrievalCaller = 'orchestrator' | 'researcher' | 'research-workflow' | 'coding-worker' | 'system';
 
 export interface RegistryDefinition {
   id: string;

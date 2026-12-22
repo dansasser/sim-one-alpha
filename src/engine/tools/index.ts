@@ -1,5 +1,5 @@
 export { addKnowledgeTool, rememberKnowledgeEvent } from '../../engine/tools/knowledge-tool.js';
-export { retrieveContextTool } from '../../engine/tools/rag-tool.js';
+export { createKnowledgeTools } from '../../engine/tools/rag-tool.js';
 export { retrieveMemoryTool } from '../../engine/tools/memory-tool.js';
 export { loadProtocolsTool } from '../../engine/tools/protocol-tool.js';
 export { webResearchTool } from '../../engine/tools/web-research-tool.js';

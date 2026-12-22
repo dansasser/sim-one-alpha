@@ -10,6 +10,7 @@ use crate::app::{
     App, CommandPaletteMouseRegion, MouseRegions, PromptMouseRegion, RenderedTranscriptRow,
     StatusFields, TranscriptRowKind,
 };
+use crate::history::TranscriptActivityStatus;
 use crate::text_wrap::{display_width, display_width_between, wrap_words, WrappedLine};
 use crate::theme::{
     command_palette_command_style, command_palette_description_style,
@@ -17,6 +18,7 @@ use crate::theme::{
     live_assistant_prefix_style, prompt_editor_style, thinking_style, transcript_prefix_style,
     user_prompt_style,
 };
+use crate::transcript::work_label;
 
 const PROMPT_GUTTER_WIDTH: usize = 2;
 const PROMPT_MIN_VISIBLE_ROWS: usize = 2;
@@ -91,6 +93,24 @@ fn render_transcript(frame: &mut Frame<'_>, app: &mut App, area: ratatui::layout
 
     frame.render_widget(paragraph, area);
 
+    // Keep the active handoff visible during scrollback, without taking a
+    // line from the transcript, changing mouse regions or shifting the prompt.
+    if area.height >= 3 {
+        if let Some(work) = active_work(app, area.width.saturating_sub(2) as usize) {
+            let width = display_width(&work) as u16;
+            let bounds = Rect::new(area.right() - width - 1, area.bottom() - 1, width, 1);
+            frame.render_widget(
+                Paragraph::new(Span::styled(
+                    work,
+                    Style::default()
+                        .fg(Color::LightCyan)
+                        .add_modifier(Modifier::BOLD),
+                )),
+                bounds,
+            );
+        }
+    }
+
     let scroll_positions = max_scroll.saturating_add(1);
     let mut scrollbar_state = ScrollbarState::new(scroll_positions)
         .position(app.transcript_scroll())
@@ -100,6 +120,39 @@ fn render_transcript(frame: &mut Frame<'_>, app: &mut App, area: ratatui::layout
         area,
         &mut scrollbar_state,
     );
+}
+
+fn active_work(app: &App, width: usize) -> Option<String> {
+    let mut labels = Vec::new();
+    let mut count = 0;
+    for activity in app
+        .loaded_history_exchanges()
+        .iter()
+        .filter(|exchange| exchange.status == TranscriptActivityStatus::Running)
+        .flat_map(|exchange| &exchange.activities)
+        .filter(|activity| activity.status == TranscriptActivityStatus::Running)
+    {
+        if let Some(label) = work_label(activity) {
+            count += 1;
+            if !labels.contains(&label) {
+                labels.push(label);
+            }
+        }
+    }
+    let first = labels.first()?;
+    let compact = if count == 1 {
+        format!(" {first} ")
+    } else {
+        format!(" {first} +{} ", count - 1)
+    };
+    let summary = if labels.len() == count {
+        format!(" Active · {} ", labels.join(" + "))
+    } else {
+        format!(" {count} active · {} ", labels.join(" + "))
+    };
+    [summary, compact, format!(" {count} active ")]
+        .into_iter()
+        .find(|text| display_width(text) <= width)
 }
 
 fn rendered_transcript_line(row: RenderedTranscriptRow, visible_width: usize) -> Line<'static> {
@@ -224,17 +277,8 @@ fn transcript_content_width(visible_width: usize) -> usize {
 }
 
 fn render_bottom(frame: &mut Frame<'_>, app: &mut App, status_area: Rect, prompt_area: Rect) {
-    let status_style = Style::default()
-        .fg(Color::Green)
-        .add_modifier(Modifier::BOLD);
     let [row_one, row_two] = status_rows(&app.status_fields(), status_area.width as usize);
-    frame.render_widget(
-        Paragraph::new(vec![
-            Line::from(Span::styled(row_one, status_style)),
-            Line::from(Span::styled(row_two, status_style)),
-        ]),
-        status_area,
-    );
+    frame.render_widget(Paragraph::new(vec![row_one, row_two]), status_area);
 
     app.set_prompt_viewport_width(prompt_text_width(prompt_area.width as usize));
     render_prompt(frame, app, prompt_area);
@@ -378,7 +422,43 @@ fn render_prompt(frame: &mut Frame<'_>, app: &mut App, prompt_area: ratatui::lay
     }
 }
 
-fn status_rows(fields: &StatusFields, width: usize) -> [String; STATUS_ROWS] {
+fn status_line(fields: Vec<String>) -> Line<'static> {
+    let mut spans = Vec::new();
+    for field in fields {
+        if !spans.is_empty() {
+            spans.push(Span::styled(
+                STATUS_SEPARATOR,
+                Style::default().fg(Color::DarkGray),
+            ));
+        }
+        if field == "SIM-ONE Alpha" {
+            spans.push(Span::styled(
+                field,
+                Style::default()
+                    .fg(Color::Green)
+                    .add_modifier(Modifier::BOLD),
+            ));
+        } else if let Some((key, value)) = field.split_once(": ") {
+            spans.push(Span::styled(
+                format!("{key}: "),
+                Style::default().fg(Color::Gray),
+            ));
+            let style = match (key, value) {
+                ("tail", "scrolled") => Style::default().fg(Color::Yellow),
+                ("tail", "live") => Style::default().fg(Color::Green),
+                ("context", "unavailable") => Style::default().fg(Color::Gray),
+                ("context", _) => Style::default().fg(Color::LightCyan),
+                _ => Style::default(),
+            };
+            spans.push(Span::styled(value.to_owned(), style));
+        } else {
+            spans.push(Span::raw(field));
+        }
+    }
+    Line::from(spans)
+}
+
+fn status_rows(fields: &StatusFields, width: usize) -> [Line<'static>; STATUS_ROWS] {
     let mut row_one_fields = Vec::new();
     let mut overflow_start = fields.runtime.len();
 
@@ -396,8 +476,17 @@ fn status_rows(fields: &StatusFields, width: usize) -> [String; STATUS_ROWS] {
     row_one_fields.push(fields.messages.clone());
 
     let overflow = &fields.runtime[overflow_start..];
-    let mut row_two_fields = vec![fields.context.clone()];
-    let reserve_tail = joined_status_width(&[fields.context.clone(), fields.tail.clone()]) <= width;
+    let context = if display_width(&fields.context) <= width {
+        fields.context.clone()
+    } else {
+        fields
+            .context
+            .replace("context: ", "ctx: ")
+            .replace("unavailable", "n/a")
+            .replace("remaining", "left")
+    };
+    let reserve_tail = joined_status_width(&[context.clone(), fields.tail.clone()]) <= width;
+    let mut row_two_fields = vec![context];
 
     for field in overflow {
         let mut candidate = row_two_fields.clone();
@@ -407,8 +496,6 @@ fn status_rows(fields: &StatusFields, width: usize) -> [String; STATUS_ROWS] {
         }
         if joined_status_width(&candidate) <= width {
             row_two_fields.push(field.clone());
-        } else {
-            break;
         }
     }
 
@@ -416,10 +503,7 @@ fn status_rows(fields: &StatusFields, width: usize) -> [String; STATUS_ROWS] {
         row_two_fields.push(fields.tail.clone());
     }
 
-    [
-        row_one_fields.join(STATUS_SEPARATOR),
-        row_two_fields.join(STATUS_SEPARATOR),
-    ]
+    [status_line(row_one_fields), status_line(row_two_fields)]
 }
 
 fn joined_status_width(fields: &[String]) -> usize {

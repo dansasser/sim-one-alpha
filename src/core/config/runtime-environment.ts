@@ -152,9 +152,30 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
     requiredWhen: 'The codex-brain model card is selected',
   }),
 
+  define('GOROMBO_BRAIN_API_KEY', 'gorombo-brain', 'secret', 'Connect Brain API credential.', {
+    requiredWhen: 'The Connect Brain card is selected',
+  }),
+  define('GOROMBO_BRAIN_BASE_URL', 'gorombo-brain', 'url', 'OpenAI-compatible Connect Brain base URL.', {
+    defaultDescription: 'https://connect.gorombo.com/brain/v1',
+  }),
+
+  define('GOROMBO_CONNECT_API_KEY', 'gorombo-connect', 'secret', 'Gorombo Connect API credential.', {
+    requiredWhen: 'A Gorombo Connect model card is selected',
+  }),
+  define('GOROMBO_CONNECT_BASE_URL', 'gorombo-connect', 'url', 'OpenAI-compatible Gorombo Connect base URL.', {
+    defaultDescription: 'https://connect.gorombo.com/qwen/v1',
+  }),
+
   define('GOROMBO_WEB_SEARCH_PROVIDER', 'web-search', 'enum', 'Default web-search provider.', {
     defaultDescription: 'ollama',
-    allowedValues: ['ollama'],
+    allowedValues: ['ollama', 'duckduckgo', 'openai'],
+  }),
+  define('GOROMBO_WEB_SEARCH_FALLBACK', 'web-search', 'enum', 'Optional second search provider when evidence is insufficient.', {
+    allowedValues: ['none', 'openai', 'duckduckgo'], defaultDescription: 'none',
+  }),
+  define('GOROMBO_OPENAI_SEARCH_API_KEY', 'web-search', 'secret', 'OpenAI Responses web search credential.'),
+  define('GOROMBO_OPENAI_SEARCH_MODEL', 'web-search', 'string', 'Model for hosted search only.', {
+    defaultDescription: 'gpt-5.4-mini',
   }),
   define('OLLAMA_WEB_SEARCH_BASE_URL', 'web-search', 'url', 'Ollama web-search API base URL.', {
     defaultDescription: 'https://ollama.com',
@@ -170,6 +191,18 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
     defaultDescription: '1',
   }),
 
+  define('GOROMBO_DOC_INDEX_MIN_SCORE', 'research', 'positive-integer', 'Minimum research retention score (1-100).', {
+    defaultDescription: '85',
+  }),
+  define('GOROMBO_DOC_INDEX_MAX_AGE_DAYS', 'research', 'positive-integer', 'Maximum age for new evidence and freshness of recalled sources.', {
+    defaultDescription: '7',
+  }),
+  define('GOROMBO_DOC_INDEX_MIN_RELEVANCE', 'research', 'non-negative-integer', 'Minimum hybrid retrieval score in percent (0-100).', {
+    defaultDescription: '35',
+  }),
+  define('GOROMBO_DOC_INDEX_EMBEDDER', 'research', 'enum', 'Embedding source for curated documents.', {
+    defaultDescription: 'onnx', allowedValues: ['onnx', 'configured'],
+  }),
   define('GOROMBO_RESEARCH_DEPTH', 'research', 'enum', 'Default research depth.', {
     defaultDescription: 'standard',
     allowedValues: ['quick', 'standard', 'deep'],
@@ -200,6 +233,12 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   define('GOROMBO_RESEARCH_MAX_ITERATIONS', 'research', 'positive-integer', 'Maximum research refinement iterations.', {
     defaultDescription: 'Derived from research depth',
   }),
+  define('GOROMBO_RESEARCH_MAX_SEARCHES', 'research', 'positive-integer', 'Maximum web searches per research run.', {
+    defaultDescription: 'Derived from research depth',
+  }),
+  define('GOROMBO_RESEARCH_NODE_ATTEMPT_CAP', 'research', 'positive-integer', 'Maximum attempts per research graph node.', {
+    defaultDescription: 'Derived from research depth',
+  }),
   define('GOROMBO_RESEARCH_SEARCH_TTL_MS', 'research', 'non-negative-integer', 'Search-result cache TTL in milliseconds.', {
     defaultDescription: 'Derived from freshness policy',
   }),
@@ -212,6 +251,9 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   }),
   define('GOROMBO_RESEARCH_CACHE_DB', 'research-cache', 'path', 'Research cache database path within the runtime root.', {
     defaultDescription: 'db/research-cache.sqlite',
+  }),
+  define('GOROMBO_RESEARCH_WORKSPACE_ROOT', 'research', 'path', 'Researcher workspace root within the runtime root.', {
+    defaultDescription: 'researcher/workspace',
   }),
 
   define('GOROMBO_EMBEDDING_MODEL_PATH', 'embeddings', 'path', 'Bundled embedding model directory override.', {
@@ -278,6 +320,9 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   define('TELEGRAM_WEBHOOK_SECRET_TOKEN', 'telegram', 'secret', 'Telegram webhook verification secret.', {
     requiredWhen: 'The Telegram webhook endpoint is enabled',
   }),
+  define('TELEGRAM_API_ROOT', 'telegram', 'url', 'Telegram Bot API root URL.', {
+    defaultDescription: 'https://api.telegram.org',
+  }),
   define('TELEGRAM_APPROVED_USER_IDS', 'telegram', 'csv', 'Telegram user IDs allowed to message the bot.'),
   define('TELEGRAM_ADMIN_USER_IDS', 'telegram', 'csv', 'Telegram user IDs allowed to perform admin actions.'),
   define('TELEGRAM_BOT_USERNAME', 'telegram', 'string', 'Telegram bot username without the at-sign.'),
@@ -316,6 +361,7 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   define('GOROMBO_PROTOCOL_DB_PATH', 'protocols', 'path', 'Protocol database path within the runtime root.', {
     defaultDescription: 'db/protocols.sqlite',
   }),
+  define('GOROMBO_CODING_PROJECT_ID', 'coding-workspace', 'string', 'Owner-selected project scope for coding task memory.'),
   define('GOROMBO_WORKSPACE_ROOT', 'coding-workspace', 'path', 'Coding Worker workspace root within the runtime root.', {
     defaultDescription: 'workspace',
     deprecatedAliases: ['GOROMBO_CODING_WORKSPACE_ROOT', 'GOROMBO_CODING_REPO_PATH'],

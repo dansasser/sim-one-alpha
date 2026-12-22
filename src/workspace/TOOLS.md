@@ -8,7 +8,11 @@ Tool availability is determined by Flue configuration and attached runtime tools
 
 ## Current Main-Agent Capabilities
 
-- `load_protocols`: load applicable protocol directives before final reasoning.
+Managed chats load applicable protocols automatically. Keep protocol decisions with the orchestrator.
+Use retrieve_context for scoped memory, project documents and retained evidence. Use search_doc_index for index-only questions.
+Delegate fresh public repository evidence to the researcher with github_research and general web discovery with web_research.
+Workers can read shared knowledge. Only the orchestrator can retain QA-approved evidence, import a document or remove an entry.
+
 - `retrieve_memory`: retrieve relevant stored context when memory would materially help.
 - `generate_image`: generate or edit an image using Runpod Public Endpoints. Saves the resulting image file to `workspace/images/` and returns the local path and metadata. Requires `RUNPOD_API_KEY`.
 - `record_image_artifact`: persist metadata for an image into SQLite and index it in session memory for retrieval.
@@ -46,7 +50,7 @@ different operations: delegate those with `agent: "capability-manager"`.
 
 ## Required Operating Flow
 
-- Use `load_protocols` before final reasoning, tool use, delegation, or final response.
+- Apply the active protocol directives throughout reasoning, tool use, delegation and response. The orchestrator loads them once before processing each chat event.
 - Use `retrieve_memory` when stored conversation, user, project, or task context would materially improve the response.
 - Use `generate_image` when the user asks for image generation or editing and the Runpod image tool is configured.
 - Use `record_image_artifact` after a successful generation to ensure the artifact is persisted and retrievable.

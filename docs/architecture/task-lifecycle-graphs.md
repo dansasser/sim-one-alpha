@@ -32,9 +32,9 @@ rewrite the other.
   model call.
 - Making the TUI, Telegram, or another connector own agent orchestration.
 - Allowing an agent to approve its own graph mutation or side effect.
-- Using a Flue workflow as the durable TLG scheduler. Each Flue workflow run is
-  a finite function invocation with a recorded result and events; Flue does not
-  checkpoint arbitrary TypeScript execution for step-level resume.
+- Using an application workflow function as the durable TLG scheduler. Flue 2
+  has no framework workflow runtime, and ordinary TypeScript execution does not
+  checkpoint arbitrary steps for resume.
 
 ## Terminology
 
@@ -178,14 +178,14 @@ It schedules ready nodes and invokes Flue surfaces as node executors:
 
 - deterministic application code for validation and state reduction;
 - fresh Flue child sessions for model capsules;
-- named Flue subagent profiles for bounded specialist nodes;
+- named Flue subagent definitions for bounded specialist nodes;
 - registered Flue tools and MCP capabilities through the broker;
 - durable approval interrupts; and
 - typed observation nodes for progress and completion.
 
-Flue workflows may package bounded operations, but they are not the TLG
-checkpointer or scheduler because interrupted workflow functions do not resume
-from arbitrary completed steps.
+Application workflow functions may package bounded operations, but they are
+not the TLG checkpointer or scheduler because interrupted functions do not
+resume from arbitrary completed steps.
 
 ### Evidence And Observation Plane
 
@@ -231,20 +231,23 @@ remain queryable by their durable task and project scope.
 
 ## Coding Task Graph
 
-The existing Coding Worker loop becomes a built-in graph definition:
+The Coding Worker's goal-graph execution core becomes a built-in graph
+definition; see the [Goal-Graph Coding Core](goal-graph-coding-core.md)
+specification. The durable task-run lifecycle still owns intake, approval
+interrupts, evidence, and terminal state:
 
 ```text
 accept and bind task scope
 -> repository preflight
--> triage and plan
--> implementation capsule
+-> plan the task graph
+-> work ready nodes
 -> approval interrupt for mutations
 -> atomic edit application
--> focused verification
--> debug and bounded replan feedback
+-> verify with auto-discovered checks
+-> reopen nodes on failure within bounded budgets
 -> independent code review
 -> conditional Git and GitHub approval/action path
--> completion gate
+-> evidence-gated completion or honest blocked report
 -> completed | blocked | failed | needs-human
 ```
 

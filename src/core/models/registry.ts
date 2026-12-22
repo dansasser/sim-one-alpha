@@ -1,5 +1,6 @@
 ﻿import {
   codexBrainCard,
+  goromboBrainCard,
   deepseekV4ProCard,
   kimik27codeCard,
   minimaxM3Card,
@@ -7,10 +8,17 @@
   nomicEmbedTextLocalCard,
   qwen35Card,
   kimiK26RunpodCard,
+  qwen435bA3b512kGoromboConnectCard,
 } from '../../core/models/catalog.js';
 import { loadGoromboConfig, type LoadGoromboConfigOptions } from '../../core/config/index.js';
 import { resolveModelCardEnv } from '../../core/models/env.js';
-import { codexBrainProviderId, ollamaCloudProviderId, runpodProviderId } from '../../core/models/provider-ids.js';
+import {
+  codexBrainProviderId,
+  goromboBrainProviderId,
+  goromboConnectProviderId,
+  ollamaCloudProviderId,
+  runpodProviderId,
+} from '../../core/models/provider-ids.js';
 import type { AgentModelCard, ModelRegistry, ModelRole } from '../../core/models/types.js';
 
 export interface ModelRegistryOptions extends LoadGoromboConfigOptions {}
@@ -70,7 +78,9 @@ function createModelCards(): AgentModelCard[] {
     qwen35Card,
     kimik27codeCard,
     codexBrainCard,
+    goromboBrainCard,
     kimiK26RunpodCard,
+    qwen435bA3b512kGoromboConnectCard,
     nomicEmbedTextCloudCard,
     nomicEmbedTextLocalCard,
   ];
@@ -99,6 +109,14 @@ function validateModelCardProviderEnv(env: Record<string, unknown>, card: AgentM
 
   if (providerId === runpodProviderId && !cloudKey) {
     throw new Error('RUNPOD_API_KEY is required for RunPod model cards.');
+  }
+
+  if (providerId === goromboBrainProviderId && !cloudKey) {
+    throw new Error('GOROMBO_BRAIN_API_KEY is required for Connect Brain model cards.');
+  }
+
+  if (providerId === goromboConnectProviderId && !cloudKey) {
+    throw new Error('GOROMBO_CONNECT_API_KEY is required for Gorombo Connect model cards.');
   }
 }
 

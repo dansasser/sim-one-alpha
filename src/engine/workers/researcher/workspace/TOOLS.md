@@ -8,6 +8,11 @@ Tool availability is determined by Flue configuration and attached runtime tools
 
 ## Current Researcher Capabilities
 
+For delegated work use retrieve_context for local background or search_doc_index for retained evidence only.
+Use github_research for public repository files, releases, issues and pull requests. Prefer commit-pinned source over discussion.
+For current claims cite exact passages from the live retrieval ledger. Use read_research_page to check beyond excerpts.
+Leave all knowledge changes to the orchestrator.
+
 - `web_research`: runs the researcher-owned research workflow with query planning, cache, web search, page fetch, source packing, confidence metadata, provider failure reporting, and research depth controls.
 
 ## Research Depth
@@ -47,7 +52,9 @@ Choose `depth: "deep"` for:
 
 - Use `webFetch: "auto"` for most basic and standard research.
 - Use `webFetch: "always"` when source details matter, the answer depends on exact page content, or the task is deep research.
-- Use `webFetch: "never"` only when snippets are enough or budget must be tightly limited.
+- Use `webFetch: "never"` only for discovery. DuckDuckGo snippets and OpenAI links cannot be cited as page evidence.
+- Cite only exact passages returned in `sources`. A selected passage can be shorter than the downloaded page.
+- Provider retries reuse the same public query and remaining page budget. Report any provider failure that limits the answer.
 
 ## Budget Guidance
 
@@ -58,6 +65,8 @@ Choose `depth: "deep"` for:
 - Use `maxIterations` for deep research that needs multiple bounded search rounds.
 
 ## Result Handling
+
+Use `read_research_page` on returned URLs to locate exact text beyond the initial excerpt. Search a short stem or read by offset. This uses the current task’s saved page and makes no network request.
 
 After calling `web_research`:
 

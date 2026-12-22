@@ -250,6 +250,54 @@ only the example; onboarding creates the installed owner file. Do not commit
 `sim-one.config`, expose its values to an agent, or place credentials in
 `gorombo.config.json`.
 
+### Coding and research in the terminal
+
+The example owner file uses keyless DuckDuckGo search and a built-in page
+reader. To allow paid backup search, set these values in the private
+`.gorombo/sim-one.config` and restart SIM-ONE.
+
+```dotenv
+GOROMBO_WEB_SEARCH_PROVIDER=duckduckgo
+GOROMBO_WEB_SEARCH_FALLBACK=openai
+GOROMBO_OPENAI_SEARCH_MODEL=gpt-5.4-mini
+GOROMBO_OPENAI_SEARCH_API_KEY=
+```
+
+Fill in the key only in that owner file. Set the fallback to `none` to
+keep search free with DuckDuckGo. To use OpenAI first, set the provider to
+`openai`. Existing Ollama configurations remain supported. These settings
+leave the orchestrator model unchanged.
+
+The TUI shows provider activity, paid search counts and pages read. Review
+`.gorombo/logs/openai-search.jsonl` for search and token usage. The limit
+is one OpenAI request per `web_research` invocation. A task can invoke it
+more than once. See [research and shared knowledge](docs/architecture/research-knowledge.md)
+for evidence limits and Doc Index configuration.
+
+Use `retrieve_context` for combined retrieval or `search_doc_index` for
+retained evidence alone. Workers share read-only access to Doc Index.
+The researcher can check public GitHub files at a pinned commit, releases,
+issues or PRs through `github_research`. Private memory and Doc Index
+management stay with the orchestrator.
+
+The orchestrator can retain high-scoring research after QA and search it
+from later sessions. For example, ask it to research a topic and keep the
+verified evidence, then open a new TUI session and ask for that topic from
+Doc Index only. It can also import local Markdown and text files or remove
+a retained document. The portable index uses Python 3.10+ on PATH, SQLite
+and the bundled ONNX embedding model. Its files live under
+`.gorombo/doc-indexes/`. The default minimum retention score is 85/100.
+
+Place the project under `.gorombo/workspace` and define checks in
+`agent-checks.json` at the workspace root. Set `GOROMBO_CODING_PROJECT_ID`
+to a stable, distinct ID for this project to enable project checklists.
+Leave it blank to keep project memory tools off. Use a separate runtime
+root per project to keep files, state and checks together.
+
+The orchestrator loads applicable SQLite rules for each chat event. The
+terminal shows the protocol count, worker activity and verification outcome.
+A returned task alone does not establish that the checks passed.
+
 ### Select Models
 
 `models.primary` selects the active project model card. `models.backup` is optional and must select a different card.
@@ -279,6 +327,31 @@ Available agentic-chat card keys:
 
 Ollama Cloud uses `https://ollama.com/v1` unless `OLLAMA_CLOUD_BASE_URL` is set. A Codex Brain URL must include the OpenAI-compatible `/v1` base path.
 
+### Switch backends in an existing session
+
+Configure credentials for the providers you plan to use in the owner's
+`sim-one.config`. Restart the gateway if you changed its environment.
+Once the current task settles, change `models.primary` in the active
+`gorombo.config.json` and save the file. Send the next message in the same
+session. For example, switch from `connect-brain-astra` to
+`qwen4-35b-a3b-512k-gorombo-connect` and back. The TUI shows the configured
+model next to the session after a reply. A tilde marks a context estimate.
+
+SIM-ONE keeps the session ID, generation, protocol state, transcript, tool
+results and worker records locally. Flue runs the current submission on one
+model and reattaches a recovered worker to its saved child conversation.
+A new assignment has its own worker record even if the prompt is identical.
+Provider-side threads and caches are optional. Their IDs never select a
+SIM-ONE session. An explicit switch sends relevant existing context to the
+selected provider, so choose a provider appropriate for the project.
+
+Use `/resume` or `sim-one --session <id>` after a restart. Switching cards
+does not start a new session or request compaction. The selected card's
+context limit still applies. Smaller models may need a compacted history,
+and model capabilities such as vision can differ.
+
+### Provider credentials
+
 The runtime validates credentials for both selected cards at startup. The shipped primary and backup therefore require an Ollama Cloud key plus both Codex Brain values. Remove `models.backup` or select another configured backup when only one provider is available.
 
 Model selection belongs in the source seed and its generated runtime copy. Raw provider/model specifiers and the legacy `GOROMBO_MODEL`, `GOROMBO_MODEL_BACKUP`, and `GOROMBO_CONFIG_PATH` environment variables are not supported.
@@ -306,7 +379,8 @@ root:
 
 | Data | Default location |
 | --- | --- |
-| Flue persistence and sessions | `.gorombo/db/flue.sqlite`, `.gorombo/db/sessions.sqlite` |
+| Flue 2 conversations and product sessions | `.gorombo/db/flue-v2.sqlite`, `.gorombo/db/sessions.sqlite` |
+| Flue beta rollback archive | `.gorombo/db/flue.sqlite` (retained unchanged) |
 | Protocols, structured memory, and schedules | `.gorombo/db/` |
 | Vector retrieval data | `.gorombo/vector/` |
 | Capability registry and installed definitions | `.gorombo/db/capabilities.sqlite`, `.gorombo/capabilities/` |
@@ -388,7 +462,7 @@ Type `/` at the beginning of the TUI prompt to open the command palette. Use `Up
 | `/sessions [limit]` | List recent owned sessions; the default is 10 and the accepted range is 1 to 50. |
 | `/session` | Show the active session id. |
 | `/rename <title>` | Rename the active session. |
-| `/compact` | Compact the active durable session without sending the command to the model. |
+| `/compact` | Summarize the active generation and continue the product session in a new Flue 2 instance. |
 | `/help` | Show the in-TUI command reference. |
 | `/exit` | Exit cleanly and print the active session id for later resume. |
 
@@ -400,7 +474,12 @@ SIM-ONE Alpha combines [Flue](https://flueframework.com/) runtime primitives wit
 
 ### Flue Runtime Foundation
 
-Flue is the TypeScript foundation for durable agents and sessions, workflows, skills, tools, workers/subagents, MCP connections, persistence, compaction, sandboxing, routing, and observability. The SIM-ONE gateway mounts the Flue runtime, and each conversation enters a durable orchestrator session. Flue remains the execution foundation while product governance and business data remain owned by SIM-ONE Alpha.
+Flue 2 is the TypeScript foundation for durable agent instances, submissions,
+messages, snapshots, updates, Agent Hooks, skills, tools, subagents, MCP
+connections, persistence, compaction, sandboxing, explicit routing, and
+observability. The SIM-ONE gateway explicitly mounts the orchestrator and
+Telegram routers. Flue remains the execution foundation while application
+workflows, product governance, and business data remain owned by SIM-ONE Alpha.
 
 ### SIM-ONE Governance Layer
 
@@ -422,17 +501,20 @@ the active protocol bundle or product-owned runtime checks.
 ```text
 TUI / Telegram / API / schedule
 -> Secure gateway and normalized event
--> Durable Flue orchestrator session
+-> Product session and active Flue 2 orchestrator instance
 -> Protocol Tool and SQLite protocol bundle
 -> Orchestrator routing and validation
 -> Memory, RAG, and capability registries
--> Governed tool, worker, workflow, or MCP execution
+-> Governed tool, worker, application workflow, or MCP execution
 -> Structured result returned to the orchestrator
 -> Protocol and response validation
 -> Approval, revision, rejection, or final response
 ```
 
-Workers are controlled executors, not independent authorities. They perform specialized work in child sessions, report structured results to the orchestrator, and remain inside the same protocol, validation, and approval path.
+Workers are controlled executors, not independent authorities. They perform
+specialized work in child agent instances, report structured results to the
+orchestrator, and remain inside the same protocol, validation, and approval
+path.
 
 ### Built-In And Runtime Capabilities
 
@@ -440,14 +522,23 @@ SIM-ONE Alpha exposes capabilities through two layers:
 
 | Layer | What it contains | How it enters the runtime |
 | --- | --- | --- |
-| Flue / built-in | Product-shipped skills, tools, worker profiles, and MCP servers | Defined with the application and attached through Flue |
+| Flue / built-in | Product-shipped skills, tools, subagent definitions, and MCP connections | Defined with the application and registered through Flue 2 Agent Hooks |
 | SIM-ONE runtime registry | User- or agent-added skills, tools, workers, and MCP servers | Stored in SQLite; file-backed capabilities are materialized under `<runtime-root>/capabilities/` and enabled capabilities load after restart without rebuilding |
 
-Enabled runtime tools and MCP tools join the built-in Flue tool surface, worker profiles join the available subagents, and skills join Flue skill discovery. Registration does not grant unrestricted authority: enablement, identity and scope, collision checks, protocols, and approval requirements still apply.
+Enabled runtime tools, MCP connections, subagent definitions, and skills join
+the corresponding built-in Flue 2 hook surfaces. Registration does not grant
+unrestricted authority: enablement, identity and scope, collision checks,
+protocols, and approval requirements still apply.
 
 ### Persistence And State
 
-Flue SQLite stores canonical agent-runtime state such as durable sessions, accepted submissions, agent and workflow runs, and event streams. SIM-ONE application stores hold product and governance state such as logical session and connector metadata, protocols, structured memory, schedules, capability records, retrieval data, and approvals. Structured checklists, todos, and session notes are managed by the Rust/WebAssembly memory helper and persisted to SQLite.
+Flue 2 SQLite stores canonical agent instances, submissions, messages,
+snapshots, and updates in `.gorombo/db/flue-v2.sqlite`. The beta
+`.gorombo/db/flue.sqlite` remains an untouched rollback archive. SIM-ONE
+application stores hold product sessions and generation mappings, connector
+metadata, protocols, structured memory, schedules, capability records,
+retrieval data, and approvals. Structured checklists, todos, and session notes
+are managed by the Rust/WebAssembly memory helper and persisted to SQLite.
 
 Keeping those layers distinct lets Flue resume and observe execution while SIM-ONE controls the rules, context, capabilities, and durable business state applied to that execution.
 
@@ -479,7 +570,7 @@ SIM-ONE Alpha supports the built-in and runtime capability layers described in [
 | --- | --- | --- |
 | Skill | Reusable instructions, procedures, and supporting resources loaded through Flue skill discovery | Enabled |
 | Tool | Typed executable action exposed to an owning agent | Disabled unless `--enable` is supplied |
-| Worker | Specialized executor loaded as a Flue subagent profile | Disabled unless `--enable` is supplied |
+| Worker | Specialized executor loaded as a Flue `SubagentDefinition` | Disabled unless `--enable` is supplied |
 | MCP server | HTTP or HTTPS connection that contributes remote tools | Disabled unless `--enable` is supplied |
 
 Protocols are not skills or capabilities. They are SQLite-backed runtime rules

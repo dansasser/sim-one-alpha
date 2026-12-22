@@ -1,0 +1,1523 @@
+{
+  "schema_version": 1,
+  "mutation_id": "bind-goal-graph-decisions-to-lanes",
+  "rationale": "Bind decisions D13-D16 to the verification, planning, review, and integration lanes exactly as prior resolved decisions (D7-D11) are bound: each lane declares the decision artifacts as required inputs and consumes them, so the specification validator's affected-consumer lineage holds for the goal-graph coding core specification.",
+  "evidence": [
+    "user-direction:2026-12-11-goal-graph-coding-core",
+    "doc/graph-mutations/add-goal-graph-coding-core-specification.json",
+    "docs/architecture/goal-graph-coding-core.md",
+    "specification-manifest.json"
+  ],
+  "expected_graph_version": 81,
+  "expected_graph_checksum": "0803e673fe9492ae44a8ac15dbec56deb6fe177915b557b32841fe70cc434ae7",
+  "new_context_version": "goal-graph-coding-core:2026-12-11",
+  "operations": [
+    {
+      "op": "replace-node",
+      "id": "verify-release-reconciliation-specifications",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "specctl verify passes against the current graph, Markdown, manifest, decisions, and project root.",
+            "evidence": "runtime:evidence/verify-release-reconciliation-specifications/specctl-pass.json",
+            "id": "specctl-pass",
+            "kind": "schema"
+          },
+          {
+            "criterion": "D4 remains the only open owner decision and blocks only its named consumer; resolved D1-D3 and D5-D11 are consumed by specification, planning, verification, and every declared affected implementation or release member.",
+            "evidence": "runtime:evidence/verify-release-reconciliation-specifications/open-decisions-isolated.json",
+            "id": "open-decisions-isolated",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every stable 0.1.0 release ID has one producing graph member and behavioral acceptance evidence.",
+            "evidence": "runtime:evidence/verify-release-reconciliation-specifications/release-ledger-complete.json",
+            "id": "release-ledger-complete",
+            "kind": "review"
+          },
+          {
+            "criterion": "The current Flue 2 migration specification is consumed and its applicable requirements are reflected in this node output.",
+            "evidence": "runtime:evidence/verify-release-reconciliation-specifications/flue-v2-migration.json",
+            "id": "flue-v2-migration-bound",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Graph and specification validation pass with no errors or warnings.",
+          "max_attempts": 2,
+          "timeout_minutes": 30
+        },
+        "executor": {
+          "instructions": "Run the graph and specification validators and retain their bounded JSON result.",
+          "kind": "deterministic",
+          "name": "Graph specification verifier"
+        },
+        "goal": "Verify graph/schema/manifest lineage, document containment, resolved-decision coverage, open-decision isolation, and release-ledger completeness.",
+        "id": "verify-release-reconciliation-specifications",
+        "inputs": [
+          {
+            "artifact": "artifact:product-spec",
+            "name": "GitHub access product specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:constraints-and-risks",
+            "name": "constraints and risks",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-spec",
+            "name": "GitHub access architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:acceptance-spec",
+            "name": "GitHub access acceptance specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:open-questions",
+            "name": "GitHub access open questions",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-spec-workspace",
+            "name": "runtime-root product specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-spec-workspace",
+            "name": "runtime-root architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:acceptance-spec-workspace",
+            "name": "runtime-root acceptance specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:open-questions-workspace",
+            "name": "runtime-root implementation questions",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-spec-file-access",
+            "name": "file authorization product specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-spec-file-access",
+            "name": "file authorization architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:acceptance-spec-file-access",
+            "name": "file authorization acceptance specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:open-questions-file-access",
+            "name": "file authorization and worker-verification questions",
+            "required": true
+          },
+          {
+            "artifact": "decision:d1-github-auth-strategy",
+            "name": "resolved GitHub auth strategy",
+            "required": true
+          },
+          {
+            "artifact": "decision:d2-workspace-root-isolation",
+            "name": "resolved runtime-root decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d3-file-access-gate",
+            "name": "resolved file-access decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-spec-runtime-configuration",
+            "name": "runtime configuration product specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-spec-runtime-configuration",
+            "name": "runtime configuration architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:acceptance-spec-runtime-configuration",
+            "name": "runtime configuration acceptance specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:open-questions-runtime-configuration",
+            "name": "runtime configuration open questions",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-configuration-inventory",
+            "name": "runtime configuration key inventory",
+            "required": true
+          },
+          {
+            "artifact": "decision:d5-canonical-runtime-configuration",
+            "name": "resolved canonical runtime configuration decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d6-tui-approval-surface-placement",
+            "name": "resolved TUI approval drop-up decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:task-lifecycle-architecture-spec",
+            "name": "task lifecycle graph architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d7-separate-project-and-task-graphs",
+            "name": "resolved project and task lifecycle graph separation decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d8-memory-helper-task-runs",
+            "name": "resolved durable task-run storage decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d9-flue-native-task-graph-runtime",
+            "name": "resolved Flue-native task graph runtime decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d10-sealed-node-context",
+            "name": "resolved sealed per-node context decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d11-shared-task-graph-engine",
+            "name": "resolved shared task graph engine decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:flue-v2-migration-spec",
+            "name": "Flue 2 migration specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d12-flue-v2-persistence-and-compaction",
+            "name": "resolved Flue 2 persistence, history, and compaction decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-coding-core-spec",
+            "name": "goal-graph coding core specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d13-gorombo-connect-model-card",
+            "name": "resolved model routing decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d14-internal-subagent-disposition",
+            "name": "resolved subagent disposition decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d15-goal-graph-durable-state",
+            "name": "resolved durable state decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d16-bounded-loop-budgets",
+            "name": "resolved budget decision",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:release-reconciliation-specification-verification",
+            "format": "application/json",
+            "name": "release reconciliation specification verification"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "doc/product-spec.md",
+            "doc/constraints-and-risks.md",
+            "doc/architecture-spec.md",
+            "doc/acceptance-spec.md",
+            "doc/open-questions.md",
+            "doc/product-spec-workspace.md",
+            "doc/architecture-spec-workspace.md",
+            "doc/acceptance-spec-workspace.md",
+            "doc/open-questions-workspace.md",
+            "doc/product-spec-file-access-history.md",
+            "doc/architecture-spec-file-access-history.md",
+            "doc/acceptance-spec-file-access-history.md",
+            "doc/open-questions-file-access-history.md",
+            "doc/decisions/d1-github-auth-strategy.md",
+            "development-graph.json",
+            "development-graph.md",
+            "specification-manifest.json",
+            "decisions.json",
+            "docs/getting-started/pre-release-status.md",
+            "doc/product-spec-runtime-configuration.md",
+            "doc/architecture-spec-runtime-configuration.md",
+            "doc/acceptance-spec-runtime-configuration.md",
+            "doc/open-questions-runtime-configuration.md",
+            "doc/runtime-configuration-inventory.md",
+            "doc/decisions/d5-canonical-runtime-configuration.md",
+            "decision:d6-tui-approval-surface-placement",
+            "doc/decisions/d6-tui-approval-surface-placement.md",
+            "artifact:task-lifecycle-architecture-spec",
+            "docs/architecture/task-lifecycle-graphs.md",
+            "decision:d7-separate-project-and-task-graphs",
+            "doc/decisions/d7-separate-project-and-task-graphs.md",
+            "decision:d8-memory-helper-task-runs",
+            "doc/decisions/d8-memory-helper-task-runs.md",
+            "decision:d9-flue-native-task-graph-runtime",
+            "doc/decisions/d9-flue-native-task-graph-runtime.md",
+            "decision:d10-sealed-node-context",
+            "doc/decisions/d10-sealed-node-context.md",
+            "decision:d11-shared-task-graph-engine",
+            "doc/decisions/d11-shared-task-graph-engine.md",
+            "docs/architecture/flue-v2-migration.md"
+          ],
+          "write": []
+        },
+        "resources": [],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Produces deterministic verification evidence without project mutation.",
+          "level": "none",
+          "rollback": "none"
+        },
+        "state": "planned",
+        "tags": [
+          "verification",
+          "specification",
+          "release"
+        ],
+        "title": "Verify Reconciled Release Specifications",
+        "type": "verification"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "plan-implementation",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "Each workstream has one clear purpose, exact owned source/documentation/test files, declared inputs and outputs, no file concurrently owned by another parallel branch, and no hidden dependency on another branch; collisions are ordered or assigned to integration.",
+            "evidence": "runtime:evidence/plan-implementation/workstreams.json",
+            "id": "workstreams-bounded",
+            "kind": "review"
+          },
+          {
+            "criterion": "The plan maps each acceptance criterion to a focused check and the full applicable project verification matrix.",
+            "evidence": "runtime:evidence/plan-implementation/verification-map.json",
+            "id": "verification-mapped",
+            "kind": "test"
+          },
+          {
+            "criterion": "Every tool execution, worker handoff, plan update, verification result, and state transition has a durable typed progress-event expectation.",
+            "evidence": "runtime:evidence/plan-implementation/progress-contract.json",
+            "id": "progress-events-required",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The file-ownership matrix assigns every planned source, documentation, generated-definition, and focused-test mutation to exactly one producer; shared files are serialized or deferred to integration.",
+            "evidence": "runtime:evidence/plan-implementation/file-ownership.json",
+            "id": "file-ownership-disjoint",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The plan distinguishes src/AGENTS.md, src/workspace/, built-in lead-worker workspaces, Coding Worker internal-subagent workspaces, runtime-loaded user workers, and the Coding Worker runtime access root whenever those layers are affected.",
+            "evidence": "runtime:evidence/plan-implementation/workspace-layers.json",
+            "id": "workspace-layers-mapped",
+            "kind": "review"
+          },
+          {
+            "criterion": "The implementation plan and doc/implementation-lineage.md map every stable release ID to one producing member, one behavioral verification path, and one exclusive or serialized file owner.",
+            "evidence": "runtime:evidence/plan-implementation/release-ledger-map.json",
+            "id": "release-ledger-mapped",
+            "kind": "review"
+          },
+          {
+            "criterion": "Before producing any implementation workstream, the planner verifies current graph, manifest, decision, specification, implementation-lineage, and release-ledger bindings; a mismatch stops planning and requires a fresh baseline and approval.",
+            "evidence": "runtime:evidence/plan-implementation/repository-planning-lineage.json",
+            "id": "repository-planning-lineage-preserved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "REL-CFG-001 is assigned to one serialized configuration implementation member and one integrated-build verification member; every environment-sensitive downstream member consumes D5 or the consolidated configuration artifact without parallel file ownership.",
+            "evidence": "runtime:evidence/plan-implementation/runtime-configuration-lineage.json",
+            "id": "runtime-configuration-lineage-mapped",
+            "kind": "policy"
+          },
+          {
+            "criterion": "REL-TUI-002 and REL-APP-001 use separate serialized members: the status member owns the exact two-row split through messages: N and context remaining, then the approval member consumes that geometry and owns the slash-menu-style drop-up interface.",
+            "evidence": "runtime:evidence/plan-implementation/tui-status-approval-lineage.json",
+            "id": "tui-status-approval-lineage-mapped",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The current Flue 2 migration specification is consumed and its applicable requirements are reflected in this node output.",
+            "evidence": "runtime:evidence/plan-implementation/flue-v2-migration.json",
+            "id": "flue-v2-migration-bound",
+            "kind": "review"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 2,
+          "timeout_minutes": 60
+        },
+        "executor": {
+          "instructions": "Verify the current graph, manifest, decision catalog, repository specifications, implementation lineage, and release ledger against artifact:baseline-context and artifact:beta-release-contract; stop on any missing, added, or changed planning artifact. Then map the decision to bounded workstreams. Keep shared types and contracts ahead of dependent implementation, name the exact scripts from package.json, classify every workspace-related change by instruction/persona/runtime-root ownership, and assign every changed file and focused test file to exactly one workstream before parallel execution. Update doc/implementation-lineage.md; do not create an external plan.",
+          "kind": "agent",
+          "name": "SIM-ONE implementation planning adapter"
+        },
+        "goal": "Produce the repository-owned executable implementation lineage for every required 0.1.0 member, with exact file ownership, decision boundaries, evidence, approval scopes, and rollback under the development graph.",
+        "id": "plan-implementation",
+        "inputs": [
+          {
+            "artifact": "artifact:change-contract",
+            "name": "change acceptance contract",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-decision",
+            "name": "architecture decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-spec",
+            "name": "GitHub access product specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:constraints-and-risks",
+            "name": "constraints and risks",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-spec",
+            "name": "GitHub access architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:acceptance-spec",
+            "name": "GitHub access acceptance specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:open-questions",
+            "name": "GitHub access open questions",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-spec-workspace",
+            "name": "runtime-root product specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-spec-workspace",
+            "name": "runtime-root architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:acceptance-spec-workspace",
+            "name": "runtime-root acceptance specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:open-questions-workspace",
+            "name": "runtime-root implementation questions",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-spec-file-access",
+            "name": "file authorization product specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-spec-file-access",
+            "name": "file authorization architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:acceptance-spec-file-access",
+            "name": "file authorization acceptance specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:open-questions-file-access",
+            "name": "file authorization and worker-verification questions",
+            "required": true
+          },
+          {
+            "artifact": "decision:d1-github-auth-strategy",
+            "name": "resolved GitHub auth strategy",
+            "required": true
+          },
+          {
+            "artifact": "decision:d2-workspace-root-isolation",
+            "name": "resolved runtime-root decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d3-file-access-gate",
+            "name": "resolved file-access decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-spec-runtime-configuration",
+            "name": "runtime configuration product specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-spec-runtime-configuration",
+            "name": "runtime configuration architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:acceptance-spec-runtime-configuration",
+            "name": "runtime configuration acceptance specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:open-questions-runtime-configuration",
+            "name": "runtime configuration open questions",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-configuration-inventory",
+            "name": "runtime configuration key inventory",
+            "required": true
+          },
+          {
+            "artifact": "decision:d5-canonical-runtime-configuration",
+            "name": "resolved canonical runtime configuration decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d6-tui-approval-surface-placement",
+            "name": "resolved TUI approval drop-up decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:task-lifecycle-architecture-spec",
+            "name": "task lifecycle graph architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d10-sealed-node-context",
+            "name": "resolved sealed per-node context decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d11-shared-task-graph-engine",
+            "name": "resolved shared task graph engine decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d7-separate-project-and-task-graphs",
+            "name": "resolved project and task lifecycle graph separation decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d8-memory-helper-task-runs",
+            "name": "resolved durable task-run storage decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d9-flue-native-task-graph-runtime",
+            "name": "resolved Flue-native task graph runtime decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:flue-v2-migration-spec",
+            "name": "Flue 2 migration specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d12-flue-v2-persistence-and-compaction",
+            "name": "resolved Flue 2 persistence, history, and compaction decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-coding-core-spec",
+            "name": "goal-graph coding core specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d13-gorombo-connect-model-card",
+            "name": "resolved model routing decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d14-internal-subagent-disposition",
+            "name": "resolved subagent disposition decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d15-goal-graph-durable-state",
+            "name": "resolved durable state decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d16-bounded-loop-budgets",
+            "name": "resolved budget decision",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:implementation-plan",
+            "format": "text/markdown",
+            "name": "implementation plan"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:change-contract",
+            "artifact:architecture-decision",
+            "artifact:beta-release-contract",
+            "decision:d1-github-auth-strategy",
+            "docs/getting-started/pre-release-status.md",
+            "package.json",
+            ".github/workflows/ci.yml",
+            "src/AGENTS.md",
+            "src/workspace-loader.ts",
+            "src/agents/orchestrator.ts",
+            "src/engine/workers/",
+            "docs/architecture/flue-architecture.md",
+            "docs/architecture/gorombo-flue-map.md",
+            "src/tests/architecture-contract.test.ts",
+            "src/tests/workspace-loader.test.ts",
+            "specification-manifest.json",
+            "decisions.json",
+            "doc/decisions/d1-github-auth-strategy.md",
+            "doc/product-spec.md",
+            "doc/constraints-and-risks.md",
+            "doc/architecture-spec.md",
+            "doc/acceptance-spec.md",
+            "doc/open-questions.md",
+            "doc/product-spec-workspace.md",
+            "doc/architecture-spec-workspace.md",
+            "doc/acceptance-spec-workspace.md",
+            "doc/open-questions-workspace.md",
+            "doc/product-spec-file-access-history.md",
+            "doc/architecture-spec-file-access-history.md",
+            "doc/acceptance-spec-file-access-history.md",
+            "doc/open-questions-file-access-history.md",
+            "development-graph.json",
+            "doc/implementation-lineage.md",
+            "doc/product-spec-runtime-configuration.md",
+            "doc/architecture-spec-runtime-configuration.md",
+            "doc/acceptance-spec-runtime-configuration.md",
+            "doc/open-questions-runtime-configuration.md",
+            "doc/runtime-configuration-inventory.md",
+            "doc/decisions/d5-canonical-runtime-configuration.md",
+            "decision:d6-tui-approval-surface-placement",
+            "doc/decisions/d6-tui-approval-surface-placement.md",
+            "artifact:task-lifecycle-architecture-spec",
+            "decision:d10-sealed-node-context",
+            "decision:d11-shared-task-graph-engine",
+            "decision:d7-separate-project-and-task-graphs",
+            "decision:d8-memory-helper-task-runs",
+            "decision:d9-flue-native-task-graph-runtime",
+            "docs/architecture/flue-v2-migration.md"
+          ],
+          "write": [
+            "doc/implementation-lineage.md"
+          ]
+        },
+        "resources": [
+          "project:implementation-lineage"
+        ],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Updates the repository-owned implementation lineage consumed by the development graph.",
+          "level": "reversible",
+          "rollback": "Restore the prior implementation-lineage revision and invalidate downstream work that consumed it."
+        },
+        "state": "planned",
+        "tags": [
+          "planning",
+          "handoff",
+          "verification",
+          "progress"
+        ],
+        "title": "Plan Bounded Implementation",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "review-architecture-security",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The change preserves the local Flue map, company/main-agent/lead-worker/internal-subagent instruction ownership, orchestrator/worker/tool/skill/protocol/registry boundaries, and required typed contracts.",
+            "evidence": "runtime:evidence/review-architecture-security/architecture.json",
+            "id": "architecture-contract-passes",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Model-selected inputs cannot choose trusted actor, project, repository, credential, approval, or external destination boundaries.",
+            "evidence": "runtime:evidence/review-architecture-security/security.json",
+            "id": "trust-boundaries-pass",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every tool execution, subagent delegation, verification, approval, and state transition reaches the user through durable typed progress events.",
+            "evidence": "runtime:evidence/review-architecture-security/progress.json",
+            "id": "progress-contract-passes",
+            "kind": "review"
+          },
+          {
+            "criterion": "src/AGENTS.md remains company-owned; src/workspace/ remains the main-agent persona workspace even when used as the default Coding Worker runtime root; built-in lead workers and Coding Worker internal subagents compose only their own workspace guidance; runtime-loaded user workers remain capability profiles; and only lead workers are orchestrator-addressable.",
+            "evidence": "runtime:evidence/review-architecture-security/workspaces.json",
+            "id": "workspace-boundaries-pass",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The final diff matches the plan's one-producer-per-file matrix; any shared file was serialized or reconciled by integration with no hidden parallel overwrite.",
+            "evidence": "runtime:evidence/review-architecture-security/file-ownership.json",
+            "id": "parallel-ownership-passes",
+            "kind": "review"
+          },
+          {
+            "criterion": "Every release claim is mapped to a probe that actually exercises it. Direct gateway/CLI smoke, built HTTP session/transcript tests, TypeScript approval/progress tests, Rust TUI state/rendering tests, packaged SIM-ONE TUI PTY tests, isolated onboarding/distribution tests, and any user-visible approval/subagent end-to-end evidence remain distinct; missing applicable evidence blocks approval.",
+            "evidence": "runtime:evidence/review-architecture-security/probe-claim-map.json",
+            "id": "verification-claims-match-probes",
+            "kind": "review"
+          },
+          {
+            "criterion": "Release documentation is source-accurate, uses clear topic and paragraph boundaries, remains scannable, and distinguishes current behavior, required release gates, and owner-scoped planned product work without making speculative promises.",
+            "evidence": "runtime:evidence/review-architecture-security/release-documentation.json",
+            "id": "release-documentation-reviewed",
+            "kind": "review"
+          },
+          {
+            "criterion": "The release ledger, graph members, owner scope decision, repository specification lineage, and verification summary contain the same complete set of stable release IDs and no required item is hidden by a generic workstream.",
+            "evidence": "runtime:evidence/review-architecture-security/release-lineage.json",
+            "id": "release-lineage-consistent",
+            "kind": "review"
+          },
+          {
+            "criterion": "The current Flue 2 migration specification is consumed and its applicable requirements are reflected in this node output.",
+            "evidence": "runtime:evidence/review-architecture-security/flue-v2-migration.json",
+            "id": "flue-v2-migration-bound",
+            "kind": "review"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 2,
+          "timeout_minutes": 90
+        },
+        "executor": {
+          "instructions": "Perform a fresh review independent of implementation self-report. Confirm user-visible behavior, fail-closed mutations, research ownership, workspace instruction composition, lead-only worker exposure, internal-subagent ownership, runtime-root scoping, disjoint parallel file ownership, documented rollback, and release-document accuracy and readability.",
+          "kind": "agent",
+          "name": "SIM-ONE review adapter"
+        },
+        "goal": "Review the integrated change and verification summary for Flue ownership, instruction and persona workspace boundaries, Coding Worker runtime-root scope, trusted context, approval gates, durable progress, product identity, secret boundaries, and release-document accuracy, clarity, and scanability.",
+        "id": "review-architecture-security",
+        "inputs": [
+          {
+            "artifact": "artifact:integrated-change",
+            "name": "integrated change set",
+            "required": true
+          },
+          {
+            "artifact": "artifact:verification-summary",
+            "name": "verification summary",
+            "required": true
+          },
+          {
+            "artifact": "decision:d10-sealed-node-context",
+            "name": "resolved sealed per-node context decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d11-shared-task-graph-engine",
+            "name": "resolved shared task graph engine decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d7-separate-project-and-task-graphs",
+            "name": "resolved project and task lifecycle graph separation decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d8-memory-helper-task-runs",
+            "name": "resolved durable task-run storage decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d9-flue-native-task-graph-runtime",
+            "name": "resolved Flue-native task graph runtime decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:task-lifecycle-architecture-spec",
+            "name": "task lifecycle graph architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:flue-v2-migration-spec",
+            "name": "Flue 2 migration specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-coding-core-spec",
+            "name": "goal-graph coding core specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d13-gorombo-connect-model-card",
+            "name": "resolved model routing decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d14-internal-subagent-disposition",
+            "name": "resolved subagent disposition decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d15-goal-graph-durable-state",
+            "name": "resolved durable state decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d16-bounded-loop-budgets",
+            "name": "resolved budget decision",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:architecture-security-review",
+            "format": "review-report",
+            "name": "architecture and security review"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:integrated-change",
+            "artifact:verification-summary",
+            "AGENTS.md",
+            "AUTHORS.md",
+            "CHANGELOG.md",
+            "CODE_OF_CONDUCT.md",
+            "CONTRIBUTING.md",
+            "LICENSE",
+            "README.md",
+            "SECURITY.md",
+            "SUPPORT.md",
+            "THIRD_PARTY_NOTICES.md",
+            "docs/README.md",
+            "docs/architecture/",
+            "docs/getting-started/",
+            "docs/guides/",
+            "docs/operations/",
+            "docs/reference/",
+            "docs/tui/",
+            "openwiki/",
+            "src/AGENTS.md",
+            "src/workspace-loader.ts",
+            "src/agents/orchestrator.ts",
+            "src/workspace/",
+            "src/engine/workers/*/workspace/",
+            "src/engine/workers/coding-worker/subagents/*/workspace/",
+            "src/tests/architecture-contract.test.ts",
+            "src/tests/workspace-loader.test.ts",
+            "src/tests/coding-worker.test.ts",
+            "src/tests/coding-worker-internal-subagents.test.ts",
+            "src/tests/research-agent.test.ts",
+            "decision:d10-sealed-node-context",
+            "decision:d11-shared-task-graph-engine",
+            "decision:d7-separate-project-and-task-graphs",
+            "decision:d8-memory-helper-task-runs",
+            "decision:d9-flue-native-task-graph-runtime",
+            "artifact:task-lifecycle-architecture-spec",
+            "docs/architecture/task-lifecycle-graphs.md",
+            "docs/architecture/flue-v2-migration.md"
+          ],
+          "write": []
+        },
+        "resources": [],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Produces evidence without mutating project or external state.",
+          "level": "none",
+          "rollback": "none"
+        },
+        "state": "planned",
+        "tags": [
+          "review",
+          "architecture",
+          "security",
+          "progress"
+        ],
+        "title": "Review Architecture, Security, And Product Boundaries",
+        "type": "verification"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "integrate-and-repair",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The integrated Git diff contains only authorized files and no dependency-approval, generated-asset, secret, or unrelated worktree fallout.",
+            "evidence": "runtime:evidence/integrate-and-repair/diff-scope.json",
+            "id": "diff-authorized",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every integration or repair write is preceded by a fail-closed Coding Worker approval-service decision bound to the exact run, failed evidence, file path, proposed mutation or command, approval scope, approver, and time; denied, missing, expired, or mismatched approval prevents the write.",
+            "evidence": "runtime:evidence/integrate-and-repair/mutation-approvals.json",
+            "id": "integration-repair-mutations-approved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Shared types, schemas, registries, handoff contracts, docs, and consumers agree across every changed domain.",
+            "evidence": "runtime:evidence/integrate-and-repair/contract-check.json",
+            "id": "contracts-consistent",
+            "kind": "schema"
+          },
+          {
+            "criterion": "Each repair cites the failed evidence, preserves unrelated verified work, and remains within the declared feedback and attempt bounds.",
+            "evidence": "runtime:evidence/integrate-and-repair/repair-ledger.json",
+            "id": "repair-bounded",
+            "kind": "policy"
+          },
+          {
+            "criterion": "A repair caused by post-merge package or onboarding evidence records the superseded merged candidate and cannot return to post-merge verification until the repaired integrated diff completes fresh pre-merge verification, architecture review, owner approval, non-draft pull request checks, merge, and main-branch readback as a new artifact:release-candidate.",
+            "evidence": "runtime:evidence/integrate-and-repair/post-merge-republication.json",
+            "id": "post-merge-repair-republication-required",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every changed file has one recorded producer; shared or cross-domain files were serialized or assigned to integration, and no parallel branch silently overwrote another branch.",
+            "evidence": "runtime:evidence/integrate-and-repair/file-ownership.json",
+            "id": "parallel-file-ownership-reconciled",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Integration and repair never writes src/AGENTS.md. Any company-owned system-instruction change remains outside this ordinary lifecycle and requires a separately scoped owner-approved gate.",
+            "evidence": "runtime:evidence/integrate-and-repair/company-instruction-exclusion.json",
+            "id": "company-instruction-exclusion-preserved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The current Flue 2 migration specification is consumed and its applicable requirements are reflected in this node output.",
+            "evidence": "runtime:evidence/integrate-and-repair/flue-v2-migration.json",
+            "id": "flue-v2-migration-bound",
+            "kind": "review"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 3,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Integrate only authorized outputs. Before every integration or repair mutation, call the already active Coding Worker approval service with the exact run, failed evidence, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Preserve unrelated verified branches, route failures to the owning domain, and emit a complete diff plus typed progress record. Reconcile the implementation plan's exact file-ownership matrix before combining changes; a file with multiple parallel producers is a failed integration precondition, not an automatic merge.",
+          "kind": "hybrid",
+          "name": "SIM-ONE Coding Worker integration adapter"
+        },
+        "goal": "Combine selected domain outputs into one coherent change set, resolve cross-domain contract issues, and apply bounded repairs from verification or observation evidence.",
+        "id": "integrate-and-repair",
+        "inputs": [
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "artifact:core-contracts-change",
+            "name": "core contracts change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:agent-runtime-change",
+            "name": "agent runtime change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:memory-retrieval-change",
+            "name": "memory retrieval change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:capabilities-security-change",
+            "name": "capabilities security change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:ingress-operations-change",
+            "name": "ingress operations change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-delivery-change",
+            "name": "product delivery change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:dependency-environment",
+            "name": "dependency environment",
+            "required": true
+          },
+          {
+            "artifact": "artifact:embedding-model-assets",
+            "name": "embedding model assets",
+            "required": true
+          },
+          {
+            "artifact": "artifact:memory-wasm",
+            "name": "memory WASM artifact",
+            "required": true
+          },
+          {
+            "artifact": "artifact:typecheck-report",
+            "name": "typecheck report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:unit-test-report",
+            "name": "unit test report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:documentation-verification-report",
+            "name": "documentation verification report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:rust-test-report",
+            "name": "rust test report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:runtime-build",
+            "name": "runtime build",
+            "required": false
+          },
+          {
+            "artifact": "artifact:sim-one-tui-build",
+            "name": "SIM-ONE TUI build",
+            "required": false
+          },
+          {
+            "artifact": "artifact:sim-one-tui-product-report",
+            "name": "SIM-ONE TUI product report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:onboarding-distribution-report",
+            "name": "onboarding and distribution report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:release-package",
+            "name": "release package record",
+            "required": false
+          },
+          {
+            "artifact": "artifact:cli-build",
+            "name": "cli build",
+            "required": false
+          },
+          {
+            "artifact": "artifact:cli-behavior-report",
+            "name": "cli behavior report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:http-test-report",
+            "name": "http test report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:tui-e2e-report",
+            "name": "tui e2e report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:memory-smoke-report",
+            "name": "memory smoke report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:verification-summary",
+            "name": "verification summary",
+            "required": false
+          },
+          {
+            "artifact": "artifact:architecture-security-review",
+            "name": "architecture security review",
+            "required": false
+          },
+          {
+            "artifact": "artifact:canary-behavior-report",
+            "name": "canary behavior report",
+            "required": false
+          },
+          {
+            "artifact": "artifact:production-observation",
+            "name": "production observation",
+            "required": false
+          },
+          {
+            "artifact": "artifact:coding-worker-progress-change",
+            "name": "live Coding Worker progress change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:coding-worker-github-flow-change",
+            "name": "Coding Worker GitHub flow change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:coding-worker-scaffold-tooling-change",
+            "name": "Coding Worker scaffold tooling change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:orchestrator-worker-verification-change",
+            "name": "orchestrator worker-verification change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:image-reasoning-worker-change",
+            "name": "image reasoning worker change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:document-index-change",
+            "name": "document-index subsystem change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:protocol-scoring-change",
+            "name": "protocol enforcement and scoring change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-configuration-consolidation-change",
+            "name": "canonical runtime configuration change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:capability-management-worker-change",
+            "name": "capability management worker change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:coding-worker-capability-authoring-change",
+            "name": "Coding Worker capability authoring change",
+            "required": true
+          },
+          {
+            "artifact": "decision:d11-shared-task-graph-engine",
+            "name": "resolved shared task graph engine decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d9-flue-native-task-graph-runtime",
+            "name": "resolved Flue-native task graph runtime decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:task-lifecycle-architecture-spec",
+            "name": "task lifecycle graph architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d7-separate-project-and-task-graphs",
+            "name": "resolved project and task lifecycle graph separation decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d8-memory-helper-task-runs",
+            "name": "resolved durable task-run storage decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d10-sealed-node-context",
+            "name": "resolved sealed per-node context decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:flue-v2-migration-spec",
+            "name": "Flue 2 migration specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:goal-graph-coding-core-spec",
+            "name": "goal-graph coding core specification",
+            "required": true
+          },
+          {
+            "artifact": "decision:d13-gorombo-connect-model-card",
+            "name": "resolved model routing decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d14-internal-subagent-disposition",
+            "name": "resolved subagent disposition decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d15-goal-graph-durable-state",
+            "name": "resolved durable state decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d16-bounded-loop-budgets",
+            "name": "resolved budget decision",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:integrated-change",
+            "format": "git-diff",
+            "name": "integrated change set"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:beta-release-contract",
+            "authorized project tree",
+            "domain change artifacts",
+            "verification evidence",
+            "artifact:runtime-configuration-consolidation-change",
+            "decision:d11-shared-task-graph-engine",
+            "decision:d9-flue-native-task-graph-runtime",
+            "artifact:task-lifecycle-architecture-spec",
+            "docs/architecture/task-lifecycle-graphs.md",
+            "decision:d7-separate-project-and-task-graphs",
+            "doc/decisions/d7-separate-project-and-task-graphs.md",
+            "decision:d8-memory-helper-task-runs",
+            "doc/decisions/d8-memory-helper-task-runs.md",
+            "doc/decisions/d9-flue-native-task-graph-runtime.md",
+            "decision:d10-sealed-node-context",
+            "doc/decisions/d10-sealed-node-context.md",
+            "doc/decisions/d11-shared-task-graph-engine.md",
+            "docs/architecture/flue-v2-migration.md"
+          ],
+          "write": [
+            "authorized project files across affected domains, excluding src/AGENTS.md"
+          ]
+        },
+        "resources": [
+          "project:core-contracts",
+          "project:agent-runtime",
+          "project:memory-retrieval",
+          "project:capabilities-security",
+          "project:ingress-operations",
+          "project:product-delivery"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Integrates and repairs only approval-service-authorized project files in the isolated worktree.",
+          "level": "reversible",
+          "rollback": "Restore the affected files from the pre-integration Git commit while preserving unrelated branches and evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "integration",
+          "repair",
+          "diff",
+          "progress"
+        ],
+        "title": "Integrate Change And Apply Bounded Repairs",
+        "type": "work"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d13-to-verify-release-reconciliation-specifications",
+      "value": {
+        "artifacts": [
+          "decision:d13-gorombo-connect-model-card"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d13-gorombo-connect-model-card",
+        "id": "decide-d13-to-verify-release-reconciliation-specifications",
+        "max_traversals": null,
+        "to": "verify-release-reconciliation-specifications",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d13-to-plan-implementation",
+      "value": {
+        "artifacts": [
+          "decision:d13-gorombo-connect-model-card"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d13-gorombo-connect-model-card",
+        "id": "decide-d13-to-plan-implementation",
+        "max_traversals": null,
+        "to": "plan-implementation",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d13-to-review-architecture-security",
+      "value": {
+        "artifacts": [
+          "decision:d13-gorombo-connect-model-card"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d13-gorombo-connect-model-card",
+        "id": "decide-d13-to-review-architecture-security",
+        "max_traversals": null,
+        "to": "review-architecture-security",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d13-to-integrate-and-repair",
+      "value": {
+        "artifacts": [
+          "decision:d13-gorombo-connect-model-card"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d13-gorombo-connect-model-card",
+        "id": "decide-d13-to-integrate-and-repair",
+        "max_traversals": null,
+        "to": "integrate-and-repair",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d14-to-verify-release-reconciliation-specifications",
+      "value": {
+        "artifacts": [
+          "decision:d14-internal-subagent-disposition"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d14-internal-subagent-disposition",
+        "id": "decide-d14-to-verify-release-reconciliation-specifications",
+        "max_traversals": null,
+        "to": "verify-release-reconciliation-specifications",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d14-to-plan-implementation",
+      "value": {
+        "artifacts": [
+          "decision:d14-internal-subagent-disposition"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d14-internal-subagent-disposition",
+        "id": "decide-d14-to-plan-implementation",
+        "max_traversals": null,
+        "to": "plan-implementation",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d14-to-review-architecture-security",
+      "value": {
+        "artifacts": [
+          "decision:d14-internal-subagent-disposition"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d14-internal-subagent-disposition",
+        "id": "decide-d14-to-review-architecture-security",
+        "max_traversals": null,
+        "to": "review-architecture-security",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d14-to-integrate-and-repair",
+      "value": {
+        "artifacts": [
+          "decision:d14-internal-subagent-disposition"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d14-internal-subagent-disposition",
+        "id": "decide-d14-to-integrate-and-repair",
+        "max_traversals": null,
+        "to": "integrate-and-repair",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d15-to-verify-release-reconciliation-specifications",
+      "value": {
+        "artifacts": [
+          "decision:d15-goal-graph-durable-state"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d15-goal-graph-durable-state",
+        "id": "decide-d15-to-verify-release-reconciliation-specifications",
+        "max_traversals": null,
+        "to": "verify-release-reconciliation-specifications",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d15-to-plan-implementation",
+      "value": {
+        "artifacts": [
+          "decision:d15-goal-graph-durable-state"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d15-goal-graph-durable-state",
+        "id": "decide-d15-to-plan-implementation",
+        "max_traversals": null,
+        "to": "plan-implementation",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d15-to-review-architecture-security",
+      "value": {
+        "artifacts": [
+          "decision:d15-goal-graph-durable-state"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d15-goal-graph-durable-state",
+        "id": "decide-d15-to-review-architecture-security",
+        "max_traversals": null,
+        "to": "review-architecture-security",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d15-to-integrate-and-repair",
+      "value": {
+        "artifacts": [
+          "decision:d15-goal-graph-durable-state"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d15-goal-graph-durable-state",
+        "id": "decide-d15-to-integrate-and-repair",
+        "max_traversals": null,
+        "to": "integrate-and-repair",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d16-to-verify-release-reconciliation-specifications",
+      "value": {
+        "artifacts": [
+          "decision:d16-bounded-loop-budgets"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d16-bounded-loop-budgets",
+        "id": "decide-d16-to-verify-release-reconciliation-specifications",
+        "max_traversals": null,
+        "to": "verify-release-reconciliation-specifications",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d16-to-plan-implementation",
+      "value": {
+        "artifacts": [
+          "decision:d16-bounded-loop-budgets"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d16-bounded-loop-budgets",
+        "id": "decide-d16-to-plan-implementation",
+        "max_traversals": null,
+        "to": "plan-implementation",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d16-to-review-architecture-security",
+      "value": {
+        "artifacts": [
+          "decision:d16-bounded-loop-budgets"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d16-bounded-loop-budgets",
+        "id": "decide-d16-to-review-architecture-security",
+        "max_traversals": null,
+        "to": "review-architecture-security",
+        "type": "consumes"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "decide-d16-to-integrate-and-repair",
+      "value": {
+        "artifacts": [
+          "decision:d16-bounded-loop-budgets"
+        ],
+        "condition": "The architecture decision is current, accepted, and bound to this run.",
+        "exit_condition": null,
+        "from": "resolve-d16-bounded-loop-budgets",
+        "id": "decide-d16-to-integrate-and-repair",
+        "max_traversals": null,
+        "to": "integrate-and-repair",
+        "type": "consumes"
+      }
+    }
+  ],
+  "invalidate": {
+    "nodes": [],
+    "artifacts": []
+  },
+  "approval": null
+}

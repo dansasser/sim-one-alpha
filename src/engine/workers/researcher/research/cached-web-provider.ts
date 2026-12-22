@@ -12,6 +12,7 @@ export interface CachedWebSearchProviderOptions {
   pageTtlMs: number;
   bypassCacheReads?: boolean;
   now?: Date;
+  onPage?: (page: WebFetchResult) => void;
 }
 
 export class CachedWebSearchProvider implements RagProvider {
@@ -74,8 +75,11 @@ export class CachedWebSearchProvider implements RagProvider {
     }
 
     const now = this.options.now ?? new Date();
-    const cached = this.options.bypassCacheReads ? null : await this.options.cache.getPage(url, now);
+    const native = this.provider.name === 'duckduckgo' || this.provider.name?.startsWith('openai-');
+    const key = native ? 'native-v2:' + url : url;
+    const cached = this.options.bypassCacheReads ? null : await this.options.cache.getPage(key, now);
     if (cached) {
+      this.options.onPage?.(cached.page);
       return {
         ...cached.page,
         provider: `${cached.page.provider}:cache`,
@@ -83,8 +87,9 @@ export class CachedWebSearchProvider implements RagProvider {
     }
 
     const page = await provider.fetchPage(url);
+    this.options.onPage?.(page);
     await this.options.cache.setPage({
-      url,
+      url: key,
       page,
       retrievedAt: now.toISOString(),
       expiresAt: createExpiresAt(this.options.pageTtlMs, now),

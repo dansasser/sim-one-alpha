@@ -16,7 +16,9 @@ Retrieval capabilities are assigned by responsibility:
 | Structured memory lookup | Orchestrator |
 | Session and conversation context | Memory router |
 | Document and project search | Retrieval workflow and RAG router |
-| Web search and page retrieval | Researcher worker |
+| Shared Doc Index and local evidence lookup | Orchestrator and assigned research and coding workers |
+| Knowledge retention, import and removal | Orchestrator |
+| Public GitHub, web search and page retrieval | Researcher worker |
 | Source synthesis | Researcher worker |
 | Final use of retrieved evidence | Orchestrator synthesis |
 
@@ -84,7 +86,9 @@ summary.
 The retrieval workflow selects providers from the request or from explicit
 workflow input:
 
-- `memory` is selected for general context retrieval;
+- `memory` and `structured-memory` serve orchestrator context retrieval
+- `portable-index` supplies scoped retained passages with source, age and score
+- `github` reads a named public repository through the researcher
 - `document-index` is selected for project and document questions;
 - `web-search` is selected for current or source-backed research and is
   caller-restricted.
@@ -207,7 +211,7 @@ presenting partial evidence as complete.
 | Indexers | `src/engine/rag/indexers/` |
 | Vector store | `src/engine/rag/vector/lance-db-store.ts` |
 | Embedding chain | `src/engine/rag/embeddings.ts` |
-| Researcher profile | `src/engine/workers/researcher/researcher.ts` |
+| Researcher subagent definition | `src/engine/workers/researcher/researcher.ts` |
 | Research cache | `src/engine/workers/researcher/research/` |
 | Structured memory | `src/engine/memory/` |
 

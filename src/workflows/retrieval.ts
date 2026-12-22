@@ -1,4 +1,4 @@
-import type { FlueContext } from '@flue/runtime';
+import { passage } from '../engine/rag/public-page.js';
 import type { MemoryProvider } from '../engine/memory/memory-provider.js';
 import { SessionMemoryProvider } from '../engine/memory/memory-provider.js';
 import { MemoryRouter } from '../engine/memory/memory-router.js';
@@ -21,6 +21,8 @@ export interface RetrievalWorkflowPayload {
   text: string;
   actorId: string;
   conversationId: string;
+  threadId?: string;
+  projectId?: string;
   providers?: RagProviderKind[];
   caller?: RetrievalCaller;
   limit?: number;
@@ -32,14 +34,8 @@ export interface RetrievalWorkflowPayload {
 export interface RetrievalWorkflowOptions {
   env?: Record<string, unknown>;
   memoryProvider?: MemoryProvider;
+  memoryRouter?: MemoryRouter;
   providers?: RagProvider[];
-}
-
-export async function run({
-  env,
-  payload,
-}: FlueContext<RetrievalWorkflowPayload>): Promise<RagResult> {
-  return retrieveContext(payload, { env });
 }
 
 export async function retrieveContext(
@@ -48,15 +44,17 @@ export async function retrieveContext(
 ): Promise<RagResult> {
   const env = options.env ?? process.env;
   const providers = options.providers ?? createDefaultRetrievalProviders(env);
-  const selectedProviders = payload.providers ?? selectProvidersForPrompt(payload.text);
+  const selectedProviders = payload.providers ?? selectProvidersForPrompt(payload.text, payload.caller);
 
-  assertWebSearchCaller(selectedProviders, payload.caller);
+  assertRetrievalAccess(selectedProviders, payload.caller);
 
   const router = createRetrievalRouter(env, { ...options, providers });
   const result = await router.retrieve({
     eventId: String(payload.eventId),
     text: String(payload.text),
     actorId: String(payload.actorId),
+    threadId: payload.threadId,
+    projectId: payload.projectId,
     conversationId: String(payload.conversationId),
     providers: selectedProviders,
     caller: payload.caller,
@@ -65,6 +63,8 @@ export async function retrieveContext(
   const webFetchMode = payload.webFetch ?? 'auto';
   const webFetchResult = await enrichWebResults({
     contexts: result.contexts,
+    query: payload.text,
+    maxTokens: readPositiveInteger(payload.maxContextTokens) ?? 4_000,
     providers,
     mode: webFetchMode,
     fetchTopK: readNonNegativeInteger(payload.fetchTopK) ?? readNonNegativeInteger(env.GOROMBO_RAG_WEB_FETCH_TOP_K) ?? 1,
@@ -106,7 +106,7 @@ export function createRetrievalRouter(
   options: RetrievalWorkflowOptions = {},
 ): RagRouter {
   return new RagRouter(
-    MemoryRouter.fromSingle('memory', options.memoryProvider ?? new SessionMemoryProvider()),
+    options.memoryRouter ?? MemoryRouter.fromSingle('memory', options.memoryProvider ?? new SessionMemoryProvider()),
     options.providers ?? createDefaultRetrievalProviders(env),
   );
 }
@@ -121,21 +121,29 @@ export function createDefaultRetrievalProviders(env: Record<string, unknown> = p
   ];
 }
 
-export function selectProvidersForPrompt(text: string): RagProviderKind[] {
-  const providers: RagProviderKind[] = ['memory'];
+export function selectProvidersForPrompt(text: string, caller?: RetrievalCaller): RagProviderKind[] {
+  const worker = caller === 'researcher' || caller === 'coding-worker';
+  const providers: RagProviderKind[] = worker ? [] : ['memory'];
 
   if (isSourceBackedPrompt(text)) {
     providers.push('web-search');
   }
 
-  if (isProjectDocumentPrompt(text)) {
+  if (isProjectDocumentPrompt(text) || (worker && !providers.length)) {
     providers.push('document-index');
   }
 
   return providers;
 }
 
-function assertWebSearchCaller(providers: RagProviderKind[], caller: RetrievalCaller | undefined): void {
+function assertRetrievalAccess(providers: RagProviderKind[], caller: RetrievalCaller | undefined): void {
+  const worker = caller === 'researcher' || caller === 'coding-worker';
+  if (worker && providers.some(kind => kind === 'memory' || kind === 'structured-memory')) {
+    throw new Error('Private memory is restricted to the orchestrator.');
+  }
+  if (providers.includes('github') && caller !== 'researcher' && caller !== 'research-workflow') {
+    throw new Error('Public GitHub research is restricted to the researcher.');
+  }
   if (!providers.includes('web-search')) {
     return;
   }
@@ -159,6 +167,8 @@ interface WebFetchSummary {
 }
 
 async function enrichWebResults(input: {
+  query: string;
+  maxTokens: number;
   contexts: RetrievedContext[];
   providers: RagProvider[];
   mode: WebFetchMode;
@@ -203,10 +213,14 @@ async function enrichWebResults(input: {
           return context;
         }
         succeeded += 1;
+        const window = fetched.digest
+          ? passage(fetched.content, input.query, Math.max(1, Math.floor(3 * input.maxTokens /
+            Math.max(1, Math.min(input.contexts.length, remainingFetches)))))
+          : fetched.content;
         return {
           ...context,
           title: fetched.title || context.title,
-          content: fetched.content,
+          content: window,
           score: Math.min(1, context.score + 0.05),
           metadata: {
             ...context.metadata,
@@ -215,6 +229,11 @@ async function enrichWebResults(input: {
             webFetch: 'fetched',
             fetchedAt: fetched.retrievedAt,
             fetchedProvider: fetched.provider,
+            evidenceType: 'page',
+            ...(fetched.digest ? {
+              pageDigest: fetched.digest,
+              excerpted: fetched.truncated || window.length < fetched.content.length,
+            } : {}),
             searchSnippet: context.content,
           },
         };

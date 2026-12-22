@@ -25,8 +25,13 @@ CODEX_BRAIN_LOCAL_API_KEY=
 CODEX_BRAIN_LOCAL_API_URL=
 
 # Web search and retrieval
-# enum: ollama; default: ollama
-GOROMBO_WEB_SEARCH_PROVIDER=ollama
+# enum: duckduckgo, openai, ollama. Existing configurations without a selection retain ollama.
+# duckduckgo uses keyless search snippets. Select ollama for keyed search and page fetch.
+GOROMBO_WEB_SEARCH_PROVIDER=duckduckgo
+# Optional fallback on insufficient page evidence. Set openai to enable paid searches.
+GOROMBO_WEB_SEARCH_FALLBACK=none
+GOROMBO_OPENAI_SEARCH_MODEL=gpt-5.4-mini
+GOROMBO_OPENAI_SEARCH_API_KEY=
 # URL; default: https://ollama.com
 OLLAMA_WEB_SEARCH_BASE_URL=https://ollama.com
 # positive integer milliseconds; default: 8000
@@ -39,6 +44,11 @@ GOROMBO_RAG_WEB_FETCH_TOP_K=1
 # Research policy
 # enum: quick, standard, deep; default: standard
 GOROMBO_RESEARCH_DEPTH=standard
+# Curated Doc Index. Use configured only to opt into the runtime embedding card chain.
+GOROMBO_DOC_INDEX_MIN_SCORE=85
+GOROMBO_DOC_INDEX_MAX_AGE_DAYS=7
+GOROMBO_DOC_INDEX_MIN_RELEVANCE=35
+GOROMBO_DOC_INDEX_EMBEDDER=onnx
 # enum: fresh, recent, any; default: derived from request and depth
 GOROMBO_RESEARCH_FRESHNESS=
 # integers; defaults are derived from research depth
@@ -50,6 +60,8 @@ GOROMBO_RESEARCH_LIMIT=
 GOROMBO_RESEARCH_WEB_FETCH=
 GOROMBO_RESEARCH_MIN_SOURCES=
 GOROMBO_RESEARCH_MAX_ITERATIONS=
+GOROMBO_RESEARCH_MAX_SEARCHES=
+GOROMBO_RESEARCH_NODE_ATTEMPT_CAP=
 # non-negative integer milliseconds; defaults are derived from freshness
 GOROMBO_RESEARCH_SEARCH_TTL_MS=
 GOROMBO_RESEARCH_PAGE_TTL_MS=
@@ -57,6 +69,8 @@ GOROMBO_RESEARCH_PAGE_TTL_MS=
 GOROMBO_RESEARCH_CACHE=sqlite
 # runtime-relative path; default: db/research-cache.sqlite
 GOROMBO_RESEARCH_CACHE_DB=db/research-cache.sqlite
+# runtime-relative path; default: researcher/workspace
+GOROMBO_RESEARCH_WORKSPACE_ROOT=researcher/workspace
 
 # Embeddings
 # runtime-relative path; default: packaged all-MiniLM-L6-v2 model
@@ -96,6 +110,8 @@ GOROMBO_SCHEDULES_SESSION_RETENTION=
 # secrets; required when the corresponding Telegram endpoint is enabled
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_WEBHOOK_SECRET_TOKEN=
+# URL; default: https://api.telegram.org
+TELEGRAM_API_ROOT=
 # comma-separated IDs
 TELEGRAM_APPROVED_USER_IDS=
 TELEGRAM_ADMIN_USER_IDS=
@@ -118,12 +134,26 @@ RUNPOD_API_BASE_URL=
 RUNPOD_IMAGE_MODELS_PATH=
 GOROMBO_IMAGE_OUTPUT_DIR=
 
+# Connect Brain Astra (connect-brain-astra)
+# secret required only for the Brain card
+GOROMBO_BRAIN_API_KEY=
+# optional URL, defaults to https://connect.gorombo.com/brain/v1
+GOROMBO_BRAIN_BASE_URL=
+
+# Gorombo Connect (goal-graph coding core model route, D13)
+# secret; required when a Gorombo Connect model card is selected
+GOROMBO_CONNECT_API_KEY=
+# optional URL; default: https://connect.gorombo.com/qwen/v1
+GOROMBO_CONNECT_BASE_URL=
+
 # Runtime storage and workspace
 # runtime-relative paths; blank values use packaged defaults
 GOROMBO_APPROVAL_ROOT=
 GOROMBO_CAPABILITY_DB_PATH=
 GOROMBO_CAPABILITIES_DIR=
 GOROMBO_PROTOCOL_DB_PATH=
+# Set a distinct stable ID per project to enable its task memory. Blank for scratch work.
+GOROMBO_CODING_PROJECT_ID=
 GOROMBO_WORKSPACE_ROOT=
 # string; default: api
 GOROMBO_KNOWLEDGE_DEFAULT_ACTOR_ID=

@@ -1,25 +1,29 @@
-import type { AgentProfile, ToolDefinition } from '@flue/runtime';
+import type { SubagentDefinition, ToolDefinition } from '@flue/runtime';
 import type { CodingApprovalService } from '../../../../engine/workers/coding-worker/approvals/approval-service.js';
 import type { GitHubClient } from '../../../../engine/workers/coding-worker/github/github-client.js';
 import { createCodingGitHubTools } from '../../../../engine/workers/coding-worker/github/github-tools.js';
 import type { CodingWorkspaceTargetInput } from '../../../../engine/workers/coding-worker/repo/workspace-target.js';
 import { createCodingGitTools } from '../../../../engine/workers/coding-worker/tools/coding-git-tools.js';
-import { createCodingImplementerTools } from '../../../../engine/workers/coding-worker/tools/coding-implementer-tools.js';
 import { createCodingCodeIntelligenceTools } from '../../../../engine/workers/coding-worker/tools/code-intelligence/index.js';
 import { createCodingRepoTools } from '../../../../engine/workers/coding-worker/tools/coding-repo-tools.js';
 import { createCodingRepoWorkflowTools } from '../../../../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
-import { createCodingTestDebugTools } from '../../../../engine/workers/coding-worker/tools/coding-test-debug-tools.js';
-import { createCodingTriageTools } from '../../../../engine/workers/coding-worker/tools/coding-triage-tools.js';
 import { createCodingCodeReviewSubagent, codingCodeReviewSubagentName } from '../../../../engine/workers/coding-worker/subagents/code-review/code-review-agent.js';
 import { createCodingGithubSubagent, codingGithubSubagentName } from '../../../../engine/workers/coding-worker/subagents/github/github-agent.js';
-import { createCodingImplementerSubagent, codingImplementerSubagentName } from '../../../../engine/workers/coding-worker/subagents/implementer/implementer-agent.js';
-import { createCodingTestDebugSubagent, codingTestDebugSubagentName } from '../../../../engine/workers/coding-worker/subagents/test-debug/test-debug-agent.js';
-import { createCodingTriageSubagent, codingTriageSubagentName } from '../../../../engine/workers/coding-worker/subagents/triage/triage-agent.js';
+// Name constants only: the triage, implementer, and test-debug profiles were
+// collapsed into the goal-graph execution core (D14); their names remain
+// exported for the bounded phase-loop harness surface, which is test-only.
+import { codingImplementerSubagentName } from '../../../../engine/workers/coding-worker/subagents/implementer/implementer-agent.js';
+import { codingTestDebugSubagentName } from '../../../../engine/workers/coding-worker/subagents/test-debug/test-debug-agent.js';
+import { codingTriageSubagentName } from '../../../../engine/workers/coding-worker/subagents/triage/triage-agent.js';
 
+/**
+ * The worker-local internal subagents the production worker mounts. The
+ * goal-graph execution core (slice 3/4) absorbed triage, implementation, and
+ * test/debug into the lead itself, so only code review and GitHub remain as
+ * separate profiles. The collapsed profiles' names and factories live on the
+ * bounded harness surface and are not part of this list.
+ */
 export const codingWorkerInternalSubagentNames = [
-  codingTriageSubagentName,
-  codingImplementerSubagentName,
-  codingTestDebugSubagentName,
   codingCodeReviewSubagentName,
   codingGithubSubagentName,
 ] as const;
@@ -34,30 +38,21 @@ export interface CodingWorkerInternalSubagentsOptions extends CodingWorkspaceTar
 
 export function createCodingWorkerInternalSubagents(
   options?: CodingWorkerInternalSubagentsOptions,
-): AgentProfile[] {
+): SubagentDefinition[] {
   const toolsets = createInternalToolsets(options ?? {});
 
   return [
-    createCodingTriageSubagent(options?.model, toolsets.triage),
-    createCodingImplementerSubagent(options?.model, toolsets.implementer),
-    createCodingTestDebugSubagent(options?.model, toolsets.testDebug),
     createCodingCodeReviewSubagent(options?.model, toolsets.codeReview),
     createCodingGithubSubagent(options?.model, toolsets.github),
   ];
 }
 
 function createInternalToolsets(options: CodingWorkerInternalSubagentsOptions): {
-  triage?: ToolDefinition[];
-  implementer?: ToolDefinition[];
-  testDebug?: ToolDefinition[];
   codeReview?: ToolDefinition[];
   github?: ToolDefinition[];
 } {
   if (!options.workspaceRoot && !options.repoPath) {
     return {
-      triage: createCodingTriageTools(),
-      implementer: createCodingImplementerTools(),
-      testDebug: createCodingTestDebugTools(),
       codeReview: [],
       github: [],
     };
@@ -95,52 +90,7 @@ function createInternalToolsets(options: CodingWorkerInternalSubagentsOptions): 
     client: options.githubClient,
     approvalService: options.approvalService,
   });
-  const implementerOutputTools = createCodingImplementerTools();
-  const testDebugTools = createCodingTestDebugTools();
-  const triageOutputTools = createCodingTriageTools();
-
   return {
-    triage: selectTools(
-      [...repoTools, ...codeIntelligenceTools, ...repoWorkflowTools, ...githubTools, ...triageOutputTools],
-      'coding_repo_list_files',
-      'coding_repo_read_file',
-      'coding_repo_search',
-      'coding_repo_discover',
-      'coding_repo_git_state',
-      'coding_github_read_context',
-      'coding_triage_submit_result',
-      'coding_progress_emit',
-      'coding_ast_parse_file',
-      'coding_symbol_navigate',
-      'coding_import_graph',
-    ),
-    implementer: selectTools(
-      [...repoTools, ...codeIntelligenceTools, ...implementerOutputTools],
-      'coding_repo_list_files',
-      'coding_repo_read_file',
-      'coding_repo_search',
-      'coding_repo_write_file',
-      'coding_repo_apply_patch',
-      'coding_shell_run',
-      'coding_progress_emit',
-      'coding_implementer_submit_result',
-      'coding_ast_parse_file',
-      'coding_symbol_navigate',
-      'coding_find_symbol_declarations',
-      'coding_find_symbol_references',
-    ),
-    testDebug: selectTools(
-      [...repoTools, ...codeIntelligenceTools, ...repoWorkflowTools, ...testDebugTools],
-      'coding_repo_read_file',
-      'coding_repo_search',
-      'coding_shell_run',
-      'coding_repo_git_state',
-      'coding_progress_emit',
-      'coding_test_debug_submit_result',
-      'coding_ast_parse_file',
-      'coding_symbol_navigate',
-      'coding_import_graph',
-    ),
     codeReview: selectTools(
       [...repoTools, ...codeIntelligenceTools, ...gitTools, ...repoWorkflowTools],
       'coding_repo_read_file',
@@ -173,7 +123,4 @@ export {
   codingTriageSubagentName,
   createCodingCodeReviewSubagent,
   createCodingGithubSubagent,
-  createCodingImplementerSubagent,
-  createCodingTestDebugSubagent,
-  createCodingTriageSubagent,
 };

@@ -1,4 +1,4 @@
-import type { FlueContext } from '@flue/runtime';
+import type { SearchUsage } from '../engine/rag/openai-search.js';
 import type { MemoryProvider } from '../engine/memory/memory-provider.js';
 import { createDefaultWebSearchProvider, type RagProvider } from '../engine/rag/providers.js';
 import { CachedWebSearchProvider } from '../engine/workers/researcher/research/cached-web-provider.js';
@@ -45,10 +45,20 @@ export interface SourceEvidence {
   score: number;
   content: string;
   cache?: unknown;
+  searchRoute?: string;
+  discoveryWarnings?: string[];
+  evidenceType?: 'page';
+  pageDigest?: string;
+  fetchedAt?: string;
+  excerpted?: boolean;
 }
 
 export interface WebResearchResult {
   request: string;
+  usage: SearchUsage[];
+  providersTried: string[];
+  pages: { attempted: number; read: number; failed: number };
+  leads: { url: string; title: string }[];
   status: 'completed' | 'no_results';
   queriesRun: string[];
   sources: SourceEvidence[];
@@ -74,20 +84,12 @@ export interface WebResearchResult {
 }
 
 export interface WebResearchWorkflowOptions {
+  onPage?: (page: import('../engine/rag/providers.js').WebFetchResult) => void;
   env?: Record<string, unknown>;
   cache?: ResearchCache;
   webProvider?: RagProvider;
+  fallbackProvider?: RagProvider;
   memoryProvider?: MemoryProvider;
-}
-
-/**
- * Flue workflow entrypoint for source-backed web research runs.
- */
-export async function run({
-  env,
-  payload,
-}: FlueContext<WebResearchWorkflowPayload>): Promise<WebResearchResult> {
-  return runWebResearch(payload, { env });
 }
 
 /**
@@ -115,8 +117,16 @@ export async function runWebResearch(
   const persistentCache = options.cache ?? createDefaultResearchCache(env);
   const shouldClosePersistentCache = !options.cache;
   const runCache = new ResearchRunCache(persistentCache);
-  const webProvider = new CachedWebSearchProvider(options.webProvider ?? createDefaultWebSearchProvider(env), {
+  const usage: SearchUsage[] = [];
+  const primary = options.webProvider ?? createDefaultWebSearchProvider(env, entry => usage.push(entry));
+  const fallback = env.GOROMBO_WEB_SEARCH_FALLBACK;
+  const secondary = options.fallbackProvider ?? (!options.webProvider &&
+    (fallback === 'openai' || fallback === 'duckduckgo') && fallback !== env.GOROMBO_WEB_SEARCH_PROVIDER
+    ? createDefaultWebSearchProvider({ ...env, GOROMBO_WEB_SEARCH_PROVIDER: fallback }, entry => usage.push(entry))
+    : undefined);
+  const cached = (provider: RagProvider) => new CachedWebSearchProvider(provider, {
     cache: runCache,
+    onPage: options.onPage,
     searchTtlMs,
     pageTtlMs,
     bypassCacheReads: freshness === 'fresh',
@@ -127,7 +137,41 @@ export async function runWebResearch(
     const allContexts: RetrievedContext[] = [];
     const providerFailures: NonNullable<RagResultMetadata['providerFailures']> = [];
     const queriesRun: string[] = [];
-    let attemptedFetches = 0;
+    const pages = { attempted: 0, read: 0, failed: 0 };
+    const leads = new Map<string, string>();
+    const providersTried: string[] = [];
+    const webProvider = cached(primary);
+    const native = (provider: RagProvider) => provider.name === 'duckduckgo' || provider.name?.startsWith('openai-');
+
+    async function collect(provider: RagProvider, wrapper: CachedWebSearchProvider, query: string) {
+      const name = provider.name ?? provider.id;
+      const remaining = Math.max(0, maxFetches - pages.attempted);
+      if (name.startsWith('openai-') && (webFetch === 'never' || !remaining || providersTried.includes(name))) return;
+      providersTried.push(name);
+      const result = await retrieveContext({
+        eventId: payload.eventId + ':research:' + queriesRun.length, text: query,
+        actorId: payload.actorId, conversationId: payload.conversationId,
+        providers: ['web-search'], caller: 'researcher', limit, maxContextTokens,
+        webFetch: native(provider) && webFetch === 'auto' ? 'always' : webFetch,
+        fetchTopK: remaining,
+      }, { env, memoryProvider: options.memoryProvider ?? emptyMemoryProvider, providers: [wrapper] });
+      // A provider retry keeps the original query. Count distinct queries
+      // separately from provider attempts, downloads and paid calls.
+      if (!queriesRun.includes(query)) queriesRun.push(query);
+      const summary = result.metadata?.webFetch;
+      pages.attempted += summary?.attempted ?? 0;
+      pages.read += summary?.succeeded ?? 0;
+      pages.failed += summary?.failed ?? 0;
+      providerFailures.push(...(result.metadata?.providerFailures ?? []));
+      for (const context of result.contexts) {
+        if (native(provider) && context.metadata?.webFetch !== 'fetched') {
+          const url = context.metadata?.url;
+          if (typeof url === 'string') leads.set(url, context.title);
+          continue;
+        }
+        allContexts.push(context);
+      }
+    }
     let searchIndex = 0;
     let iterationsRun = 0;
     let enoughEvidence = false;
@@ -140,31 +184,15 @@ export async function runWebResearch(
 
       for (; searchIndex < iterationEnd; searchIndex += 1) {
         const query = queryPlan[searchIndex];
-        const remainingFetches = Math.max(0, maxFetches - attemptedFetches);
-        const result = await retrieveContext(
-          {
-            eventId: `${payload.eventId}:research:${searchIndex}`,
-            text: query,
-            actorId: payload.actorId,
-            conversationId: payload.conversationId,
-            providers: ['web-search'],
-            caller: 'researcher',
-            limit,
-            maxContextTokens,
-            webFetch,
-            fetchTopK: remainingFetches,
-          },
-          {
-            env,
-            memoryProvider: options.memoryProvider ?? emptyMemoryProvider,
-            providers: [webProvider],
-          },
-        );
-
-        queriesRun.push(query);
-        allContexts.push(...result.contexts);
-        attemptedFetches += result.metadata?.webFetch?.attempted ?? 0;
-        providerFailures.push(...(result.metadata?.providerFailures ?? []));
+        if (native(primary) && pages.attempted >= maxFetches && queriesRun.length) {
+          searchIndex = queryPlan.length;
+          break;
+        }
+        await collect(primary, webProvider, query);
+        if (primary.name?.startsWith('openai-') || (secondary && native(primary) && providerFailures.length)) {
+          searchIndex = queryPlan.length;
+          break;
+        }
 
         if (hasEnoughEvidence(payload.text, allContexts, queriesRun.length, settings)) {
           enoughEvidence = true;
@@ -173,12 +201,19 @@ export async function runWebResearch(
       }
     }
 
+    if (secondary && countUniqueSources(allContexts) < minSources && pages.attempted < maxFetches
+        && webFetch !== 'never' && queriesRun.length) {
+      await collect(secondary, cached(secondary), queriesRun[0]);
+    }
     const contexts = packUniqueContexts(allContexts, maxContextTokens);
     const sources = contexts.map(toSourceEvidence);
     const usedContextTokens = contexts.reduce((total, context) => total + estimateTextTokens(context.content), 0);
 
     return {
       request: payload.text,
+      usage, providersTried, pages,
+      leads: [...leads].filter(([url]) => !sources.some(source => source.url === url))
+        .map(([url, title]) => ({ url, title })),
       status: contexts.length ? 'completed' : 'no_results',
       queriesRun,
       sources,
@@ -345,6 +380,14 @@ function toSourceEvidence(context: RetrievedContext): SourceEvidence {
     score: context.score,
     content: context.content,
     cache: context.metadata?.cache,
+    ...(typeof context.metadata?.searchRoute === 'string' ? { searchRoute: context.metadata.searchRoute } : {}),
+    ...(Array.isArray(context.metadata?.discoveryWarnings) ? { discoveryWarnings: context.metadata.discoveryWarnings } : {}),
+    ...(context.metadata?.webFetch === 'fetched' ? {
+      evidenceType: 'page' as const,
+      pageDigest: typeof context.metadata.pageDigest === 'string' ? context.metadata.pageDigest : undefined,
+      fetchedAt: typeof context.metadata.fetchedAt === 'string' ? context.metadata.fetchedAt : undefined,
+      excerpted: Boolean(context.metadata.excerpted || context.metadata.truncated),
+    } : {}),
   };
 }
 

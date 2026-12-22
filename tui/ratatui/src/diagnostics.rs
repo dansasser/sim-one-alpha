@@ -18,9 +18,9 @@ pub fn init() {
         .as_deref()
         .map(|root| root.join("sim-one.config"));
     let override_path = match canonical_config.as_deref() {
-        Some(config_path) if config_path.exists() => runtime_root
-            .as_deref()
-            .and_then(configured_tui_log_path),
+        Some(config_path) if config_path.exists() => {
+            runtime_root.as_deref().and_then(configured_tui_log_path)
+        }
         _ => std::env::var_os("SIM_ONE_TUI_LOG_PATH").map(PathBuf::from),
     };
     let executable = std::env::current_exe().ok();
@@ -405,10 +405,7 @@ mod tests {
 
     use serde_json::json;
 
-    use super::{
-        configured_tui_log_path, resolve_log_path, selector_kind,
-        DiagnosticWriter,
-    };
+    use super::{configured_tui_log_path, resolve_log_path, selector_kind, DiagnosticWriter};
 
     #[test]
     fn canonical_configuration_owns_the_tui_diagnostics_path() {
@@ -447,17 +444,17 @@ mod tests {
 
     #[test]
     fn explicit_runtime_root_owns_diagnostics_from_an_arbitrary_directory() {
+        let root = std::env::temp_dir()
+            .join("sim-one-package")
+            .join(".gorombo");
         let path = resolve_log_path(
             None,
-            Some(Path::new("/opt/sim-one-package/.gorombo")),
+            Some(&root),
             Some(Path::new("/tmp/copied-tui")),
             Path::new("/tmp/arbitrary-launch-directory"),
         );
 
-        assert_eq!(
-            path,
-            PathBuf::from("/opt/sim-one-package/.gorombo/logs/sim-one-ratatui.jsonl")
-        );
+        assert_eq!(path, root.join("logs").join("sim-one-ratatui.jsonl"));
     }
 
     #[test]

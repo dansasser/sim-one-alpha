@@ -1,5 +1,8 @@
 import type { RagProviderKind, RagQuery, RetrievedContext } from '../../core/types/index.js';
 
+import { OpenAISearchProvider, recordSearchUsage, type SearchUsage } from './openai-search.js';
+import { DuckDuckGoSearchProvider } from './duckduckgo.js';
+
 export interface RagProvider {
   readonly id: RagProviderKind;
   readonly name?: string;
@@ -7,6 +10,8 @@ export interface RagProvider {
 }
 
 export interface WebFetchResult {
+  digest?: string;
+  truncated?: boolean;
   title: string;
   url: string;
   content: string;
@@ -172,8 +177,18 @@ export class DocumentIndexProviderPlaceholder implements RagProvider {
   }
 }
 
-export function createDefaultWebSearchProvider(env: Record<string, unknown>): RagProvider {
+export function createDefaultWebSearchProvider(
+  env: Record<string, unknown>, onUsage?: (usage: SearchUsage) => void,
+): RagProvider {
   const provider = readString(env.GOROMBO_WEB_SEARCH_PROVIDER) ?? 'ollama';
+  if (provider === 'duckduckgo') return new DuckDuckGoSearchProvider();
+  if (provider === 'openai') {
+    return new OpenAISearchProvider(
+      readString(env.GOROMBO_OPENAI_SEARCH_API_KEY) ?? '',
+      readString(env.GOROMBO_OPENAI_SEARCH_MODEL) ?? 'gpt-5.4-mini',
+      usage => { onUsage?.(usage); recordSearchUsage(env, usage); },
+    );
+  }
   const ollamaKey = readString(env.OLLAMA_API_KEY) ?? readString(env.OLLAMA_CLOUD_API_KEY);
 
   if (provider === 'ollama' && ollamaKey) {

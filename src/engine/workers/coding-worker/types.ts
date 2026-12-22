@@ -56,6 +56,21 @@ export type CodingSubagentKind =
   | 'code-review'
   | 'github';
 
+// Goal-graph contracts for the goal-graph coding core (D13-D16).
+export type GoalLoopPhase = import('../../../core/schemas/goal-graph.js').GoalLoopPhase;
+export type GoalTaskNodeStatus = import('../../../core/schemas/goal-graph.js').GoalTaskNodeStatus;
+export type GoalTaskNode = import('../../../core/schemas/goal-graph.js').GoalTaskNode;
+export type GoalTaskGraph = import('../../../core/schemas/goal-graph.js').GoalTaskGraph;
+export type ProposedGoalTaskNode = import('../../../core/schemas/goal-graph.js').ProposedGoalTaskNode;
+export type ProposedGoalTaskGraph = import('../../../core/schemas/goal-graph.js').ProposedGoalTaskGraph;
+export type GoalLoopState = import('../../../core/schemas/goal-graph.js').GoalLoopState;
+export type GoalCheckResult = import('../../../core/schemas/goal-graph.js').GoalCheckResult;
+export type GoalCheckRun = import('../../../core/schemas/goal-graph.js').GoalCheckRun;
+export type GoalCheckSpec = import('../../../core/schemas/goal-graph.js').GoalCheckSpec;
+export type GoalLoopBudgetProfile = import('../../../core/schemas/goal-graph.js').GoalLoopBudgetProfile;
+export type GoalLoopBudgets = import('../../../core/schemas/goal-graph.js').GoalLoopBudgets;
+export type GoalGraphRunState = import('../../../core/schemas/goal-graph.js').GoalGraphRunState;
+
 export type CodingWorkerRunStatus = 'completed' | 'failed' | 'blocked' | 'needs_approval';
 
 export type VerificationStatus = 'pending' | 'running' | 'passed' | 'failed' | 'skipped';
@@ -220,4 +235,10 @@ export interface CodingWorkerRunResult {
     uri: string;
   }>;
   checkpoint?: CodingWorkerLoopCheckpoint;
+  /**
+   * Durable goal-graph state when the run executed under the goal-graph
+   * coding core (D15). Absent for phase-loop runs. Persisted inside the
+   * sanctioned task-run record; never a separate store.
+   */
+  goalGraph?: GoalGraphRunState;
 }

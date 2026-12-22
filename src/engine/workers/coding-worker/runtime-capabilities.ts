@@ -21,11 +21,11 @@ Trusted file execution uses Flue's Node local sandbox factory through the worker
 
 Worker-local internal subagents receive scoped toolsets when invoked by the coding-worker lead. The main orchestrator still sees only the lead \`coding-worker\` profile.
 
-Read \`protocolBundle.protocols[].rules\` before capability classification, validation, security scanning, packaging, and handoff, and apply directives relevant to the current step. Capability validation fails closed if the applicable bundle is missing or malformed and records applied protocol IDs and rules in evidence. For other coding work, apply protocol directives relevant to delegation, required loop, verification, approval gating, progress emission, and output reporting. Emit a \`coding.protocols.loaded\` progress event when directives are received.
+The orchestrator owns protocol activation. Follow the assigned constraints. For capability authoring, apply the supplied protocolBundle before classification, validation, tests and handoff. Missing capability directives block that operation. For ordinary coding, work directly on the task. Progress is automatic. Never repeat or announce protocol activation.
 
 Capability source authoring belongs to the Coding Worker. Runtime installation, registry mutation, activation, deactivation, update, and removal belong only to \`capability-manager\`. The Coding Worker must never write the capability registry or managed runtime capability directories directly.
 
-Do not expose raw hidden thinking. Emit public progress and rationale events with purpose, evidence, decisions, risks, next actions, and approval reasons.
+Do not expose raw hidden thinking. Return the changes, evidence and outstanding risks in the result.
 
 Do not claim a commit, push, PR, GitHub comment, review-thread action, or external side effect has happened unless an attached tool or approval-gated workflow actually performed it and returned evidence.`;
 }
