@@ -444,17 +444,17 @@ mod tests {
 
     #[test]
     fn explicit_runtime_root_owns_diagnostics_from_an_arbitrary_directory() {
+        let root = std::env::temp_dir()
+            .join("sim-one-package")
+            .join(".gorombo");
         let path = resolve_log_path(
             None,
-            Some(Path::new("/opt/sim-one-package/.gorombo")),
+            Some(&root),
             Some(Path::new("/tmp/copied-tui")),
             Path::new("/tmp/arbitrary-launch-directory"),
         );
 
-        assert_eq!(
-            path,
-            PathBuf::from("/opt/sim-one-package/.gorombo/logs/sim-one-ratatui.jsonl")
-        );
+        assert_eq!(path, root.join("logs").join("sim-one-ratatui.jsonl"));
     }
 
     #[test]

@@ -31,7 +31,7 @@ fn ignores_zero_gateway_port_from_config_json() {
 
 #[test]
 fn server_path_prefers_explicit_option_over_candidates() {
-    let explicit = PathBuf::from("/tmp/custom-server.mjs");
+    let explicit = std::env::temp_dir().join("custom-server.mjs");
     let options = GatewayOptions {
         server_path: Some(explicit.clone()),
         ..GatewayOptions::default()
@@ -41,6 +41,20 @@ fn server_path_prefers_explicit_option_over_candidates() {
         resolve_server_path(&options).expect("server path should resolve"),
         explicit
     );
+}
+
+#[test]
+#[cfg(windows)]
+fn rejects_ambiguous_windows_server_paths_without_panicking() {
+    for path in [r"\server.mjs", "C:server.mjs"] {
+        let options = GatewayOptions {
+            server_path: Some(PathBuf::from(path)),
+            ..GatewayOptions::default()
+        };
+        assert!(resolve_server_path(&options)
+            .unwrap_err()
+            .contains("fully absolute"));
+    }
 }
 
 #[test]
@@ -99,7 +113,7 @@ fn built_binary_accepts_smoke_startup_flag() {
     let output = Command::new(env!("CARGO_BIN_EXE_sim-one-ratatui-tui"))
         .arg("--smoke-startup")
         .arg("--server-path")
-        .arg("/tmp/sim-one-ratatui-missing-server.mjs")
+        .arg(root.path().join("sim-one-ratatui-missing-server.mjs"))
         .arg("--port")
         .arg("9")
         .env("SIM_ONE_TUI_LOG_PATH", root.path().join("tui.jsonl"))
@@ -229,10 +243,11 @@ if (listenFd) {
         .path()
         .join(".gorombo")
         .canonicalize()
-        .expect("runtime root should canonicalize")
-        .display()
-        .to_string();
-    assert_eq!(observed_cwd, expected_cwd);
+        .expect("runtime root should canonicalize");
+    assert_eq!(
+        PathBuf::from(observed_cwd).canonicalize().unwrap(),
+        expected_cwd
+    );
 }
 
 #[test]
