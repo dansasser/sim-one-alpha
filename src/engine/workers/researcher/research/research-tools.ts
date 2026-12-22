@@ -1,7 +1,8 @@
 import { defineTool } from '@flue/runtime';
 import * as v from 'valibot';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import type { ToolDefinition } from '@flue/runtime';
+import { writeResearchArtifacts } from './research-report.js';
+import { verifyResearchResult } from '../../../qa/research-verification.js';
 import {
   allGoalNodesVerified,
   deriveReadyGoalNodes,
@@ -23,14 +24,13 @@ import type { ResearchStatePort } from './research-state.js';
  * tools are the discipline that binds every material claim to content actually
  * retrieved, and gate completion on that evidence.
  *
- * Flow the tools enforce: web_research a lead -> record_research_sources ->
+ * Flow the tools enforce: web_research a lead ->
  * cite a verified passage -> declare material claims (verified citation or
  * explicit unsupported flag) -> check_evidence_gate -> write_report (markdown +
  * JSON ledger sidecar) -> mark_task_complete.
  */
 
-export const REPORT_FILENAME = 'report.md';
-export const LEDGER_FILENAME = 'evidence-ledger.json';
+export { REPORT_FILENAME, LEDGER_FILENAME } from './research-report.js';
 
 export interface ResearchToolOptions {
   port: ResearchStatePort;
@@ -102,48 +102,50 @@ export function createUpdatePlanTool(options: ResearchToolOptions) {
   });
 }
 
-/**
- * Record retrieved sources into the evidence ledger so citations verify
- * against what was actually retrieved. The model calls this with the sources
- * `web_research` returned (url + content); each recorded source becomes a
- * fetch the ledger can verify citations against.
- */
+// Only the trusted web_research implementation may supply retrieval text.
+// Preserve its event lookup, provider chain, return value and tool schema.
+export function bindResearchRetrieval(tool: ToolDefinition, port: ResearchStatePort): ToolDefinition {
+  return {
+    ...tool,
+    async run(context) {
+      const result = await tool.run(context);
+      if (typeof result !== 'string') throw new Error('Unexpected web_research response.');
+      const payload = JSON.parse(result);
+      if (payload?.status === 'completed' && Array.isArray(payload.sources)) {
+        await port.mutate((state) => {
+          const ledger = EvidenceLedger.fromDoc(state.ledger);
+          for (const source of payload.sources) {
+            if (typeof source?.url === 'string' && /^https?:\/\//i.test(source.url) &&
+                typeof source.content === 'string' && source.content.trim()) {
+              ledger.recordFetch(source.url, source.content);
+            }
+          }
+          return { ...state, ledger: ledger.toDoc() };
+        });
+      }
+      return result;
+    },
+  };
+}
+
+/** Confirm prior retrievals without accepting model-supplied evidence. */
 export function createRecordResearchSourcesTool(options: ResearchToolOptions) {
   return defineTool({
     name: 'record_research_sources',
-    description:
-      'Record retrieved sources into the evidence ledger. Pass the sources web_research returned as {url, content} pairs — only sources you may cite. Each recorded source becomes fetch-verified evidence: web_cite will refuse any passage not present in the recorded content. Recording is idempotent per url (the latest content wins).',
+    description: 'Confirm URLs already captured automatically by web_research. This cannot add or change retrieved content.',
     input: v.object({
-      sources: v.pipe(
-        v.array(
-          v.object({
-            url: v.pipe(v.string(), v.minLength(8)),
-            content: v.pipe(v.string(), v.minLength(1)),
-          }),
-        ),
-        v.minLength(1),
-      ),
+      sources: v.pipe(v.array(v.object({ url: v.string(), content: v.optional(v.string()) })), v.minLength(1)),
     }),
     async run({ data }) {
-      const recorded: string[] = [];
-      await options.port.mutate((state) => {
-        const ledger = EvidenceLedger.fromDoc(state.ledger ?? EMPTY_LEDGER);
-        for (const source of data.sources) {
-          if (source.url && source.content) {
-            ledger.recordFetch(source.url, source.content);
-            recorded.push(source.url);
-          }
+      const ledger = EvidenceLedger.fromDoc((await options.port.read()).ledger);
+      const recorded = data.sources.map(({ url, content }) => {
+        const fetch = ledger.getFetch(url);
+        if (!fetch || (content !== undefined && fetch.content !== content)) {
+          throw new Error('Source does not match a web_research result from this run.');
         }
-        return { ...state, ledger: ledger.toDoc() };
+        return url;
       });
-      return {
-        output: {
-          recorded,
-          count: recorded.length,
-          reminder:
-            'Cite these sources with web_cite (url + exact passage). Leads are not evidence — only recorded, cited content is.',
-        },
-      };
+      return { output: { recorded, count: recorded.length } };
     },
   });
 }
@@ -153,7 +155,7 @@ export function createCiteTool(options: ResearchToolOptions) {
   return defineTool({
     name: 'web_cite',
     description:
-      'Cite a material claim to a recorded source: url + the exact supporting passage. The passage must appear in content previously recorded for that url (record_research_sources); otherwise the citation is refused. Citations are the only path from research leads to report evidence.',
+      'Cite a material claim to a recorded source: url + the exact supporting passage. The passage must appear in content retrieved by web_research for that URL; otherwise the citation is refused. Citations are the only path from research leads to report evidence.',
     input: v.object({
       url: v.pipe(v.string(), v.minLength(8)),
       claim: v.pipe(v.string(), v.minLength(3), v.maxLength(1000)),
@@ -184,7 +186,7 @@ export function createDeclareClaimTool(options: ResearchToolOptions) {
   return defineTool({
     name: 'declare_claim',
     description:
-      'Declare a material claim of the report. A claim is satisfied by at least one verified citation id, or by unsupported: true (an explicit honesty flag — the report will say the claim is unsupported). Zero-citation unflagged claims are refused.',
+      'Declare a material claim of the report. Use the same text as the claim passed to web_cite. A claim is satisfied by at least one verified citation id, or by unsupported: true (an explicit honesty flag — the report will say the claim is unsupported). Zero-citation unflagged claims are refused.',
     input: v.object({
       text: v.pipe(v.string(), v.minLength(3), v.maxLength(2000)),
       citationIds: v.optional(v.array(v.string())),
@@ -231,36 +233,19 @@ export function createEvidenceGateTool(options: ResearchToolOptions) {
 export function createWriteReportTool(options: ResearchToolOptions) {
   return defineTool({
     name: 'write_report',
-    description:
-      'Write the research report (markdown, fixed sections: question, findings, citations, limitations) plus the JSON evidence-ledger sidecar into the workspace. Every material claim in the report must correspond to a declared claim in the ledger. The sidecar is the artifact the QA verification gate checks.',
-    input: v.object({
-      markdown: v.pipe(v.string(), v.minLength(20), v.maxLength(200_000)),
-    }),
-    async run({ data }) {
+    description: 'Generate the report and evidence ledger from the plan and declared claims. Takes no arguments.',
+    input: v.strictObject({}),
+    async run() {
       const state = await options.port.read();
-      const ledger = EvidenceLedger.fromDoc(state.ledger ?? EMPTY_LEDGER);
-      mkdirSync(options.workspace, { recursive: true });
-      const reportPath = join(options.workspace, REPORT_FILENAME);
-      const ledgerPath = join(options.workspace, LEDGER_FILENAME);
-      writeFileSync(
-        reportPath,
-        data.markdown.endsWith('\n') ? data.markdown : `${data.markdown}\n`,
-        'utf8',
-      );
-      writeFileSync(ledgerPath, `${JSON.stringify(ledger.serialize(), null, 2)}\n`, 'utf8');
+      const gate = EvidenceLedger.fromDoc(state.ledger).gate();
+      if (!state.graph.goal.trim() || !gate.pass) {
+        throw new Error('Record the question and satisfy the evidence gate before writing the report.');
+      }
+      const { reportPath, ledgerPath } = writeResearchArtifacts(options.workspace, options.port.taskId, state);
       await options.port.setReportPath(reportPath);
-      const serialized = ledger.serialize() as {
-        counts: { citations: number; claims: number; unsupported: number };
-      };
-      return {
-        output: {
-          reportPath,
-          ledgerPath,
-          counts: serialized.counts,
-          reminder:
-            'Completion still requires: every task node verified and the evidence gate passing.',
-        },
-      };
+      return { output: { taskId: options.port.taskId, reportPath, ledgerPath, counts: {
+        citations: gate.citationCount, claims: gate.claimCount, unsupported: gate.unsupportedCount,
+      } } };
     },
   });
 }
@@ -307,11 +292,9 @@ export function createMarkResearchCompleteTool(options: ResearchToolOptions) {
             'Declare every material claim with a verified citation or an explicit unsupported flag, then re-check.',
         );
       }
-      const reportPath = join(options.workspace, REPORT_FILENAME);
-      if (!existsSync(reportPath)) {
-        throw new Error(
-          'Refused: no report.md in the workspace. Write the report with write_report before declaring completion.',
-        );
+      const qa = verifyResearchResult(options.workspace, { taskId: options.port.taskId, state });
+      if (qa.verdict !== 'pass') {
+        throw new Error('Refused: ' + qa.rationale + ' Regenerate the report with write_report.');
       }
       await options.port.mutate((previous) => ({
         ...previous,
@@ -320,8 +303,9 @@ export function createMarkResearchCompleteTool(options: ResearchToolOptions) {
       return {
         output: {
           accepted: true,
+          taskId: options.port.taskId,
           message:
-            `Completion recorded. Report: ${reportPath}; citations: ${gate.citationCount}; ` +
+            `Completion recorded. Return taskId ${options.port.taskId} to the orchestrator for QA. Citations: ${gate.citationCount}; ` +
             `claims: ${gate.claimCount} (${gate.unsupportedCount} explicitly unsupported). ` +
             'Summarize the research for the operator.',
         },

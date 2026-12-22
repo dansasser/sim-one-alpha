@@ -7,6 +7,7 @@ import {
 } from '../../../../core/schemas/goal-graph.js';
 import { EMPTY_LEDGER, type LedgerDoc } from './evidence-ledger.js';
 import {
+  createAsyncMutex,
   JsonFileResearchRunStore,
   type ResearchRunRecord,
   type ResearchRunState,
@@ -22,11 +23,8 @@ import {
  * ResearchRunRecord.state — the run store remains the only writable authority;
  * nothing persists research state beside it.
  *
- * Task identity is resolved by the caller (the worker agent derives it from the
- * delivered task prompt) and is never model-set, so a run cannot reach another
- * task's state through tool arguments. Flue delegates have no instance-scoped
- * persistent state, so this deterministic task id is what makes state survive
- * across invocations.
+ * The caller supplies a trusted invocation identity. Every delegate has
+ * its own run even when two prompts are identical.
  */
 
 /**
@@ -53,6 +51,7 @@ export interface ResearchStatePortOptions {
 }
 
 export interface ResearchStatePort {
+  readonly taskId: string;
   /** Current durable research run state; initial state when the record is new. */
   read(): Promise<ResearchRunState>;
   /**
@@ -71,12 +70,10 @@ export interface ResearchStatePort {
 }
 
 /**
- * Deterministic task identity for a research run: the same delivered task
- * prompt against the same workspace root always resolves to the same run
- * record, so state survives across invocations without instance-scoped state.
+ * Map the trusted invocation ID and workspace to a stable, path-safe run ID.
  */
-export function deriveResearchTaskId(goalText: string, workspaceRoot: string): string {
-  const normalized = goalText.trim().replace(/\s+/g, ' ').toLowerCase();
+export function deriveResearchTaskId(invocation: string, workspaceRoot: string): string {
+  const normalized = invocation.trim().replace(/\s+/g, ' ').toLowerCase();
   const digest = createHash('sha256')
     .update(`${normalized}|${workspaceRoot}`)
     .digest('hex')
@@ -94,6 +91,8 @@ export function createResearchStatePort(options: ResearchStatePortOptions): Rese
           options.workspaceRoot ?? process.cwd(),
         ));
 
+  // Parallel retrievals for the same task must not lose one another's fetches.
+  const lock = createAsyncMutex();
   const readRecord = async (): Promise<ResearchRunRecord | undefined> =>
     store.get(options.taskId);
 
@@ -121,6 +120,7 @@ export function createResearchStatePort(options: ResearchStatePortOptions): Rese
   };
 
   return {
+    taskId: options.taskId,
     async read(): Promise<ResearchRunState> {
       const record = await readRecord();
       if (record?.state) {
@@ -130,22 +130,23 @@ export function createResearchStatePort(options: ResearchStatePortOptions): Rese
     },
 
     async mutate(update): Promise<ResearchRunState> {
-      const existing = await readRecord();
-      const current = existing?.state ?? initialState();
-      const next = update(current);
-      const record = seedRecord(next, existing?.reportPath, existing);
-      applyStatusProjection(record, next);
-      await store.upsert(record);
-      return next;
+      return lock(async () => {
+        const existing = await readRecord();
+        const current = existing?.state ?? initialState();
+        const next = update(current);
+        const record = seedRecord(next, existing?.reportPath, existing);
+        applyStatusProjection(record, next);
+        await store.upsert(record);
+        return next;
+      });
     },
 
     async setReportPath(reportPath): Promise<void> {
-      const existing = await readRecord();
-      if (!existing || existing.reportPath === reportPath) {
-        return;
-      }
-      const record = seedRecord(existing.state, reportPath, existing);
-      await store.upsert(record);
+      await lock(async () => {
+        const existing = await readRecord();
+        if (!existing || existing.reportPath === reportPath) return;
+        await store.upsert(seedRecord(existing.state, reportPath, existing));
+      });
     },
   };
 }

@@ -108,7 +108,7 @@ export class JsonFileResearchRunStore implements ResearchRunStore {
   }
 
   async get(taskId: string): Promise<ResearchRunRecord | undefined> {
-    const record = (await this.readRecords()).find((entry) => entry.taskId === taskId);
+    const record = (await this.#lock(() => this.readRecords())).find((entry) => entry.taskId === taskId);
     return record ? cloneRecord(record) : undefined;
   }
 
@@ -126,7 +126,7 @@ export class JsonFileResearchRunStore implements ResearchRunStore {
   }
 
   async list(): Promise<ResearchRunRecord[]> {
-    return (await this.readRecords()).map((record) => cloneRecord(record));
+    return (await this.#lock(() => this.readRecords())).map((record) => cloneRecord(record));
   }
 
   private async readRecords(): Promise<ResearchRunRecord[]> {
@@ -150,7 +150,7 @@ export class JsonFileResearchRunStore implements ResearchRunStore {
   }
 }
 
-function createAsyncMutex(): <T>(job: () => Promise<T>) => Promise<T> {
+export function createAsyncMutex(): <T>(job: () => Promise<T>) => Promise<T> {
   let tail: Promise<unknown> = Promise.resolve();
   return async (job) => {
     const next = tail.then(async () => job());

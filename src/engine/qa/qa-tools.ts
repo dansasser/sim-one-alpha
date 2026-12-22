@@ -1,7 +1,13 @@
 import { defineTool } from '@flue/runtime';
 import * as v from 'valibot';
 import { verifyResearchResult } from './research-verification.js';
-import { resolveResearchWorkspaceRoot } from '../workers/researcher/research/research-paths.js';
+import { researchScope, researchWorkspace } from '../workers/researcher/research/research-paths.js';
+import { JsonFileResearchRunStore, type ResearchRunRecord } from '../workers/researcher/research/research-run-store.js';
+import { allGoalNodesVerified } from '../../core/schemas/goal-graph.js';
+import { researchArtifacts } from '../workers/researcher/research/research-report.js';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * The QA verification gate tools, owned by the orchestrator.
@@ -18,28 +24,54 @@ import { resolveResearchWorkspaceRoot } from '../workers/researcher/research/res
  * + evidence attached, or escalates â€” never a silent retry.
  */
 
-export function createQaVerificationTools(env: Record<string, unknown> = process.env) {
+export function verifyRecordedResearch(workspaceRoot: string, record: ResearchRunRecord) {
+  const { taskId, state } = record;
+  const workspace = researchWorkspace(workspaceRoot, taskId);
+  const settled = record.status === 'completed' && state.loop.phase === 'done' && allGoalNodesVerified(state.graph);
+  const result = verifyResearchResult(workspace, settled ? { taskId, state } : undefined);
+  const dir = join(workspace, 'qa');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'verification-ledger.json'), JSON.stringify(result.serializedLedger, null, 2) + '\n');
+  writeFileSync(join(dir, 'verdict.md'), [
+    '# Research QA — ' + taskId, '', result.verdict, '', result.rationale, '',
+    ...result.checks.map((check) => '- ' + (check.passed ? 'Pass' : 'Fail') + ' — ' + check.name),
+    ...result.warnings, '',
+  ].join('\n'));
+  return result;
+}
+
+export function createQaVerificationTools(
+  env: Record<string, unknown> = process.env,
+  scopeId: string = randomUUID(),
+  onReviewed?: (taskId: string) => void,
+) {
+  const scope = researchScope(env, scopeId);
   return [
     defineTool({
       name: 'qa_verify_research_result',
       description:
         'QA verification gate: independently verify a research result before it becomes a response. ' +
-        'Reads the research report + evidence-ledger sidecar from the research workspace and checks the ' +
+        'Supply the taskId returned by the researcher in this delivery. Checks the ' +
         'evidence chain (report present, ledger non-empty, no duplicate ids, internally consistent). ' +
         'Returns a grounded verdict (pass / fail / inconclusive) with the checks and rationale. A fail is ' +
         'a complete, valid outcome â€” do NOT retry silently; loop back to the researcher with the verdict ' +
         '+ evidence, or escalate. An inconclusive verdict (missing/unreadable artifact) is not a pass.',
-      input: v.object({
-        workspace: v.optional(v.string()),
+      input: v.strictObject({
+        taskId: v.pipe(v.string(), v.regex(/^research-[0-9a-f]{16}$/)),
       }),
-      run({ data }) {
-        const workspace =
-          (data.workspace && data.workspace.trim().length > 0
-            ? data.workspace.trim()
-            : resolveResearchWorkspaceRoot(env));
-        const result = verifyResearchResult(workspace);
+      async run({ data }) {
+        const record = await JsonFileResearchRunStore.atStateRoot(scope.stateRoot).get(data.taskId);
+        if (!record) {
+          return { output: { verdict: 'inconclusive', rationale: 'No such research task in this delivery.' } };
+        }
+        const result = verifyRecordedResearch(scope.workspaceRoot, record);
+        onReviewed?.(record.taskId);
         return {
           output: {
+            taskId: record.taskId,
+            ...(result.verdict === 'pass'
+              ? { report: researchArtifacts(record.taskId, record.state).report }
+              : {}),
             verdict: result.verdict,
             rationale: result.rationale,
             checkCount: result.checks.length,

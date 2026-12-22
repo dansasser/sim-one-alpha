@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { EvidenceLedger } from '../engine/workers/researcher/research/evidence-ledger.js';
+import { initialState } from '../engine/workers/researcher/research/research-state.js';
+import { writeResearchArtifacts } from '../engine/workers/researcher/research/research-report.js';
 import { join } from 'node:path';
 import {
   VerificationLedger,
@@ -146,14 +149,43 @@ function consistentSidecar(): object {
   };
 }
 
-test('research verification passes a consistent report + ledger', () => {
-  const workspace = writeResearchWorkspace({
-    report: '# Report\n\nquestion, findings, citations, limitations\n',
-    sidecar: consistentSidecar(),
-  });
-  const result = verifyResearchResult(workspace);
+function realResearchRun() {
+  const workspace = writeResearchWorkspace({});
+  const state = initialState();
+  const evidence = new EvidenceLedger();
+  evidence.recordFetch('https://example.com/page', 'The quick brown fox jumps.');
+  const citation = evidence.cite('https://example.com/page', 'Foxes jump.', 'fox jumps');
+  evidence.declareClaim('Foxes jump.', { citationIds: [citation.id] });
+  state.ledger = evidence.toDoc();
+  state.graph.goal = 'Do foxes jump?';
+  const run = { taskId: 'research-1234567890abcdef', state };
+  const paths = writeResearchArtifacts(workspace, run.taskId, state);
+  return { workspace, run, ...paths };
+}
+
+test('research verification passes matching artifacts without modifying either file', () => {
+  const { workspace, run, reportPath, ledgerPath } = realResearchRun();
+  const before = [readFileSync(reportPath), readFileSync(ledgerPath)];
+  const result = verifyResearchResult(workspace, run);
   assert.equal(result.verdict, 'pass');
   assert.equal(result.checks.every((c) => c.passed), true);
+  assert.deepEqual([readFileSync(reportPath), readFileSync(ledgerPath)], before);
+  assert.equal(verifyResearchResult(workspace, { ...run, taskId: 'research-0123456789abcdef' }).verdict, 'fail');
+});
+
+test('research verification rejects empty, unrelated and padded reports, stale ledgers and changed retrievals', () => {
+  const { workspace, run, reportPath, ledgerPath } = realResearchRun();
+  const original = readFileSync(reportPath, 'utf8');
+  for (const report of ['', '# Report', original + 'A new unsupported claim.']) {
+    writeFileSync(reportPath, report);
+    assert.equal(verifyResearchResult(workspace, run).verdict, 'fail');
+  }
+  writeFileSync(reportPath, original);
+  run.state.ledger.fetches[0].content = 'replacement';
+  assert.equal(verifyResearchResult(workspace, run).verdict, 'fail');
+  run.state.ledger.fetches[0].content = 'The quick brown fox jumps.';
+  writeFileSync(ledgerPath, JSON.stringify(consistentSidecar()));
+  assert.equal(verifyResearchResult(workspace, run).verdict, 'fail');
 });
 
 test('research verification is inconclusive when the report is missing', () => {

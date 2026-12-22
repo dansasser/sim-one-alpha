@@ -41,3 +41,16 @@ function readOptionalEnv(
   const value = env[key];
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
+
+/** A trusted delivery scope is shared by the delegate and the parent's QA tool. */
+export function researchScope(env: Record<string, unknown>, scopeId: string) {
+  return {
+    stateRoot: join(resolveResearchStateRoot(env), 'runs', scopeId),
+    workspaceRoot: join(resolveResearchWorkspaceRoot(env), scopeId),
+  };
+}
+
+export function researchWorkspace(root: string, taskId: string) {
+  if (!/^research-[0-9a-f]{16}$/.test(taskId)) throw new Error('Invalid research task ID.');
+  return join(root, taskId);
+}

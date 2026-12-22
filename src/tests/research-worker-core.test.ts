@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EvidenceLedger, EMPTY_LEDGER } from '../engine/workers/researcher/research/evidence-ledger.js';
@@ -12,7 +12,7 @@ import {
 } from '../engine/workers/researcher/research/research-state.js';
 import { InMemoryResearchRunStore } from '../engine/workers/researcher/research/research-run-store.js';
 import { runResearchSeam } from '../engine/workers/researcher/research/research-seam.js';
-import { REPORT_FILENAME } from '../engine/workers/researcher/research/research-tools.js';
+import { writeResearchArtifacts } from '../engine/workers/researcher/research/research-report.js';
 
 // ---------------------------------------------------------------------------
 // Evidence ledger: the fetch-verified citation / claim / gate discipline.
@@ -51,7 +51,7 @@ test('ledger refuses a citation for a url with no recorded fetch', () => {
 test('ledger gate passes when every material claim is cited or flagged unsupported', () => {
   const ledger = EvidenceLedger.fromDoc(EMPTY_LEDGER);
   ledger.recordFetch('https://example.com/page', 'Cats are independent animals.');
-  const citation = ledger.cite('https://example.com/page', 'cat independence', 'Cats are independent animals.');
+  const citation = ledger.cite('https://example.com/page', 'Cats are independent animals.', 'Cats are independent animals.');
   ledger.declareClaim('Cats are independent animals.', { citationIds: [citation.id] });
   ledger.declareClaim('Some unverified thing.', { unsupported: true });
   const gate = ledger.gate();
@@ -183,15 +183,14 @@ test('seam appends a ready-node signal when the goal is not evidenced complete',
   assert.match(captured[0].body, /n1/);
 });
 
-test('seam settles without a signal once the goal is evidenced complete', async () => {
+test('seam requires explicit completion even after a verified matching report', async () => {
   const store = new InMemoryResearchRunStore();
   const port = createResearchStatePort({ taskId: 'research-seam-done', store });
   const workspace = mkdtempSync(join(tmpdir(), 'research-seam-done-'));
-  writeFileSync(join(workspace, REPORT_FILENAME), '# Report\n\nquestion, findings, citations, limitations\n', 'utf8');
   await port.mutate((state) => {
     const ledger = EvidenceLedger.fromDoc(state.ledger);
     ledger.recordFetch('https://example.com/page', 'Cats are independent animals.');
-    const citation = ledger.cite('https://example.com/page', 'cat independence', 'Cats are independent animals.');
+    const citation = ledger.cite('https://example.com/page', 'Cats are independent animals.', 'Cats are independent animals.');
     ledger.declareClaim('Cats are independent animals.', { citationIds: [citation.id] });
     return {
       ...state,
@@ -209,8 +208,18 @@ test('seam settles without a signal once the goal is evidenced complete', async 
     budgets: DEFAULT_RESEARCH_BUDGETS,
     workspace,
   });
-  assert.equal(result.settled, true);
-  assert.equal(captured.length, 0);
+  assert.equal(result.settled, false);
+  writeResearchArtifacts(workspace, port.taskId, await port.read());
+  const ready = await runResearchSeam(makeSink(captured), {
+    port, budgets: DEFAULT_RESEARCH_BUDGETS, workspace,
+  });
+  assert.equal(ready.appendedType, 'research-ready-to-complete');
+  await port.mutate((state) => ({ ...state, loop: { ...state.loop, phase: 'done' } }));
+  const complete = await runResearchSeam(makeSink(captured), {
+    port, budgets: DEFAULT_RESEARCH_BUDGETS, workspace,
+  });
+  assert.equal(complete.settled, true);
+  assert.equal(complete.appendedType, null);
 });
 
 test('seam escalates to stuck when the iteration budget is exhausted', async () => {

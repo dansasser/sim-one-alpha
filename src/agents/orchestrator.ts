@@ -16,6 +16,9 @@ import {
   useTool,
   useDelivery,
   useResponseFinish,
+  useAgentFinish,
+  useAgentStart,
+  usePersistentState,
 } from '@flue/runtime';
 import { local } from '@flue/runtime/node';
 import '../core/models/runtime.js';
@@ -79,7 +82,10 @@ import {
 } from '../engine/workers/coding-worker/coding-worker.js';
 import { createCapabilityManagerSubagent } from '../engine/workers/capability-manager/capability-manager.js';
 import { createResearcherSubagent } from '../engine/workers/researcher/researcher.js';
-import { createQaVerificationTools } from '../engine/qa/qa-tools.js';
+import { createQaVerificationTools, verifyRecordedResearch } from '../engine/qa/qa-tools.js';
+import { researchScope } from '../engine/workers/researcher/research/research-paths.js';
+import { JsonFileResearchRunStore } from '../engine/workers/researcher/research/research-run-store.js';
+import { randomUUID } from 'node:crypto';
 import greetingPreflight from '../skills/greeting-preflight/SKILL.md';
 import {
   loadRuntimeCapabilitySnapshot,
@@ -111,6 +117,8 @@ export interface OrchestratorComposition {
 export function createOrchestratorComposition(
   env: Record<string, unknown> = process.env,
   runtimeCapabilities?: RuntimeCapabilitySnapshot,
+  scopeId: string = randomUUID(),
+  onReviewed?: (taskId: string) => void,
 ): OrchestratorComposition {
   const resolvedRuntimeCapabilities = resolveRuntimeCapabilitySnapshot(
     env,
@@ -154,7 +162,7 @@ export function createOrchestratorComposition(
     scheduleGetTool,
     scheduleRunNowTool,
     scheduleRunsTool,
-    ...createQaVerificationTools(env),
+    ...createQaVerificationTools(env, scopeId, onReviewed),
   ];
   const subagents: SubagentDefinition[] = [
     createCapabilityManagerSubagent({ env }),
@@ -164,7 +172,7 @@ export function createOrchestratorComposition(
       env: createCodingWorkerToolEnv(env, runtimeRoot),
       githubMcp: runtimeCodingWorkerGithubMcp,
     }),
-    createResearcherSubagent(),
+    createResearcherSubagent(undefined, scopeId, env),
   ];
   const runtimeTools = retainUniqueRuntimeDefinitions(
     'tool',
@@ -224,7 +232,37 @@ function resolveRuntimeCapabilitySnapshot(
 }
 
 export function Orchestrator(_props: AgentProps): string {
-  const composition = createOrchestratorComposition(process.env);
+  // The parent owns the scope. A task prompt, workspace path or model-supplied
+  // task ID cannot select another delivery's store.
+  const [scopeId, setScopeId] = usePersistentState<string>('research-scope', '');
+  const [reviewed, setReviewed] = usePersistentState<string[]>('research-reviewed', []);
+  useAgentStart(() => {
+    setScopeId(randomUUID());
+    setReviewed([]);
+  });
+  const markReviewed = (id: string) => setReviewed((ids) => ids.includes(id) ? ids : [...ids, id]);
+  const composition = createOrchestratorComposition(process.env, undefined, scopeId, markReviewed);
+  useAgentFinish(async (ctx) => {
+    if (!scopeId || !ctx.response.toolCalls.some((call) => call.tool === 'task')) return;
+    const scope = researchScope(process.env, scopeId);
+    const runs = await JsonFileResearchRunStore.atStateRoot(scope.stateRoot).list();
+    for (const run of runs) {
+      if (reviewed.includes(run.taskId)) continue;
+      const qa = verifyRecordedResearch(scope.workspaceRoot, run);
+      markReviewed(run.taskId);
+      ctx.append({
+        kind: 'signal',
+        type: 'research-qa',
+        body: [
+          'Research ' + run.taskId + ' � ' + qa.verdict + '. ' + qa.rationale,
+          ...qa.warnings,
+          qa.verdict === 'pass'
+            ? 'Use qa_verify_research_result with this taskId to read the verified report before synthesizing.'
+            : 'Do not present this result as verified. Explain the blocker or return the evidence to the researcher.',
+        ].join('\n'),
+      });
+    }
+  });
   const initialData = useInitialData<OrchestratorInitialData | TelegramConversationData | undefined>();
   const delivery = useDelivery();
 
@@ -361,7 +399,7 @@ Use the configured model card from the project model registry. Worker-backed cap
 
 For any current, external, web, source-backed, or research task, delegate with the Flue task tool using agent: "researcher". Do not perform web search directly and do not call web-capable retrieval tools from the main agent. The researcher owns \`web_research\`, including basic, standard, and deep research modes.
 
-Before presenting a research result as verified, run it through the QA verification gate with \`qa_verify_research_result\`. The gate independently checks the research evidence chain (claims vs. sources, ledger consistency) and returns a grounded verdict — you remain the authority; the gate informs your decision. On \`pass\`, you may synthesize the response from the research. On \`fail\`, do NOT present the research as verified and do NOT retry silently: loop back to the researcher with the verdict and its evidence attached, or escalate to the operator. On \`inconclusive\` (the research artifact is missing or unreadable), that is not a pass — re-run the research or locate the artifact before trusting it. Surface the verdict and any warnings when they affect confidence.
+Require the researcher to return its taskId. Before presenting a research result as verified, pass that exact taskId to \`qa_verify_research_result\`. The gate independently checks the research evidence chain (claims vs. sources, ledger consistency) and returns a grounded verdict — you remain the authority; the gate informs your decision. On \`pass\`, synthesize from the report returned by the QA tool and preserve unsupported flags. On \`fail\`, do NOT present the research as verified and do NOT retry silently: loop back to the researcher with the verdict and its evidence attached, or escalate to the operator. On \`inconclusive\` (the research artifact is missing or unreadable), that is not a pass — re-run the research or locate the artifact before trusting it. Surface the verdict and any warnings when they affect confidence.
 
 For coding-related work, including repository work and GitHub work through the Coding Worker, delegate with the Flue task tool using agent: "coding-worker". Do not call coding-worker internal subagents directly. The coding-worker lead executes the goal-graph core and decides whether code-review, GitHub/PR, or future worker-local subagents are needed. Surface coding-worker public progress events and structured results to the user when available. GitHub authentication is trusted Coding Worker runtime configuration through the official GitHub MCP; never put a PAT in delegation text or model-visible context.
 

@@ -1,5 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { researchArtifacts, REPORT_FILENAME, LEDGER_FILENAME } from '../workers/researcher/research/research-report.js';
+import { EvidenceLedger } from '../workers/researcher/research/evidence-ledger.js';
+import type { ResearchRunState } from '../workers/researcher/research/research-run-store.js';
 import {
   VerificationLedger,
   type CheckRecord,
@@ -30,8 +34,8 @@ import {
  * evidence chain's internal soundness, which is what the dogfood run caught.
  */
 
-export const RESEARCH_REPORT_FILENAME = 'report.md';
-export const RESEARCH_LEDGER_FILENAME = 'evidence-ledger.json';
+export const RESEARCH_REPORT_FILENAME = REPORT_FILENAME;
+export const RESEARCH_LEDGER_FILENAME = LEDGER_FILENAME;
 
 /** The evidence-ledger sidecar shape (EvidenceLedger.serialize()); no raw content. */
 interface LedgerSidecar {
@@ -73,13 +77,22 @@ export interface ResearchVerificationResult {
  * ledger sidecar the researcher wrote, verifies the evidence chain independently,
  * and returns a grounded verdict.
  */
-export function verifyResearchResult(workspace: string): ResearchVerificationResult {
+export function verifyResearchResult(
+  workspace: string,
+  run?: { taskId: string; state: ResearchRunState },
+): ResearchVerificationResult {
   const ledger = new VerificationLedger();
   const reportPath = join(workspace, RESEARCH_REPORT_FILENAME);
   const ledgerPath = join(workspace, RESEARCH_LEDGER_FILENAME);
 
   // Check 1: the report deliverable is present.
-  const reportExists = existsSync(reportPath);
+  let report: string | undefined;
+  try {
+    report = readFileSync(reportPath, 'utf8');
+  } catch {
+    // A missing or unreadable artifact is inconclusive.
+  }
+  const reportExists = report !== undefined;
   ledger.recordCheck({
     name: 'research report present',
     method: 'command',
@@ -98,7 +111,10 @@ export function verifyResearchResult(workspace: string): ResearchVerificationRes
   if (existsSync(ledgerPath)) {
     try {
       sidecar = JSON.parse(readFileSync(ledgerPath, 'utf8')) as LedgerSidecar;
-      ledgerReadable = Boolean(sidecar) && Array.isArray(sidecar.claims);
+      ledgerReadable = Boolean(sidecar) &&
+        Array.isArray(sidecar.claims) && Array.isArray(sidecar.fetches) && Array.isArray(sidecar.citations) &&
+        [...sidecar.claims, ...sidecar.fetches, ...sidecar.citations].every((entry) => entry && typeof entry === 'object') &&
+        sidecar.claims.every((claim) => Array.isArray(claim.citationIds));
     } catch (error) {
       readError = error instanceof Error ? error.message : String(error);
     }
@@ -167,6 +183,28 @@ export function verifyResearchResult(workspace: string): ResearchVerificationRes
       : consistency.issues.join('; '),
   });
 
+  // Reconstruct the expected bytes from the trusted run, never from a
+  // model-provided path, self-reported digest or mutable sidecar alone.
+  const expected = run && researchArtifacts(run.taskId, run.state);
+  const matches = !!expected && report === expected.report && isDeepStrictEqual(sidecar, expected.sidecar);
+  ledger.recordCheck({
+    name: 'report and evidence belong to this research run',
+    method: 'source',
+    command: 'compare research artifacts to the run store',
+    exitCode: null,
+    passed: matches,
+    output: matches ? 'Both artifacts match the trusted run.' : 'Missing run or stale, foreign or edited artifacts.',
+  });
+  const valid = run && EvidenceLedger.fromDoc(run.state.ledger).gate().pass;
+  ledger.recordCheck({
+    name: 'cited passages present in retrieved text',
+    method: 'source',
+    command: 'verify passages against run fetches',
+    exitCode: null,
+    passed: !!valid,
+    output: valid ? 'The stored retrievals support the quoted passages.' : 'Cannot verify quoted passages for this run.',
+  });
+
   // Verdict: pass only when every check passed; otherwise fail (a complete outcome).
   const allChecks = ledger.allChecks;
   const failed = allChecks.filter((c) => !c.passed);
@@ -178,7 +216,11 @@ export function verifyResearchResult(workspace: string): ResearchVerificationRes
         '(every material claim bound to a verified citation or explicitly flagged unsupported).'
       : `Verification failed: ${failed.map((c) => `${c.name} (${c.outputTail})`).join('; ')}. ` +
         'The research evidence chain is not sound — do not present this research as verified.';
-  return settle(ledger, verdict, rationale);
+  const result = settle(ledger, verdict, rationale);
+  if (sidecar.claims.some((claim) => claim.unsupported)) {
+    result.warnings.push('Unsupported claims are limitations. Do not present them as verified findings.');
+  }
+  return result;
 }
 
 interface ConsistencyResult {
@@ -207,7 +249,7 @@ function checkLedgerConsistency(sidecar: LedgerSidecar): ConsistencyResult {
     }
     for (const citationId of citationIds) {
       const citation = citationsById.get(citationId);
-      if (!citation) {
+      if (!citation || citation.status !== 'verified') {
         issues.push(`claim ${claim.id} cites ${citationId}, which is missing from the ledger`);
         continue;
       }
@@ -216,7 +258,7 @@ function checkLedgerConsistency(sidecar: LedgerSidecar): ConsistencyResult {
         issues.push(`citation ${citationId} points at ${citation.url} with no recorded fetch`);
         continue;
       }
-      if (fetch.contentDigest !== citation.digestAtCite) {
+      if (!fetch.contentDigest || fetch.contentDigest !== citation.digestAtCite) {
         issues.push(`citation ${citationId} digest mismatch (content refetched after citing)`);
       }
     }

@@ -1,12 +1,10 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { verifyResearchResult } from '../../../qa/research-verification.js';
 import {
   allGoalNodesVerified,
   deriveReadyGoalNodes,
   type GoalLoopBudgets,
 } from '../../../../core/schemas/goal-graph.js';
 import { EvidenceLedger, EMPTY_LEDGER } from './evidence-ledger.js';
-import { REPORT_FILENAME } from './research-tools.js';
 import type { ResearchStatePort } from './research-state.js';
 
 /**
@@ -24,7 +22,7 @@ import type { ResearchStatePort } from './research-state.js';
  * all-nodes-verified AND the evidence gate passing AND a report written — the
  * same evidence discipline the research agent enforces.
  *
- * The seam performs no workspace I/O of its own beyond the report-existence
+ * The seam performs no workspace I/O of its own beyond the artifact verification
  * check; the only state surface it touches is the research run store through
  * the port. It is the sole writer at the stop point, so the read-compute-mutate
  * sequence is atomic in practice (matching the coding worker's goal-graph seam).
@@ -67,7 +65,7 @@ export async function runResearchSeam(
   }
 
   const gate = EvidenceLedger.fromDoc(state.ledger ?? EMPTY_LEDGER).gate();
-  const reportExists = existsSync(join(options.workspace, REPORT_FILENAME));
+  const reportExists = verifyResearchResult(options.workspace, { taskId: options.port.taskId, state }).verdict === 'pass';
   const complete = allGoalNodesVerified(state.graph) && gate.pass && reportExists;
 
   const iteration = state.loop.iteration + 1;
@@ -159,8 +157,12 @@ export async function runResearchSeam(
   }));
 
   if (complete) {
-    // Evidenced complete: let it settle, no signal.
-    return { appendedType: null, settled: true, phase: 'working', iteration };
+    sink.append({
+      kind: 'signal',
+      type: 'research-ready-to-complete',
+      body: 'The report matches the verified plan and ledger. Call mark_task_complete with your evidence.',
+    });
+    return { appendedType: 'research-ready-to-complete', settled: false, phase: 'working', iteration };
   }
 
   // Not complete: point at the next ready node, or unblock a stalled graph.
@@ -183,6 +185,7 @@ export async function runResearchSeam(
     type: 'goal-loop-unblock',
     tagName: 'goal-loop',
     body:
+      'If the nodes are verified, check the evidence gate and regenerate stale or missing artifacts with write_report. ' +
       'No nodes are ready and the graph is not complete. Check the plan via update_plan: blocked or failed ' +
       'nodes must be unblocked (retry), re-planned, or escalated. If the task cannot proceed, call ' +
       'report_blocked with a precise reason.',

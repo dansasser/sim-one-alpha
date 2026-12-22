@@ -135,7 +135,7 @@ export class EvidenceLedger {
     if (!fetch) {
       throw new Error(
         `cite refused: no successful fetch recorded for ${url}. ` +
-          'Run web_research (or record_research_sources) for this url first — ' +
+          'Run web_research for this url first — ' +
           'citations require retrieved content.',
       );
     }
@@ -171,8 +171,12 @@ export class EvidenceLedger {
   ): Claim {
     const citationIds = options.citationIds ?? [];
     for (const id of citationIds) {
-      if (!this.citations.some((c) => c.id === id)) {
+      const citation = this.citations.find((c) => c.id === id);
+      if (!citation) {
         throw new Error(`declareClaim refused: unknown citation id ${id}`);
+      }
+      if (normalize(citation.claim) !== normalize(text)) {
+        throw new Error('declareClaim refused: repeat the exact claim used in web_cite.');
       }
     }
     if (!options.unsupported && citationIds.length === 0) {
@@ -209,6 +213,9 @@ export class EvidenceLedger {
           issues.push({ claimId: claim.id, issue: `citation ${id} missing from ledger` });
           continue;
         }
+        if (normalize(citation.claim) !== normalize(claim.text)) {
+          issues.push({ claimId: claim.id, issue: 'citation belongs to a different claim' });
+        }
         const fetch = this.fetches.get(citation.url);
         if (!fetch) {
           issues.push({
@@ -216,6 +223,12 @@ export class EvidenceLedger {
             issue: `citation ${id} points at ${citation.url} with no recorded fetch`,
           });
           continue;
+        }
+        if (!normalize(citation.passage) || !normalize(fetch.content).includes(normalize(citation.passage))) {
+          issues.push({ claimId: claim.id, issue: 'cited passage missing from retrieved content' });
+        }
+        if (createHash('sha256').update(fetch.content).digest('hex') !== fetch.contentDigest) {
+          issues.push({ claimId: claim.id, issue: 'retrieved content digest mismatch' });
         }
         if (fetch.contentDigest !== citation.digestAtCite) {
           issues.push({
