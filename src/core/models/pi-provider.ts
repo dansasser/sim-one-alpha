@@ -1,5 +1,10 @@
 import {
   createProvider,
+  lazyStream,
+  type AssistantMessageEvent,
+  type Api,
+  type AssistantMessageEventStream,
+  type ProviderResponse,
   type Model,
   type Provider,
 } from '@earendil-works/pi-ai';
@@ -24,6 +29,7 @@ export function createOpenAICompatibleProvider(options: {
   cards: readonly AgentModelCard[];
 }): Provider<'openai-completions'> {
   const api = openAICompletionsApi();
+  const brain = options.id === goromboBrainProviderId;
   return createProvider({
     id: options.id,
     name: options.name,
@@ -39,8 +45,16 @@ export function createOpenAICompatibleProvider(options: {
     },
     models: options.cards.map((card) => agentModelCardToPiModel(card, options.baseUrl)),
     api: {
-      stream: (model, context, options) => api.stream(model, guardReads(context), options),
-      streamSimple: (model, context, options) => api.streamSimple(model, guardReads(context), options),
+      stream: (model, context, opts) => brain
+        ? brainStream(model, observe => api.stream(model, guardReads(context), {
+            ...opts, onResponse: (res, m) => { observe(res); return opts?.onResponse?.(res, m); },
+          }))
+        : api.stream(model, guardReads(context), opts),
+      streamSimple: (model, context, opts) => brain
+        ? brainStream(model, observe => api.streamSimple(model, guardReads(context), {
+            ...opts, onResponse: (res, m) => { observe(res); return opts?.onResponse?.(res, m); },
+          }))
+        : api.streamSimple(model, guardReads(context), opts),
     },
   });
 }
@@ -64,4 +78,45 @@ export function agentModelCardToPiModel(
     contextWindow: providerContextWindow(card),
     maxTokens: card.maxOutputTokens,
   };
+}
+
+// App-server owns backoff. Never replay a generation or its tool side effects here.
+export function brainStream(
+  model: Model<Api>,
+  start: (observe: (response: ProviderResponse) => void) => AssistantMessageEventStream,
+): AssistantMessageEventStream {
+  let request = 'unavailable';
+  let status = 0;
+  const started = Date.now();
+  const source = start(response => {
+    status = response.status;
+    const id = response.headers['x-request-id'];
+    if (id && /^[a-f0-9-]{36}$/i.test(id)) request = id;
+  });
+  async function* checked(): AsyncGenerator<AssistantMessageEvent> {
+    for await (const event of source) {
+      if (event.type === 'done' || event.type === 'error') {
+        const message = event.type === 'done' ? event.message : event.error;
+        const usable = message.content.some(part =>
+          (part.type === 'toolCall' && part.name.trim()) ||
+          (part.type === 'text' && part.text.trim()));
+        const empty = event.type === 'done' && !usable;
+        const result = empty ? 'empty_response' : message.stopReason;
+        console.error('[brain] request=%s http=%d result=%s elapsedMs=%d',
+          request, status, result, Date.now() - started);
+        if (empty) {
+          yield { type: 'error', reason: 'error', error: {
+            ...message, stopReason: 'error',
+            errorMessage: 'Connect Brain returned no text or tool call. Request ' + request,
+          } };
+          return;
+        }
+        yield event;
+        return;
+      }
+      yield event;
+    }
+    throw new Error('Connect Brain stream ended without a result. Request ' + request);
+  }
+  return lazyStream(model, async () => checked());
 }

@@ -646,7 +646,24 @@ impl TranscriptDocument {
             chunk.tool_call_id().unwrap_or("unknown"),
         );
         let current = self.activity(exchange_id, &id).cloned();
-        let failed = chunk.chunk_type == "tool-output-error";
+        let empty_task = current
+            .as_ref()
+            .is_some_and(|item| item.kind == TranscriptActivityKind::Task)
+            && [
+                "/output",
+                "/output/text",
+                "/output/content/0/text",
+                "/output/0/text",
+            ]
+            .iter()
+            .any(|path| {
+                chunk
+                    .value
+                    .pointer(path)
+                    .and_then(serde_json::Value::as_str)
+                    == Some("(task completed with no text)")
+            });
+        let failed = empty_task || chunk.chunk_type == "tool-output-error";
         self.upsert_activity(
             exchange_id,
             TranscriptActivity {
@@ -672,6 +689,9 @@ impl TranscriptDocument {
                     .and_then(serde_json::Value::as_u64),
                 preview: None,
                 error: failed.then(|| {
+                    if empty_task {
+                        return "Worker returned no answer.".to_string();
+                    }
                     chunk
                         .value
                         .get("errorText")
@@ -767,7 +787,10 @@ impl TranscriptDocument {
                     TranscriptActivityStatus::Completed
                 },
                 None,
-                failed.then(|| settlement_error_text(value)),
+                failed.then(|| {
+                    let reason = settlement_error_text(value);
+                    format!("{reason} [submission {submission_id}]")
+                }),
             ),
         );
         if let Some(activity) = self
@@ -1226,6 +1249,11 @@ fn format_activity(
         .unwrap_or_default();
     if let Some(label) = work_label(activity) {
         let state = match activity.status {
+            TranscriptActivityStatus::Failed
+                if activity.error.as_deref() == Some("Worker returned no answer.") =>
+            {
+                "failed (no answer)"
+            }
             TranscriptActivityStatus::Running
                 if matches!(
                     exchange_status,

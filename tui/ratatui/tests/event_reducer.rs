@@ -3,7 +3,7 @@ use sim_one_ratatui_tui::history::{
     TranscriptAssistantMessage, TranscriptExchange, TranscriptPrompt, TranscriptPromptVisibility,
 };
 use sim_one_ratatui_tui::transcript::{
-    format_event_duration, TranscriptDocument, TranscriptLineKind,
+    TranscriptDocument, TranscriptLineKind, format_event_duration,
 };
 
 mod support;
@@ -343,7 +343,10 @@ fn failed_tool_and_submission_remain_failed() {
 
     let transcript = rendered(&document);
     assert!(transcript.contains("tool: write_file failed in 21ms - permission denied"));
-    assert!(transcript.contains("operation: operation failed - model failed"));
+    assert!(
+        transcript
+            .contains("operation: operation failed - model failed [submission submission-failed]")
+    );
     assert_eq!(
         document.exchanges()[0].status,
         TranscriptActivityStatus::Failed
@@ -478,4 +481,21 @@ fn settlement(
         "outcome":outcome,
         "timestamp":"2026-08-01T12:00:02Z"
     }))
+}
+
+#[test]
+fn empty_delegate_does_not_render_as_success() {
+    let mut document = TranscriptDocument::default();
+    document.apply_chunks(&[
+        chunk(serde_json::json!({
+            "type":"tool-input","toolName":"task","toolCallId":"c1","input":{"agent":"researcher"},
+            "submissionId":"s1","messageId":"m1","conversationId":"test-empty"
+        })),
+        chunk(serde_json::json!({
+            "type":"tool-output","toolCallId":"c1","output":"(task completed with no text)",
+            "submissionId":"s1","conversationId":"test-empty"
+        })),
+    ]);
+    let text = rendered(&document);
+    assert!(text.contains("Research failed (no answer)"), "{text}");
 }
