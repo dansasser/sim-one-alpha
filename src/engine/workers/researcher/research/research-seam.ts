@@ -175,7 +175,7 @@ export async function runResearchSeam(
       body:
         `The goal is not complete yet (evidence gate: ${gate.pass ? 'pass' : 'fail'}, ` +
         `report written: ${reportExists}). Next ready node(s): ${ready.join(', ')}. ` +
-        'Work them: research with web_research, record the sources, cite verified passages, declare claims, ' +
+        'Work them: research with web_research or github_research, record the sources, cite verified passages, declare claims, ' +
         'then re-check the gate.',
     });
     return { appendedType: 'goal-loop-ready', settled: false, phase: 'working', iteration };

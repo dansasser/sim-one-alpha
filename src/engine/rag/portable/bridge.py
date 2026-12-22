@@ -64,7 +64,7 @@ def search(db, request):
         words = set(re.findall(r"\w{3,}", (row["title"] + " " + row["content"]).casefold()))
         overlap = len(terms & words) / max(1, len(terms))
         score = round(.8 * cosine + .2 * overlap, 4)
-        if score < 0.35:
+        if score < request.get("minRelevance", 0.35):
             continue
         key = row["filename"][:-3]
         if key not in best or score > best[key]["relevance"]:
@@ -88,6 +88,11 @@ def mutate(db, root, request):
         same = db.execute("SELECT filename,model FROM documents JOIN retained USING(doc_id) WHERE fingerprint=?",
                           (request["fingerprint"],)).fetchone()
         if same and (same["model"] == request["model"] or same["filename"] != filename):
+            # A new QA-verified read of identical evidence refreshes provenance
+            # in place, including records indexed before evidence-based IDs.
+            if request["metadata"]["kind"] == "research":
+                db.execute("UPDATE retained SET metadata=? WHERE fingerprint=?",
+                           (json.dumps(request["metadata"]), request["fingerprint"]))
             return {"status": "duplicate", "id": same[0][:-3]}
         if not old and db.execute("SELECT COUNT(*) FROM retained").fetchone()[0] >= 500:
             raise ValueError("Collection full. Review retained documents before adding more.")

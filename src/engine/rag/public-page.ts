@@ -50,7 +50,7 @@ export function extractPage(url: string, body: string, type: string): WebFetchRe
     converter.addRule('labels', { filter: 'a', replacement: (content) => content });
     converter.remove(['nav','script','style','noscript','footer','form','svg','button','iframe','template','img']);
     text = converter.turndown(root);
-  } else if (!['text/plain', 'text/markdown', 'application/json'].includes(type)) {
+  } else if (!['text/plain', 'text/markdown', 'application/json', 'application/vnd.github.sha'].includes(type)) {
     throw new Error('Unsupported page format.');
   }
   text = text.trim();
@@ -64,7 +64,7 @@ export function extractPage(url: string, body: string, type: string): WebFetchRe
   };
 }
 
-export async function readPublicPage(raw: string): Promise<WebFetchResult> {
+export async function readPublicPage(raw: string, accept: string = 'text/html, text/markdown, text/plain, application/json'): Promise<WebFetchResult> {
   const signal = AbortSignal.timeout(15_000);
   let url = publicUrl(raw);
   for (let hop = 0; hop <= 4; hop++) {
@@ -80,7 +80,7 @@ export async function readPublicPage(raw: string): Promise<WebFetchResult> {
       get(url, {
         signal, agent: false, family,
         lookup: (_name, _opts, done) => done(null, address, family),
-        headers: { 'user-agent': 'SIM-ONE Research/1.0', accept: 'text/html, text/markdown, text/plain, application/json' },
+        headers: { 'user-agent': 'SIM-ONE Research/1.0', accept },
       }, resolve).once('error', reject);
     });
     try {

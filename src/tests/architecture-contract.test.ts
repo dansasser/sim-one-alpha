@@ -98,7 +98,10 @@ test('Flue orchestrator routes research to the researcher instead of owning web 
   assert.deepEqual(orchestratorExposedInternal, []);
   assert.equal(config.subagents?.find((agent) => agent.name === 'researcher')?.model, undefined);
   assert.equal(config.subagents?.find((agent) => agent.name === 'coding-worker')?.model, undefined);
-  assert.equal(config.tools?.some((tool) => tool.name === 'retrieve_context'), false);
+  for (const name of ['retrieve_context', 'search_doc_index', 'retain_research', 'import_doc_index', 'remove_doc_index']) {
+    assert.equal(config.tools?.some(tool => tool.name === name), true, name);
+  }
+  assert.equal(config.tools?.some(tool => tool.name === 'github_research'), false);
   assert.equal(config.tools?.some((tool) => tool.name === 'web_research'), false);
   assert.equal(config.tools?.some((tool) => tool.name === 'coding_github_read_context'), false);
   assert.equal(config.tools?.some((tool) => tool.name === 'coding_repo_apply_patch'), false);

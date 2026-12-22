@@ -15,7 +15,7 @@ import type { NormalizedMessageEvent } from '../../core/types/index.js';
  */
 let routerPromise: Promise<MemoryRouter> | undefined;
 
-function getMemoryRouter(): Promise<MemoryRouter> {
+export function getMemoryRouter(): Promise<MemoryRouter> {
   if (!routerPromise) {
     routerPromise = buildMemoryRouter();
   }

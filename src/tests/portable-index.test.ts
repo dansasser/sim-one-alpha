@@ -86,3 +86,37 @@ test('portable drop, ONNX vectors, restart, scope isolation, deduplication, upda
     finally { db.close(); }
   }
 });
+
+test('same URL retains separate findings, refreshes exact duplicates and marks stale evidence', async t => {
+  const temp = await mkdtemp(join(tmpdir(), 'same-source-'));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const env = { GOROMBO_RUNTIME_ROOT: join(temp, '.gorombo'), GOROMBO_DOC_INDEX_MIN_RELEVANCE: '0' };
+  const key = 'b'.repeat(24);
+  const store = new PortableIndex(env, key);
+  const url = 'https://raw.githubusercontent.com/test/repo/' + 'a'.repeat(40) + '/notes.md';
+  const proposal = (passage: string, days: number) => retentionProposal({
+    status: 'completed', taskId: 'research-test', state: { graph: { goal: 'Observatory measurements' }, ledger: {
+      fetches: [{ url, pageDigest: 'a', contentDigest: 'b', retrievedAt: new Date(Date.now() - days * 86400000).toISOString() }],
+      citations: [{ id: 'c1', url, status: 'verified', passage, digestAtCite: 'b' }],
+      claims: [{ text: passage, citationIds: ['c1'], unsupported: false }],
+    } },
+  } as unknown as ResearchRunRecord, env);
+  const a = 'The observatory elevation is 640 metres.';
+  const b = 'The observatory dome diameter is 12 metres.';
+  const first = proposal(a, 3);
+  const second = proposal(b, 0);
+  assert.equal(first.summary.points.source, 15);
+  assert.notEqual(first.summary.id, second.summary.id);
+  assert.equal((await store.retain(first.document)).status, 'retained');
+  assert.equal((await store.retain(second.document)).status, 'retained');
+  const short = new PortableIndex({ ...env, GOROMBO_DOC_INDEX_MAX_AGE_DAYS: '1' }, key);
+  const before = await short.search('observatory measurements');
+  assert.equal(before.hits.length, 2);
+  assert.equal(before.hits.find(hit => hit.id === first.summary.id)?.provenance.stale, true);
+  assert.equal((await store.retain(proposal(a, 0).document)).status, 'duplicate');
+  assert.ok((await short.search('observatory')).hits.every(h => h.provenance.stale === false));
+  const strict = new PortableIndex({ ...env, GOROMBO_DOC_INDEX_MIN_RELEVANCE: '100' }, key);
+  assert.equal((await strict.search('fruit')).hits.length, 0);
+  await store.remove(first.summary.id);
+  assert.deepEqual((await store.search('observatory')).hits.map(h => h.id), [second.summary.id]);
+});

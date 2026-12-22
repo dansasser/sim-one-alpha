@@ -1,5 +1,7 @@
 'use agent';
 
+import { useKnowledge } from '../../tools/rag-tool.js';
+
 import {
   defineSubagent,
   type AgentProps,
@@ -98,6 +100,7 @@ export interface CodingWorkerSubagentOptions extends CodingWorkspaceTargetInput 
   goalGraphStore?: CodingTaskRunStore;
   onProgress?: (progress: WorkerProgress) => void;
   memoryProjectId?: string;
+  knowledge?: ToolDefinition[];
 }
 
 export interface CodingWorkerComposition {
@@ -268,6 +271,8 @@ function mountCodingWorkerGoalGraphCore(
   const hasProject = Boolean(options.target?.memoryProjectId || options.target?.projectId ||
     options.target?.projectRelativePath || options.target?.projectSlug || options.target?.repoPath);
   mountCodingWorkerComposition(composition, progress, hasProject);
+  const knowledge = options.delegate && options.target?.knowledge?.length
+    ? useKnowledge(options.target.knowledge, progress) : '';
 
   for (const tool of createGoalGraphTools({
     getSandbox,
@@ -294,6 +299,7 @@ function mountCodingWorkerGoalGraphCore(
   });
 
   return [
+    knowledge && knowledge + ' Consult background once. For current source use coding_repo_read_file. After passing checks verify the graph and call mark_task_complete.',
     ...createCodingWorkerBaseInstructionBlocks(),
     createGoalGraphLoopContractBlock(context.profile, context.budgets),
     hasProject ? 'Project task memory is available for this workspace.' :

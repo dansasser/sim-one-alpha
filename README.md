@@ -274,6 +274,12 @@ is one OpenAI request per `web_research` invocation. A task can invoke it
 more than once. See [research and shared knowledge](docs/architecture/research-knowledge.md)
 for evidence limits and Doc Index configuration.
 
+Use `retrieve_context` for combined retrieval or `search_doc_index` for
+retained evidence alone. Workers share read-only access to Doc Index.
+The researcher can check public GitHub files at a pinned commit, releases,
+issues or PRs through `github_research`. Private memory and Doc Index
+management stay with the orchestrator.
+
 The orchestrator can retain high-scoring research after QA and search it
 from later sessions. For example, ask it to research a topic and keep the
 verified evidence, then open a new TUI session and ask for that topic from

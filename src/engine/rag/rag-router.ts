@@ -1,5 +1,5 @@
 import type { RagQuery, RagResult, RagResultMetadata, RetrievedContext } from '../../core/types/index.js';
-import type { MemoryRouter } from '../../engine/memory/memory-router.js';
+import { reciprocalRankFusion, type MemoryRouter } from '../../engine/memory/memory-router.js';
 import type { RagProvider } from '../../engine/rag/providers.js';
 
 export class RagRouter {
@@ -13,7 +13,7 @@ export class RagRouter {
     const providerFailures: RagResultMetadata['providerFailures'] = [];
     const enabled = new Set(query.providers ?? ['memory', 'web-search', 'document-index']);
 
-    if (enabled.has('memory')) {
+    if (enabled.has('memory') || enabled.has('structured-memory')) {
       try {
         contexts.push(...(await this.memoryRouter.retrieve(query)));
       } catch (error) {
@@ -42,9 +42,18 @@ export class RagRouter {
 
     promoteEmbeddingErrors(contexts, providerFailures);
 
-    const limited = contexts
-      .sort((left, right) => right.score - left.score)
-      .slice(0, readLimit(query.limit));
+    // Keep each provider's ordering. Cosine, keyword and memory scores
+    // have different scales and cannot be compared directly.
+    const lists = new Map<string, RetrievedContext[]>();
+    for (const item of contexts) {
+      const list = lists.get(item.provider) ?? [];
+      list.push(item);
+      lists.set(item.provider, list);
+    }
+    const ranked = lists.size > 1
+      ? reciprocalRankFusion([...lists.values()])
+      : contexts.sort((left, right) => right.score - left.score);
+    const limited = ranked.slice(0, readLimit(query.limit));
 
     return {
       query,

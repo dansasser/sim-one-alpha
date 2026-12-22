@@ -81,7 +81,8 @@ const ollamaKey =
   runtimeEnvironmentValues.OLLAMA_API_KEY ||
   runtimeEnvironmentValues.OLLAMA_CLOUD_API_KEY;
 const runpodKey = runtimeEnvironmentValues.RUNPOD_API_KEY;
-if (!ollamaKey && !runpodKey) {
+const brainKey = runtimeEnvironmentValues.GOROMBO_BRAIN_API_KEY;
+if (!ollamaKey && !runpodKey && !brainKey) {
   throw new Error('A supported live-model credential is required in sim-one.config for the Ratatui product prompt test.');
 }
 const productSmokeTestMode = process.env.GOROMBO_TEST_MODE === '1';
@@ -158,16 +159,9 @@ try {
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
   const testModelCard = process.env.SIM_ONE_TEST_MODEL_CARD?.trim();
   if (testModelCard) {
-    const previousPrimary = config.models?.primary;
-    config.models = {
-      ...config.models,
-      primary: testModelCard,
-      ...(config.models?.backup === testModelCard &&
-      previousPrimary &&
-      previousPrimary !== testModelCard
-        ? { backup: previousPrimary }
-        : {}),
-    };
+    // Exercise exactly the requested card. A backup can require unrelated
+    // credentials or silently answer in place of the model under test.
+    config.models = { primary: testModelCard };
   }
   config.gateway = { ...(config.gateway ?? {}), port };
   config.storage = {

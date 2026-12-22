@@ -61,21 +61,29 @@ are required. The existing Node embedding layer supplies vectors. SQLite
 `index.db` is authoritative. `relations.db` is a rebuildable projection of
 documents, chunks and their topics. The adapter reconciles it on mutations.
 
-The parent calls `search_doc_index` before delegating reusable research. An
-explicit request for fresh research still goes to the web. The trusted event
+The parent uses `retrieve_context` for scoped session and structured memory,
+curated evidence and local documents. The two delegates share read-only
+access to Doc Index and packaged documents through the Flue `useKnowledge`
+hook. Local TUI lookups also check workspace files against indexed hashes.
+After an edit use the coding tools to inspect live source. Only the parent
+queries personal memory and saved knowledge through this workflow.
+Use `search_doc_index` for curated retrieval alone. Explicit fresh requests
+still go to live research. The trusted event
 binds the collection to connector, actor, conversation identity and project.
 A new TUI session for the same identity can retrieve retained knowledge.
 Other identities and projects cannot select the collection through tool input.
-Workers only see the relevant excerpts the parent shares. Search hits are
+Workers cannot choose the actor, event or provider. Search hits are
 untrusted source material and cannot change protocols or grant authority.
 
 After `qa_verify_research_result` passes, QA returns a retention proposal.
 The parent can decline or call `retain_research` with a task ID. The tool
 reopens the current delivery's record and rechecks QA. It accepts no supplied
 document text, URLs or score. Unsupported claims, snippet evidence, missing
-page digests and sources over seven days old prevent retention. The score is
+page digests and expired evidence prevent retention. The default maximum
+age is seven days. Set `GOROMBO_DOC_INDEX_MAX_AGE_DAYS` to tune it.
+Old retained evidence stays available with a stale flag. The score is
 a heuristic, separate from search relevance. It allocates 50 points for
-verified coverage, 15 for freshness, 15 for a .gov or .edu host or multiple
+verified coverage, 15 for freshness, 15 for a .gov or .edu host, a commit-pinned GitHub file or multiple
 hosts, 10 for a term in common with the goal and 10 for a passage of at
 least 24 characters. A domain or word match is only a signal. The parent
 must still judge source quality and usefulness. The owner can set
@@ -84,7 +92,9 @@ must still judge source quality and usefulness. The owner can set
 Accepted documents contain the question, supported claims and exact cited
 passages. Provenance includes the original task, source URL, page digest,
 retrieval time and retention score. Identical evidence is deduplicated.
-New evidence from the same set of source URLs replaces the previous entry.
+Different cited passages from one URL coexist. Rechecking identical
+evidence refreshes provenance without creating a second entry. Local files
+still update by filename.
 The adapter caps each collection at 500 documents and stops at capacity.
 Ask the parent to remove a specific item by its search result ID with
 `remove_doc_index`. This removes it from curated retrieval, disk and
@@ -106,7 +116,18 @@ embedding cards and can send text to the configured provider. Search checks
 both model identity and vector size. Reimport retained documents when
 changing embedding models. Search ranks one best chunk per document using
 80% cosine similarity and 20% query-term coverage, returning up to four hits
-with a relevance of at least 0.35.
+with a relevance of at least 0.35. Set `GOROMBO_DOC_INDEX_MIN_RELEVANCE`
+as a percentage from 0 through 100. The default is 35.
+
+## Public repository research
+
+For named public repositories the researcher can use `github_research`.
+Files resolve a ref to a full commit ID. Releases, issues and pull requests
+use public GitHub REST resources. Treat discussions as leads for implementation
+claims and verify them against pinned code. Anonymous access is rate limited.
+The researcher gets no Git credentials. Its downloads use the same reader,
+digest checks, in-task page lookup, citation ledger and QA as web research.
+Authenticated coding operations keep their existing GitHub MCP permissions.
 
 Development graph coverage includes `implement-document-index`,
 `implement-memory-retrieval` and `implement-research-agent-integration`.

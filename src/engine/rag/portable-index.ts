@@ -18,39 +18,54 @@ export function collectionId(event: NormalizedMessageEvent, env: Env) {
     event.context?.projectId || env.GOROMBO_CODING_PROJECT_ID || 'default']));
 }
 
+function setting(value: unknown, fallback: number, min: number, max: number) {
+  const n = Number(value ?? fallback);
+  if (!Number.isSafeInteger(n) || n < min || n > max) throw new Error('Invalid Doc Index threshold.');
+  return n;
+}
+
+function isFresh(date: string, env: Env, now: number) {
+  const age = now - Date.parse(date);
+  return age >= 0 && age <= setting(env.GOROMBO_DOC_INDEX_MAX_AGE_DAYS, 7, 1, 36500) * 86400000;
+}
+
 export function retentionProposal(record: ResearchRunRecord, env: Env, now = Date.now()) {
   const { ledger, graph } = record.state;
   const ids = new Set(ledger.claims.flatMap(c => c.citationIds));
   const citations = ledger.citations.filter(c => ids.has(c.id));
   const sources = ledger.fetches.filter(f => citations.some(c => c.url === f.url));
-  const threshold = Number(env.GOROMBO_DOC_INDEX_MIN_SCORE || 85);
+  const threshold = setting(env.GOROMBO_DOC_INDEX_MIN_SCORE, 85, 1, 100);
   const backed = record.status === 'completed' && !record.state.usedSearchSnippets &&
     ledger.claims.length > 0 && ledger.claims.every(c => !c.unsupported && c.citationIds.length) &&
     ids.size === citations.length && citations.every(c => c.status === 'verified' && c.passage.trim().length >= 12 &&
       sources.some(f => f.url === c.url && f.pageDigest && f.contentDigest === c.digestAtCite));
-  const fresh = sources.length > 0 && sources.every(f => {
-    const age = now - Date.parse(f.retrievedAt);
-    return age >= 0 && age <= 7 * 86400000;
-  });
+  const fresh = sources.length > 0 && sources.every(f => isFresh(f.retrievedAt, env, now));
   const hosts = new Set(sources.flatMap(f => {
     try { return [new URL(f.url).hostname]; } catch { return []; }
   }));
   const terms = new Set(graph.goal.toLowerCase().match(/[\p{L}\d-]{4,}/gu) ?? []);
   const related = citations.some(c => [...terms].some(word => c.passage.toLowerCase().includes(word)));
   const primary = [...hosts].some(h => /\.(gov|edu)$/i.test(h));
-  const score = (backed ? 50 : 0) + (fresh ? 15 : 0) + (primary || hosts.size > 1 ? 15 : 0)
-    + (related ? 10 : 0)
-    + (citations.some(c => c.passage.length >= 24) ? 10 : 0);
-  const eligible = backed && fresh && hosts.size > 0 && score >= threshold && threshold >= 1 && threshold <= 100;
+  const pinned = sources.some(f => /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[a-f0-9]{40}\//.test(f.url));
+  const points = {
+    verified: backed ? 50 : 0, freshness: fresh ? 15 : 0,
+    source: primary || pinned || hosts.size > 1 ? 15 : 0,
+    relevance: related ? 10 : 0, depth: citations.some(c => c.passage.length >= 24) ? 10 : 0,
+  };
+  const score = Object.values(points).reduce((a, b) => a + b, 0);
+  const eligible = backed && fresh && hosts.size > 0 && score >= threshold;
   const provenance = sources.map(({ url, pageDigest, retrievedAt }) => ({ url, pageDigest, retrievedAt }));
-  const key = shortId([...new Set(sources.map(f => f.url))].sort().join('\n'));
-  const evidence = citations.map(c => c.url + '\n' + c.passage).sort();
+  // Match the existing fingerprint for old entries. Distinct passages
+  // from a single URL must coexist, even after a change in the source.
+  const evidence = [...new Set(citations.map(c => c.url + '\n' + c.passage))].sort();
+  const fingerprint = hash(evidence.join('\n\n'));
+  const key = fingerprint.slice(0, 24);
   return {
-    summary: { eligible, score, threshold, id: key, sources: provenance },
+    summary: { eligible, score, points, threshold, id: key, sources: provenance },
     document: {
-      id: key, title: graph.goal.slice(0, 300), fingerprint: hash(evidence.join('\n\n')),
+      id: key, title: graph.goal.slice(0, 300), fingerprint,
       text: ['# ' + graph.goal, ...ledger.claims.map(c => c.text), ...evidence].join('\n\n'),
-      metadata: { kind: 'research', score, taskId: record.taskId, sources: provenance },
+      metadata: { kind: 'research', score, points, taskId: record.taskId, sources: provenance },
     },
   };
 }
@@ -120,7 +135,14 @@ export class PortableIndex {
       return { hits: [] as IndexHit[] };
     }
     const { model, vectors } = await this.embeddings([query]);
-    return this.call<{ hits: IndexHit[] }>({ op: 'search', query, vector: vectors[0], model });
+    const minRelevance = setting(this.env.GOROMBO_DOC_INDEX_MIN_RELEVANCE, 35, 0, 100) / 100;
+    const result = await this.call<{ hits: IndexHit[] }>({ op: 'search', query, vector: vectors[0], model, minRelevance });
+    for (const { provenance } of result.hits) {
+      if (Array.isArray(provenance.sources)) {
+        provenance.stale = !provenance.sources.every(s => isFresh(s.retrievedAt, this.env, Date.now()));
+      }
+    }
+    return result;
   }
 
   async retain(doc: IndexDocument) {

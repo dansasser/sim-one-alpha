@@ -3,7 +3,7 @@
  *
  * Ported from the shipped flue-research-agent (decision R2 lineage) and adapted
  * to the SIM-ONE Alpha researcher worker: retrieval stays the existing
- * `web_research` tool (no second research path), and this ledger is the
+ * shared web and GitHub retrieval boundary, and this ledger is the
  * discipline that binds every material claim to content actually retrieved.
  *
  * Research evidence is fetch-verified, not snippet-shaped. This ledger holds:
@@ -139,7 +139,7 @@ export class EvidenceLedger {
     if (!fetch) {
       throw new Error(
         `cite refused: no successful fetch recorded for ${url}. ` +
-          'Run web_research for this url first — ' +
+          'Retrieve this URL with web_research or github_research first — ' +
           'citations require retrieved content.',
       );
     }

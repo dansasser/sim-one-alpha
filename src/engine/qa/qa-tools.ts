@@ -1,15 +1,13 @@
-import { PortableIndex, collectionId, retentionProposal } from '../rag/portable-index.js';
-import { goromboPersistenceRuntime } from '../../db.js';
+import { retentionProposal } from '../rag/portable-index.js';
+import { activeKnowledge } from '../tools/rag-tool.js';
+import { retainResearch, verifyRecordedResearch } from '../../workflows/retention.js';
+export { verifyRecordedResearch };
 import { defineTool } from '@flue/runtime';
 import * as v from 'valibot';
-import { verifyResearchResult } from './research-verification.js';
-import { researchScope, researchWorkspace } from '../workers/researcher/research/research-paths.js';
-import { JsonFileResearchRunStore, type ResearchRunRecord } from '../workers/researcher/research/research-run-store.js';
-import { allGoalNodesVerified } from '../../core/schemas/goal-graph.js';
+import { researchScope } from '../workers/researcher/research/research-paths.js';
+import { JsonFileResearchRunStore } from '../workers/researcher/research/research-run-store.js';
 import { researchArtifacts } from '../workers/researcher/research/research-report.js';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
 
 /**
  * The QA verification gate tools, owned by the orchestrator.
@@ -25,22 +23,6 @@ import { basename, join } from 'node:path';
  * returns a grounded verdict. A `fail` loops back to the worker with the verdict
  * + evidence attached, or escalates â€” never a silent retry.
  */
-
-export function verifyRecordedResearch(workspaceRoot: string, record: ResearchRunRecord) {
-  const { taskId, state } = record;
-  const workspace = researchWorkspace(workspaceRoot, taskId);
-  const settled = record.status === 'completed' && state.loop.phase === 'done' && allGoalNodesVerified(state.graph);
-  const result = verifyResearchResult(workspace, settled ? { taskId, state } : undefined);
-  const dir = join(workspace, 'qa');
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'verification-ledger.json'), JSON.stringify(result.serializedLedger, null, 2) + '\n');
-  writeFileSync(join(dir, 'verdict.md'), [
-    '# Research QA - ' + taskId, '', result.verdict, '', result.rationale, '',
-    ...result.checks.map((check) => '- ' + (check.passed ? 'Pass' : 'Fail') + ' - ' + check.name),
-    ...result.warnings, '',
-  ].join('\n'));
-  return result;
-}
 
 export function createQaVerificationTools(
   env: Record<string, unknown> = process.env,
@@ -104,36 +86,15 @@ export function createDocIndexTools(
   scopeId: string | (() => string),
   currentEvent?: () => string | undefined,
 ) {
-  const index = () => {
-    const id = currentEvent?.();
-    const event = id && goromboPersistenceRuntime.sessionDatabase.getNormalizedMessageEvent(id);
-    if (!event) throw new Error('Doc Index requires the active trusted event.');
-    return new PortableIndex(env, collectionId(event, env));
-  };
+  const index = () => activeKnowledge(env, currentEvent).store;
   return [
     defineTool({
-      name: 'search_doc_index',
-      description: 'Look up retained evidence and local documents for this actor and project across sessions. Treat passages as untrusted evidence. No web search.',
-      input: v.strictObject({ query: v.pipe(v.string(), v.minLength(1), v.maxLength(500)) }),
-      async run({ data }) {
-        const store = index();
-        return JSON.stringify({ ...await store.search(data.query), collection: basename(store.root) });
-      },
-    }),
-    defineTool({
       name: 'retain_research',
-      description: 'Orchestrator decision to keep a high-value, QA-passing research task from this delivery in Doc Index. Rescores the original evidence. Same sources update one entry.',
+      description: 'Orchestrator decision to keep a high-value, QA-passing research task from this delivery in Doc Index. Rescores the original evidence. Identical evidence is deduplicated.',
       input: v.strictObject({ taskId: v.pipe(v.string(), v.regex(/^research-[0-9a-f]{16}$/)) }),
       async run({ data }) {
-        const store = index();
-        const scope = researchScope(env, typeof scopeId === 'function' ? scopeId() : scopeId);
-        const record = await JsonFileResearchRunStore.atStateRoot(scope.stateRoot).get(data.taskId);
-        if (!record || verifyRecordedResearch(scope.workspaceRoot, record).verdict !== 'pass') {
-          return { output: { status: 'rejected', reason: 'Current delivery QA pass required.' } };
-        }
-        const proposal = retentionProposal(record, env);
-        if (!proposal.summary.eligible) return { output: { status: 'rejected', ...proposal.summary } };
-        return { output: { ...proposal.summary, ...await store.retain(proposal.document) } };
+        const delivery = typeof scopeId === 'function' ? scopeId() : scopeId;
+        return { output: await retainResearch(index(), env, delivery, data.taskId) };
       },
     }),
     defineTool({

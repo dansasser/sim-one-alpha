@@ -194,6 +194,12 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   define('GOROMBO_DOC_INDEX_MIN_SCORE', 'research', 'positive-integer', 'Minimum research retention score (1-100).', {
     defaultDescription: '85',
   }),
+  define('GOROMBO_DOC_INDEX_MAX_AGE_DAYS', 'research', 'positive-integer', 'Maximum age for new evidence and freshness of recalled sources.', {
+    defaultDescription: '7',
+  }),
+  define('GOROMBO_DOC_INDEX_MIN_RELEVANCE', 'research', 'non-negative-integer', 'Minimum hybrid retrieval score in percent (0-100).', {
+    defaultDescription: '35',
+  }),
   define('GOROMBO_DOC_INDEX_EMBEDDER', 'research', 'enum', 'Embedding source for curated documents.', {
     defaultDescription: 'onnx', allowedValues: ['onnx', 'configured'],
   }),

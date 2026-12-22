@@ -17,6 +17,8 @@ const repoRoot = resolve(__dirname, '..');
 
 const TOOL_DIRS = [
   resolve(repoRoot, 'src/engine/tools'),
+  resolve(repoRoot, 'src/engine/qa'),
+  resolve(repoRoot, 'src/engine/workers'),
   resolve(repoRoot, 'src/channels'),
 ];
 const WORKER_ROOT = resolve(repoRoot, 'src/engine/workers');
@@ -166,7 +168,7 @@ function main() {
   const subagents = new Set();
   const skills = new Set();
 
-  // 1. Tools: scan src/engine/tools/ (recursive) and src/channels/ for defineTool.
+  // 1. Tools: scan runtime tools, QA, workers and channels for defineTool.
   for (const toolDir of TOOL_DIRS) {
     for (const file of collectTsFiles(toolDir)) {
       const content = safeReadFile(file);

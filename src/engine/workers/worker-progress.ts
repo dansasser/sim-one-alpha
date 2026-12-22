@@ -16,6 +16,7 @@ const stages = new Map<string, string>([
   ['coding_repo_apply_exact_edit', 'edit'], ['coding_repo_search', 'search'],
   ['coding_shell_run', 'command'], ['update_plan', 'plan'],
   ['run_checks', 'checks'], ['mark_task_complete', 'complete'], ['report_blocked', 'blocked'],
+  ['github_research', 'github'], ['retrieve_context', 'knowledge'], ['search_doc_index', 'doc-index'],
   ['read_research_page', 'page-read'], ['web_research', 'sources'], ['web_cite', 'citation'], ['write_report', 'report'],
   ['check_evidence_gate', 'evidence'], ['declare_claim', 'claim'],
 ]);

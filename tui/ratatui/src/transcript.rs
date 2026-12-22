@@ -1140,6 +1140,9 @@ fn progress_label(step: &serde_json::Value) -> Option<String> {
         "sources" => count.map_or("Retrieved sources".into(), |n| {
             format!("Retrieved {n} source{}", if n == 1 { "" } else { "s" })
         }),
+        "github" => "Read public GitHub evidence".into(),
+        "knowledge" => "Checked project knowledge".into(),
+        "doc-index" => "Searched Doc Index".into(),
         "page-read" => "Read downloaded article".into(),
         "citation" => "Recorded citation".into(),
         "report" => "Wrote report".into(),

@@ -8,6 +8,11 @@ Tool availability is determined by Flue configuration and attached runtime tools
 
 ## Current Researcher Capabilities
 
+For delegated work use retrieve_context for local background or search_doc_index for retained evidence only.
+Use github_research for public repository files, releases, issues and pull requests. Prefer commit-pinned source over discussion.
+For current claims cite exact passages from the live retrieval ledger. Use read_research_page to check beyond excerpts.
+Leave all knowledge changes to the orchestrator.
+
 - `web_research`: runs the researcher-owned research workflow with query planning, cache, web search, page fetch, source packing, confidence metadata, provider failure reporting, and research depth controls.
 
 ## Research Depth

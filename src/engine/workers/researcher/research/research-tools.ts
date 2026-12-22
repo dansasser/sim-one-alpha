@@ -21,7 +21,7 @@ import type { ResearchStatePort } from './research-state.js';
 /**
  * The researcher worker's evidence tools: the claim/citation/gate/report
  * surface of the research agent's execution core, bound to the durable
- * research state port. Retrieval stays the existing `web_research` tool; these
+ * research state port. Retrieval stays with the trusted web and GitHub tools; these
  * tools are the discipline that binds every material claim to content actually
  * retrieved, and gate completion on that evidence.
  *
@@ -103,7 +103,7 @@ export function createUpdatePlanTool(options: ResearchToolOptions) {
   });
 }
 
-// Only the trusted web_research implementation may supply retrieval text.
+// Only a trusted retrieval implementation may supply retrieval text.
 // Preserve its event lookup, provider chain, return value and tool schema.
 export function bindResearchRetrieval(
   tool: ToolDefinition, port: ResearchStatePort, eventId?: string, pages?: Map<string, string>,
@@ -113,7 +113,7 @@ export function bindResearchRetrieval(
     async run(context) {
       pages?.clear();
       const result = await tool.run(eventId ? { ...context, data: { ...('data' in context && typeof context.data === 'object' ? context.data : {}), eventId } } : context);
-      if (typeof result !== 'string') throw new Error('Unexpected web_research response.');
+      if (typeof result !== 'string') throw new Error('Unexpected research response.');
       const payload = JSON.parse(result);
       if (payload?.status === 'completed' && Array.isArray(payload.sources)) {
         await port.mutate((state) => {
@@ -143,7 +143,7 @@ export function bindResearchRetrieval(
 export function createReadResearchPageTool(options: ResearchToolOptions) {
   return defineTool({
     name: 'read_research_page',
-    description: 'Find text within a page already downloaded by web_research for this task. Supply a short keyword stem or a character offset. Returns exact passages and offsets without network access. Use before reporting missing evidence.',
+    description: 'Find text within a page already downloaded by web_research or github_research for this task. Supply a short keyword stem or a character offset. Returns exact passages and offsets without network access. Use before reporting missing evidence.',
     input: v.strictObject({
       url: v.string(),
       find: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(150))),
@@ -178,7 +178,7 @@ export function createReadResearchPageTool(options: ResearchToolOptions) {
 export function createRecordResearchSourcesTool(options: ResearchToolOptions) {
   return defineTool({
     name: 'record_research_sources',
-    description: 'Confirm URLs already captured automatically by web_research. This cannot add or change retrieved content.',
+    description: 'Confirm URLs already captured automatically by web_research or github_research. This cannot add or change retrieved content.',
     input: v.object({
       sources: v.pipe(v.array(v.object({ url: v.string(), content: v.optional(v.string()) })), v.minLength(1)),
     }),
@@ -187,7 +187,7 @@ export function createRecordResearchSourcesTool(options: ResearchToolOptions) {
       const recorded = data.sources.map(({ url, content }) => {
         const fetch = ledger.getFetch(url);
         if (!fetch || (content !== undefined && fetch.content !== content)) {
-          throw new Error('Source does not match a web_research result from this run.');
+          throw new Error('Source does not match a retrieval result from this run.');
         }
         return url;
       });
@@ -201,7 +201,7 @@ export function createCiteTool(options: ResearchToolOptions) {
   return defineTool({
     name: 'web_cite',
     description:
-      'Cite a material claim to a recorded source: url + the exact supporting passage. The passage must appear in content retrieved by web_research for that URL; otherwise the citation is refused. Citations are the only path from research leads to report evidence.',
+      'Cite a material claim to a recorded source: url + the exact supporting passage. The passage must appear in content retrieved by web_research or github_research for that URL; otherwise the citation is refused. Citations are the only path from research leads to report evidence.',
     input: v.object({
       url: v.pipe(v.string(), v.minLength(8)),
       claim: v.pipe(v.string(), v.minLength(3), v.maxLength(1000)),

@@ -156,7 +156,7 @@ test('retrieval workflow selects web search for source-backed prompts', async ()
     name: 'test-web',
     retrieve: async (query: RagQuery) => {
       calls.web += 1;
-      assert.deepEqual(query.providers, ['memory', 'web-search']);
+      assert.deepEqual(query.providers, ['web-search']);
       return [
         makeContext({
           id: 'web:event-1:0',
@@ -191,10 +191,10 @@ test('retrieval workflow selects web search for source-backed prompts', async ()
     },
   );
 
-  assert.equal(calls.memory, 1);
+  assert.equal(calls.memory, 0);
   assert.equal(calls.web, 1);
   assert.equal(calls.documentIndex, 0);
-  assert.deepEqual(result.query.providers, ['memory', 'web-search']);
+  assert.deepEqual(result.query.providers, ['web-search']);
   assert.equal(result.contexts[0]?.title, 'Official source');
 });
 
@@ -440,7 +440,7 @@ test('retrieval workflow records web search failures without failing the whole r
       text: 'Use web search to find the official source.',
       actorId: 'user-1',
       conversationId: 'thread-1',
-      caller: 'researcher',
+      caller: 'research-workflow',
     },
     {
       memoryProvider,

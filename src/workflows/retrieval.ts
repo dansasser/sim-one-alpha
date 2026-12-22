@@ -21,6 +21,8 @@ export interface RetrievalWorkflowPayload {
   text: string;
   actorId: string;
   conversationId: string;
+  threadId?: string;
+  projectId?: string;
   providers?: RagProviderKind[];
   caller?: RetrievalCaller;
   limit?: number;
@@ -32,6 +34,7 @@ export interface RetrievalWorkflowPayload {
 export interface RetrievalWorkflowOptions {
   env?: Record<string, unknown>;
   memoryProvider?: MemoryProvider;
+  memoryRouter?: MemoryRouter;
   providers?: RagProvider[];
 }
 
@@ -41,15 +44,17 @@ export async function retrieveContext(
 ): Promise<RagResult> {
   const env = options.env ?? process.env;
   const providers = options.providers ?? createDefaultRetrievalProviders(env);
-  const selectedProviders = payload.providers ?? selectProvidersForPrompt(payload.text);
+  const selectedProviders = payload.providers ?? selectProvidersForPrompt(payload.text, payload.caller);
 
-  assertWebSearchCaller(selectedProviders, payload.caller);
+  assertRetrievalAccess(selectedProviders, payload.caller);
 
   const router = createRetrievalRouter(env, { ...options, providers });
   const result = await router.retrieve({
     eventId: String(payload.eventId),
     text: String(payload.text),
     actorId: String(payload.actorId),
+    threadId: payload.threadId,
+    projectId: payload.projectId,
     conversationId: String(payload.conversationId),
     providers: selectedProviders,
     caller: payload.caller,
@@ -101,7 +106,7 @@ export function createRetrievalRouter(
   options: RetrievalWorkflowOptions = {},
 ): RagRouter {
   return new RagRouter(
-    MemoryRouter.fromSingle('memory', options.memoryProvider ?? new SessionMemoryProvider()),
+    options.memoryRouter ?? MemoryRouter.fromSingle('memory', options.memoryProvider ?? new SessionMemoryProvider()),
     options.providers ?? createDefaultRetrievalProviders(env),
   );
 }
@@ -116,21 +121,29 @@ export function createDefaultRetrievalProviders(env: Record<string, unknown> = p
   ];
 }
 
-export function selectProvidersForPrompt(text: string): RagProviderKind[] {
-  const providers: RagProviderKind[] = ['memory'];
+export function selectProvidersForPrompt(text: string, caller?: RetrievalCaller): RagProviderKind[] {
+  const worker = caller === 'researcher' || caller === 'coding-worker';
+  const providers: RagProviderKind[] = worker ? [] : ['memory'];
 
   if (isSourceBackedPrompt(text)) {
     providers.push('web-search');
   }
 
-  if (isProjectDocumentPrompt(text)) {
+  if (isProjectDocumentPrompt(text) || (worker && !providers.length)) {
     providers.push('document-index');
   }
 
   return providers;
 }
 
-function assertWebSearchCaller(providers: RagProviderKind[], caller: RetrievalCaller | undefined): void {
+function assertRetrievalAccess(providers: RagProviderKind[], caller: RetrievalCaller | undefined): void {
+  const worker = caller === 'researcher' || caller === 'coding-worker';
+  if (worker && providers.some(kind => kind === 'memory' || kind === 'structured-memory')) {
+    throw new Error('Private memory is restricted to the orchestrator.');
+  }
+  if (providers.includes('github') && caller !== 'researcher' && caller !== 'research-workflow') {
+    throw new Error('Public GitHub research is restricted to the researcher.');
+  }
   if (!providers.includes('web-search')) {
     return;
   }
