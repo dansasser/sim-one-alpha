@@ -124,6 +124,12 @@ RUNPOD_API_BASE_URL=
 RUNPOD_IMAGE_MODELS_PATH=
 GOROMBO_IMAGE_OUTPUT_DIR=
 
+# Connect Brain Astra (connect-brain-astra)
+# secret required only for the Brain card
+GOROMBO_BRAIN_API_KEY=
+# optional URL, defaults to https://connect.gorombo.com/brain/v1
+GOROMBO_BRAIN_BASE_URL=
+
 # Gorombo Connect (goal-graph coding core model route, D13)
 # secret; required when a Gorombo Connect model card is selected
 GOROMBO_CONNECT_API_KEY=

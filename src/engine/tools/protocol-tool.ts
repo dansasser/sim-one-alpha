@@ -25,7 +25,7 @@ export interface ProtocolToolInput {
 
 export const loadProtocolsTool = defineTool({
   name: 'load_protocols',
-  description: 'Load applicable protocol directives from the SQLite protocol store.',
+  description: 'Load protocol directives once for the current event. A successful result satisfies the protocols-first rule for this event. Continue with the task.',
   input: v.object({
     eventId: v.string(),
     connector: v.optional(v.string()),
@@ -42,7 +42,12 @@ export const loadProtocolsTool = defineTool({
     const event = createProtocolLookupEvent(input as ProtocolToolInput);
     const bundle = await provider.loadApplicable(event);
 
-    return JSON.stringify(bundle);
+    return {
+      output: {
+        ...bundle,
+        protocols: bundle.protocols.map(rule => ({ ...rule, appliesTo: { ...rule.appliesTo } })),
+      },
+    };
   },
 });
 

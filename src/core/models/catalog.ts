@@ -1,5 +1,6 @@
 export { providerContextWindow } from '../../core/models/card-limits.js';
 export { codexBrainCard, codexBrainCards } from '../../core/models/providers/codex-brain/index.js';
+export { goromboBrainCard, goromboBrainCards } from '../../core/models/providers/gorombo-brain/index.js';
 export {
   goromboConnectCards,
   qwen435bA3b512kGoromboConnectCard,
@@ -17,6 +18,7 @@ export { allMiniLmL6V2OnnxCard, onnxLocalCards } from '../../core/models/provide
 export { kimiK26RunpodCard, runpodCards } from '../../core/models/providers/runpod/index.js';
 
 import { codexBrainCards } from '../../core/models/providers/codex-brain/index.js';
+import { goromboBrainCards } from '../../core/models/providers/gorombo-brain/index.js';
 import { goromboConnectCards } from '../../core/models/providers/gorombo-connect/index.js';
 import { ollamaCloudCards } from '../../core/models/providers/ollama-cloud/index.js';
 import { ollamaLocalCards } from '../../core/models/providers/ollama-local/index.js';
@@ -27,6 +29,7 @@ import type { AgentModelCard } from '../../core/models/types.js';
 export const allModelCards = [
   ...ollamaCloudCards,
   ...codexBrainCards,
+  ...goromboBrainCards,
   ...goromboConnectCards,
   ...ollamaLocalCards,
   ...onnxLocalCards,

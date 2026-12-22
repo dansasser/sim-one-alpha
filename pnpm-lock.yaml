@@ -25,13 +25,13 @@ importers:
         version: 2.16.13(prettier@3.8.4)(typescript@6.0.3)
       '@earendil-works/pi-ai':
         specifier: 1.8.0
-        version: 1.8.0(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
+        version: 1.8.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
       '@flue/runtime':
         specifier: 2.3.1
-        version: 2.3.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
+        version: 2.3.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
       '@flue/telegram':
         specifier: 2.3.1
-        version: 2.3.1(@flue/runtime@2.3.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3))
+        version: 2.3.1(@flue/runtime@2.3.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3))
       '@hono/node-server':
         specifier: ^2.0.11
         version: 2.0.11(hono@4.12.32)
@@ -42,8 +42,8 @@ importers:
         specifier: ^0.30.0
         version: 0.30.0(apache-arrow@18.1.0)
       '@modelcontextprotocol/sdk':
-        specifier: ^1.29.0
-        version: 1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3)
+        specifier: 1.30.0
+        version: 1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3)
       '@runpod/ai-sdk-provider':
         specifier: ^1.4.0
         version: 1.4.0(zod@4.4.3)
@@ -86,13 +86,13 @@ importers:
     devDependencies:
       '@flue/cli':
         specifier: 2.3.1
-        version: 2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(@types/node@25.9.3)(ai@6.0.206(zod@4.4.3))(esbuild@0.28.1)(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(tsx@4.22.4)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(yaml@2.9.0)(zod@4.4.3)
+        version: 2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(@types/node@25.9.3)(ai@6.0.206(zod@4.4.3))(esbuild@0.28.1)(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(tsx@4.22.4)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(yaml@2.9.0)(zod@4.4.3)
       '@flue/sdk':
         specifier: 2.3.1
         version: 2.3.1
       '@flue/vite':
         specifier: 2.3.1
-        version: 2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(ai@6.0.206(zod@4.4.3))(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(typescript@6.0.3)(undici@7.28.0)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(ws@8.21.0)(zod@4.4.3)
+        version: 2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(ai@6.0.206(zod@4.4.3))(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(typescript@6.0.3)(undici@7.28.0)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(ws@8.21.0)(zod@4.4.3)
       '@types/js-yaml':
         specifier: ^4.0.9
         version: 4.0.9
@@ -960,6 +960,7 @@ packages:
   '@lancedb/lancedb@0.30.0':
     resolution: {integrity: sha512-d0FoEL6cthqgsulqAc7fck6kRXrSRGMTqlKYbhSGSazHU6vB2GEpD737Mu0HZd7fMyBUdhR9sD1W2C9uQZ5p0Q==}
     engines: {node: '>= 18'}
+    cpu: [x64, arm64]
     os: [darwin, linux, win32]
     peerDependencies:
       apache-arrow: '>=15.0.0 <=18.1.0'
@@ -978,8 +979,8 @@ packages:
     resolution: {integrity: sha512-pJCEwGG7Lfr/+PQp9ZTwKXNeO5wzbfKL7H3MYpCorM4oFBoQrdjnBgEoqG+RjhsvS1FKrDbKux+M1HhlnGWqcA==}
     engines: {node: '>=20'}
 
-  '@modelcontextprotocol/sdk@1.29.0':
-    resolution: {integrity: sha512-zo37mZA9hJWpULgkRpowewez1y6ML5GsXJPY8FI0tBBCd77HEvza4jDqRKOXgHNn867PVGCyTdzqpz0izu5ZjQ==}
+  '@modelcontextprotocol/sdk@1.30.0':
+    resolution: {integrity: sha512-xKd8OIzlqNzcqcNumGAa6g+PW2kjD5vrpcKOnfldAUPP3j7lnqMPwlTXQm8gF+UwH72z0lqaRbjr9hqGz0eITA==}
     engines: {node: '>=18'}
     peerDependencies:
       '@cfworker/json-schema': ^4.1.1
@@ -3764,9 +3765,9 @@ snapshots:
       '@microsoft/fetch-event-source': 2.0.1
       fastq: 1.20.1
 
-  '@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)':
+  '@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)':
     dependencies:
-      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
       '@earendil-works/pi-schema': 1.11.0
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
@@ -3781,14 +3782,14 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)':
+  '@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)':
     dependencies:
       '@anthropic-ai/sdk': 0.129.0(zod@4.4.3)
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
       '@aws-sdk/credential-provider-node': 3.972.82
       '@earendil-works/pi-schema': 1.11.0
       '@earendil-works/pi-telemetry': 1.11.0
-      '@google/genai': 3.6.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))
+      '@google/genai': 3.6.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))
       '@smithy/node-http-handler': 4.12.1
       http-proxy-agent: 9.1.0
       https-proxy-agent: 9.1.0
@@ -3807,14 +3808,14 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-ai@1.8.0(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)':
+  '@earendil-works/pi-ai@1.8.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)':
     dependencies:
       '@anthropic-ai/sdk': 0.129.0(zod@4.4.3)
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
       '@aws-sdk/credential-provider-node': 3.972.82
       '@earendil-works/pi-schema': 1.8.0
       '@earendil-works/pi-telemetry': 1.8.0
-      '@google/genai': 3.6.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))
+      '@google/genai': 3.6.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))
       '@smithy/node-http-handler': 4.12.1
       http-proxy-agent: 9.1.0
       https-proxy-agent: 9.1.0
@@ -3963,10 +3964,10 @@ snapshots:
   '@esbuild/win32-x64@0.28.1':
     optional: true
 
-  '@flue/cli@2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(@types/node@25.9.3)(ai@6.0.206(zod@4.4.3))(esbuild@0.28.1)(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(tsx@4.22.4)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(yaml@2.9.0)(zod@4.4.3)':
+  '@flue/cli@2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(@types/node@25.9.3)(ai@6.0.206(zod@4.4.3))(esbuild@0.28.1)(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(tsx@4.22.4)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(yaml@2.9.0)(zod@4.4.3)':
     dependencies:
-      '@flue/runtime': 2.3.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
-      '@flue/vite': 2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(ai@6.0.206(zod@4.4.3))(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(typescript@6.0.3)(undici@7.28.0)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(ws@8.21.0)(zod@4.4.3)
+      '@flue/runtime': 2.3.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
+      '@flue/vite': 2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(ai@6.0.206(zod@4.4.3))(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(typescript@6.0.3)(undici@7.28.0)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(ws@8.21.0)(zod@4.4.3)
       '@vercel/detect-agent': 1.2.3
       cac: 7.0.0
       minisearch: 7.2.0
@@ -4022,10 +4023,10 @@ snapshots:
       '@flue/sdk': 2.3.1
       react: 19.2.7
 
-  '@flue/runtime@2.3.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)':
+  '@flue/runtime@2.3.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)':
     dependencies:
-      '@earendil-works/pi-agent-core': 1.11.0(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
-      '@earendil-works/pi-ai': 1.8.0(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
+      '@earendil-works/pi-agent-core': 1.11.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
+      '@earendil-works/pi-ai': 1.8.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
       '@hono/node-server': 2.0.11(hono@4.12.32)
       '@modelcontextprotocol/client': 2.0.0
       '@valibot/to-json-schema': 1.7.1(valibot@1.4.2(typescript@6.0.3))
@@ -4052,17 +4053,17 @@ snapshots:
     dependencies:
       '@durable-streams/client': 0.2.6
 
-  '@flue/telegram@2.3.1(@flue/runtime@2.3.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3))':
+  '@flue/telegram@2.3.1(@flue/runtime@2.3.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3))':
     dependencies:
-      '@flue/runtime': 2.3.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
+      '@flue/runtime': 2.3.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
       '@grammyjs/types': 4.0.0
       hono: 4.12.32
 
-  '@flue/vite@2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(ai@6.0.206(zod@4.4.3))(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(typescript@6.0.3)(undici@7.28.0)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(ws@8.21.0)(zod@4.4.3)':
+  '@flue/vite@2.3.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(@smithy/signature-v4@5.7.6)(ai@6.0.206(zod@4.4.3))(google-auth-library@10.7.0)(hono@4.12.32)(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(typescript@6.0.3)(undici@7.28.0)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(ws@8.21.0)(zod@4.4.3)':
     dependencies:
-      '@flue/runtime': 2.3.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
+      '@flue/runtime': 2.3.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@smithy/signature-v4@5.7.6)(google-auth-library@10.7.0)(typescript@6.0.3)(undici@7.28.0)(ws@8.21.0)(zod@4.4.3)
       '@hono/node-server': 2.0.11(hono@4.12.32)
-      agents: 0.20.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(ai@6.0.206(zod@4.4.3))(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(zod@4.4.3)
+      agents: 0.20.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(ai@6.0.206(zod@4.4.3))(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(zod@4.4.3)
       magic-string: 1.1.0
       tinyglobby: 0.2.17
       ulidx: 2.4.1
@@ -4098,14 +4099,14 @@ snapshots:
       - ws
       - zod
 
-  '@google/genai@3.6.1(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))':
+  '@google/genai@3.6.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))':
     dependencies:
       google-auth-library: 10.7.0
       p-retry: 4.6.2
       protobufjs: 7.6.5
       ws: 8.21.0
     optionalDependencies:
-      '@modelcontextprotocol/sdk': 1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3)
+      '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -4323,7 +4324,7 @@ snapshots:
     dependencies:
       zod: 4.4.3
 
-  '@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3)':
+  '@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3)':
     dependencies:
       '@hono/node-server': 2.0.11(hono@4.12.32)
       ajv: 8.20.0
@@ -4721,12 +4722,12 @@ snapshots:
 
   agent-base@9.0.0: {}
 
-  agents@0.20.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(ai@6.0.206(zod@4.4.3))(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(zod@4.4.3):
+  agents@0.20.1(@babel/core@8.1.9)(@babel/runtime@7.29.7)(@cloudflare/workers-types@5.20261217.1)(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3))(@modelcontextprotocol/server@2.0.0)(ai@6.0.206(zod@4.4.3))(just-bash@3.2.0)(react@19.2.7)(rolldown@1.2.1)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))(zod@4.4.3):
     dependencies:
       '@babel/plugin-proposal-decorators': 8.1.7(@babel/core@8.1.9)
       '@cfworker/json-schema': 4.1.9
       '@modelcontextprotocol/client': 2.0.0
-      '@modelcontextprotocol/sdk': 1.29.0(@cfworker/json-schema@4.1.9)(zod@4.4.3)
+      '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.9)(zod@4.4.3)
       '@modelcontextprotocol/server': 2.0.0
       '@rolldown/plugin-babel': 0.2.4(@babel/core@8.1.9)(@babel/runtime@7.29.7)(rolldown@1.2.1)(vite@8.2.0(@types/node@25.9.3)(esbuild@0.28.1)(tsx@4.22.4)(yaml@2.9.0))
       cron-schedule: 6.0.0

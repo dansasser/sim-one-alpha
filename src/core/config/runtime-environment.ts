@@ -152,6 +152,13 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
     requiredWhen: 'The codex-brain model card is selected',
   }),
 
+  define('GOROMBO_BRAIN_API_KEY', 'gorombo-brain', 'secret', 'Connect Brain API credential.', {
+    requiredWhen: 'The Connect Brain card is selected',
+  }),
+  define('GOROMBO_BRAIN_BASE_URL', 'gorombo-brain', 'url', 'OpenAI-compatible Connect Brain base URL.', {
+    defaultDescription: 'https://connect.gorombo.com/brain/v1',
+  }),
+
   define('GOROMBO_CONNECT_API_KEY', 'gorombo-connect', 'secret', 'Gorombo Connect API credential.', {
     requiredWhen: 'A Gorombo Connect model card is selected',
   }),

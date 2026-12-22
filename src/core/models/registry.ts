@@ -1,5 +1,6 @@
 ﻿import {
   codexBrainCard,
+  goromboBrainCard,
   deepseekV4ProCard,
   kimik27codeCard,
   minimaxM3Card,
@@ -13,6 +14,7 @@ import { loadGoromboConfig, type LoadGoromboConfigOptions } from '../../core/con
 import { resolveModelCardEnv } from '../../core/models/env.js';
 import {
   codexBrainProviderId,
+  goromboBrainProviderId,
   goromboConnectProviderId,
   ollamaCloudProviderId,
   runpodProviderId,
@@ -76,6 +78,7 @@ function createModelCards(): AgentModelCard[] {
     qwen35Card,
     kimik27codeCard,
     codexBrainCard,
+    goromboBrainCard,
     kimiK26RunpodCard,
     qwen435bA3b512kGoromboConnectCard,
     nomicEmbedTextCloudCard,
@@ -106,6 +109,10 @@ function validateModelCardProviderEnv(env: Record<string, unknown>, card: AgentM
 
   if (providerId === runpodProviderId && !cloudKey) {
     throw new Error('RUNPOD_API_KEY is required for RunPod model cards.');
+  }
+
+  if (providerId === goromboBrainProviderId && !cloudKey) {
+    throw new Error('GOROMBO_BRAIN_API_KEY is required for Connect Brain model cards.');
   }
 
   if (providerId === goromboConnectProviderId && !cloudKey) {

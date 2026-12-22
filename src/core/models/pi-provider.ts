@@ -4,6 +4,7 @@ import {
   type Provider,
 } from '@earendil-works/pi-ai';
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy';
+import { goromboBrainProviderId, goromboConnectProviderId } from './provider-ids.js';
 import { guardReads } from './read-progress.js';
 import { providerContextWindow } from './card-limits.js';
 import type { AgentModelCard } from './types.js';
@@ -54,6 +55,9 @@ export function agentModelCardToPiModel(
     api: 'openai-completions',
     provider: card.providerId,
     baseUrl,
+    ...((card.providerId === goromboBrainProviderId || card.providerId === goromboConnectProviderId)
+      ? { compat: { sendSessionAffinityHeaders: true, sessionAffinityFormat: 'openai-nosession' as const } }
+      : {}),
     reasoning: card.capabilities.includes('thinking'),
     input: card.capabilities.includes('vision') ? ['text', 'image'] : ['text'],
     cost: unknownCost,

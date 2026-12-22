@@ -88,6 +88,21 @@ bundled ONNX card participates in cloud-to-local fallback.
 
 MiniMax M3 intentionally tracks more than one limit because MiniMax advertises 1M context with a guaranteed 512K minimum, while Ollama Cloud currently reports 524288 for both direct `/api/show` and local `minimax-m3:cloud` metadata.
 
+## Connect Brain and Qwen
+
+To use the standalone Flue coding agent's Astra profile, select
+`connect-brain-astra` as `models.primary` in the packaged `gorombo.config.json`.
+Put `GOROMBO_BRAIN_API_KEY` in the private `sim-one.config`. The card uses
+`gpt-6.3-astra` at `https://connect.gorombo.com/brain/v1` with a 128,000
+token context budget and a 16,384 token output budget. Set
+`GOROMBO_BRAIN_BASE_URL` only when using another trusted Brain installation.
+
+The Qwen card `qwen4-35b-a3b-512k-gorombo-connect` keeps its own
+`GOROMBO_CONNECT_API_KEY` and `GOROMBO_CONNECT_BASE_URL`. The two cards
+can be selected together as primary and backup. Both credentials are
+required in that case. Omit the backup for a single-provider setup.
+The shipped selections stay unchanged.
+
 ## Selection Rules
 
 1. The shipped `gorombo.config.json` runtime file is the source of truth for model choice.

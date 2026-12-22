@@ -81,6 +81,20 @@ test('RunPod Kimi K2.6 card uses the dedicated OpenAI-compatible chat provider',
   assert.equal(kimiK26RunpodCard.maxOutputTokens, 32_768);
 });
 
+test('Astra and Qwen use separate Connect routes and credentials', () => {
+  const primary = 'connect-brain-astra';
+  const backup = 'qwen4-35b-a3b-512k-gorombo-connect';
+  const config = { version: 1 as const, models: { primary, backup } };
+  const brain = { GOROMBO_BRAIN_API_KEY: 'brain-test' };
+  const qwen = { GOROMBO_CONNECT_API_KEY: 'qwen-test' };
+  assert.throws(() => configureRuntimeModels(qwen, { config }), /GOROMBO_BRAIN_API_KEY/);
+  assert.throws(() => configureRuntimeModels(brain, { config }), /GOROMBO_CONNECT_API_KEY/);
+  const registry = configureRuntimeModels({ ...brain, ...qwen }, { config });
+  assert.equal(registry.selectedModelCard.specifier, 'gorombo-brain/gpt-6.3-astra');
+  assert.equal(registry.backupModelCard?.key, backup);
+  assert.equal(resolveModelCard('gorombo-brain/gpt-6.3-astra')?.env?.baseUrl, 'GOROMBO_BRAIN_BASE_URL');
+});
+
 test('Gorombo Connect Qwen card binds the goal-graph coding core model route (D13)', () => {
   assert.equal(qwen435bA3b512kGoromboConnectCard.key, 'qwen4-35b-a3b-512k-gorombo-connect');
   assert.equal(qwen435bA3b512kGoromboConnectCard.providerId, 'gorombo-connect');
