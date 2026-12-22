@@ -3,14 +3,42 @@ import {
   readdirSync,
   readlinkSync,
   rmSync,
+  symlinkSync,
+  unlinkSync,
 } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 export function findExternalDependencyLinks(nodeModulesRoot) {
   const root = resolve(nodeModulesRoot);
-  const externalLinks = [];
-  visitDirectory(root, root, externalLinks);
-  return externalLinks;
+  return dependencyLinks(root).filter(({ path, target }) =>
+    !dependencyLinkStaysInsideRoot(path, target, root));
+}
+
+// pnpm on Windows creates directory junctions with absolute targets. Remove
+// them before staging (including cross-volume copies), then recreate them in
+// staging with their final targets before replacing the previous runtime.
+export function stageDependencyJunctions(sourceRoot) {
+  const links = dependencyLinks(sourceRoot);
+  const junctions = [];
+  for (const { path, target } of links) {
+    if (!dependencyLinkStaysInsideRoot(path, target, sourceRoot)) {
+      throw new Error(`Dependency link outside ${sourceRoot}: ${path} -> ${target}`);
+    }
+    if (isAbsolute(target)) {
+      if (!lstatSync(target).isDirectory()) {
+        throw new Error(`Expected a directory junction target: ${target}`);
+      }
+      junctions.push({ path: relative(sourceRoot, path), target: relative(sourceRoot, target) });
+    }
+  }
+  for (const link of junctions) {
+    unlinkSync(resolve(sourceRoot, link.path));
+  }
+  return (stageRoot, finalRoot) => {
+    for (const link of junctions) {
+      symlinkSync(resolve(finalRoot, link.target), resolve(stageRoot, link.path), 'junction');
+    }
+  };
 }
 
 export function removeExternalDependencyLinks(nodeModulesRoot) {
@@ -37,22 +65,17 @@ export function dependencyLinkStaysInsideRoot(linkPath, target, nodeModulesRoot)
   );
 }
 
-function visitDirectory(directory, root, externalLinks) {
+function dependencyLinks(directory, links = []) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const entryPath = resolve(directory, entry.name);
     if (entry.isSymbolicLink()) {
-      const target = readlinkSync(entryPath);
-      if (!dependencyLinkStaysInsideRoot(entryPath, target, root)) {
-        externalLinks.push({
-          path: entryPath,
-          target,
-        });
-      }
+      links.push({ path: entryPath, target: readlinkSync(entryPath) });
       continue;
     }
 
     if (entry.isDirectory() && lstatSync(entryPath).isDirectory()) {
-      visitDirectory(entryPath, root, externalLinks);
+      dependencyLinks(entryPath, links);
     }
   }
+  return links;
 }

@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import {
   findExternalDependencyLinks,
   removeExternalDependencyLinks,
+  stageDependencyJunctions,
 } from './portable-node-modules.mjs';
 import { resolvePnpmDeployCommand } from './pnpm-deploy-command.mjs';
 
@@ -51,7 +52,11 @@ try {
   }
 
   mkdirSync(runtimePackageRoot, { recursive: true });
+  const restoreJunctions = process.platform === 'win32'
+    ? stageDependencyJunctions(deployedNodeModules)
+    : undefined;
   moveDirectory(deployedNodeModules, stagingNodeModules);
+  restoreJunctions?.(stagingNodeModules, runtimeNodeModules);
   rmSync(runtimeNodeModules, { recursive: true, force: true });
   renameSync(stagingNodeModules, runtimeNodeModules);
   const externalLinks = findExternalDependencyLinks(runtimeNodeModules);
@@ -111,7 +116,7 @@ function moveDirectory(source, destination) {
     if (!isCrossDeviceRename(error)) {
       throw error;
     }
-    cpSync(source, destination, { recursive: true, force: true });
+    cpSync(source, destination, { recursive: true, force: true, verbatimSymlinks: true });
     rmSync(source, { recursive: true, force: true });
   }
 }
