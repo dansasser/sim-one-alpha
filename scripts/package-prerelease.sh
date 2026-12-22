@@ -12,8 +12,8 @@ mkdir -p "$out"
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 runtime="$stage/sim-one-runtime"
-mkdir "$runtime"
-install -m755 "$node_root/bin/node" "$runtime/node"
+mkdir -p "$runtime/bin"
+install -m755 "$node_root/bin/node" "$runtime/bin/node"
 install -m644 "$node_root/LICENSE" "$runtime/NODE-LICENSE"
 install -m644 LICENSE THIRD_PARTY_NOTICES.md "$runtime/"
 install -m644 node_modules/@flue/runtime/LICENSE "$runtime/Apache-2.0"
@@ -33,9 +33,9 @@ cat > "$stage/sim-one" <<'LAUNCH'
 set -eu
 umask 077
 GOROMBO_RUNTIME_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-SIM_ONE_NODE="$GOROMBO_RUNTIME_ROOT/sim-one-runtime/node"
+SIM_ONE_NODE="$GOROMBO_RUNTIME_ROOT/sim-one-runtime/bin/node"
 export GOROMBO_RUNTIME_ROOT SIM_ONE_NODE
-export PATH="$GOROMBO_RUNTIME_ROOT/sim-one-runtime:$PATH"
+export PATH="$GOROMBO_RUNTIME_ROOT/sim-one-runtime/bin:$PATH"
 exec "$GOROMBO_RUNTIME_ROOT/sim-one-cli/sim-one" "$@"
 LAUNCH
 chmod 755 "$stage/sim-one"

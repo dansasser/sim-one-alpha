@@ -21,6 +21,10 @@ sh sim-one.sh --offline .
 test "$(stat -c %a "$root/sim-one.config")" = 600
 cmp "$root/sim-one.config" "$root/sim-one.config.example"
 test ! -e "$root/db"
+# Bubblewrap mounts the grandparent of process.execPath as the toolchain.
+node="$root/sim-one-runtime/bin/node"
+test "$("$node" -p 'process.execPath')" = "$node"
+test "$(dirname "$(dirname "$(realpath "$node")")")" = "$root/sim-one-runtime"
 "$root/sim-one" --help > /dev/null
 printf '\n# test owner\n' >> "$root/sim-one.config"
 printf '\n' >> "$root/gorombo.config.json"
