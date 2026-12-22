@@ -27,7 +27,6 @@ export function createWorkerTrial(workspace) {
     nodes: [{ ...node, status, ...(status === 'verified' ? { evidence: sourced ? source.content : 'node verify.js exited zero' } : {}) }],
   });
   const steps = [
-    () => call('coding_progress_emit', { type: 'coding.plan.updated', summary: 'private fixture detail' }),
     () => plan(0, 'running'),
     () => call('run_checks', {}),
     () => plan(1, 'verified'),
@@ -42,6 +41,8 @@ export function createWorkerTrial(workspace) {
     transcript.push({ worker, last: JSON.stringify(body.messages.at(-1)).slice(-500) });
     if (worker === 'parent') {
       if (previous === 0) {
+        assert.ok(!tools.includes('load_protocols'));
+        assert.match(JSON.stringify(body.messages.at(-1)), /protocolBundle/);
         eventId = JSON.stringify(body.messages.at(-1)).match(/tui:[a-z0-9]+:[a-z0-9]+/i)?.[0];
         return call('task', { agent: active, prompt: 'Check the fixture and report the outcome. Event ' + eventId });
       }
@@ -53,7 +54,11 @@ export function createWorkerTrial(workspace) {
       if (stale && previous === 1) writeFileSync(join(workspace, 'changed.js'), '// changed after verification');
       return say('Handoff returned.');
     }
-    if (worker === 'coding-worker') return steps[previous]?.() ?? say('Coding checks finished.');
+    if (worker === 'coding-worker') {
+      assert.ok(!tools.includes('coding_progress_emit'));
+      assert.ok(!tools.includes('coding_task_create_checklist'));
+      return steps[previous]?.() ?? say('Coding checks finished.');
+    }
     if (sourced) {
       const last = body.messages.at(-1).content;
       switch (previous) {
@@ -97,7 +102,10 @@ export function createWorkerTrial(workspace) {
         assert.match(trace, /worker-check-ok/);
         const reply = JSON.parse(result).result;
         const records = reply.metadata.simOne.codingVerification;
-        assert.deepEqual(reply.data['coding-progress'], [{ taskId: records[0].taskId, stage: 'plan' }]);
+        const checkpoints = reply.data['coding-progress'].at(-1).steps;
+        assert.deepEqual(checkpoints.map(p => p.stage), ['plan', 'checking', 'passed', 'plan', 'complete']);
+        assert.ok(checkpoints.every(p => p.taskId === records[0].taskId));
+        assert.equal(reply.data['protocol-status'].length, 1);
         assert.equal(records?.length, 1, trace);
         assert.equal(records[0].verified, !stale);
         if (stale) {
@@ -106,6 +114,7 @@ export function createWorkerTrial(workspace) {
           assert.equal(reply.text, 'Handoff returned.');
         }
       } else if (sourced) {
+        assert.deepEqual(JSON.parse(result).result.data['worker-verification'].at(-1), { worker: 'Research', verdict: 'pass' });
         assert.equal(verdict?.verdict, 'pass', trace);
         assert.ok(verdict.report.includes(source.content));
         assert.ok(verdict.report.includes(source.url));

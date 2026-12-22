@@ -22,6 +22,7 @@ import {
 } from '../../../workspace-loader.js';
 import { calculateContextBudget } from '../../../engine/session/context-budget.js';
 import { randomUUID } from 'node:crypto';
+import { type WorkerProgress, withProgress } from '../worker-progress.js';
 import { webResearchTool } from '../../../engine/tools/index.js';
 import { astroDocsMcpConnection } from '../../capabilities/builtin-mcp.js';
 import type { GoalLoopBudgets } from '../../../core/schemas/goal-graph.js';
@@ -107,6 +108,8 @@ export function createResearcherSubagent(
   model?: string,
   scopeId: string | (() => string) = randomUUID(),
   env: Record<string, unknown> = process.env,
+  onProgress?: (event: WorkerProgress) => void,
+  currentEvent?: () => string | undefined,
 ): SubagentDefinition {
   const composition = createResearcherComposition(model);
   return defineSubagent({
@@ -114,7 +117,7 @@ export function createResearcherSubagent(
     description: composition.description,
     ...(composition.model ? { model: composition.model } : {}),
     agent: function ResearcherDelegate() {
-      return mountResearcherExecutionCore(composition, { scopeId: typeof scopeId === 'function' ? scopeId() : scopeId, env });
+      return mountResearcherExecutionCore(composition, { scopeId: typeof scopeId === 'function' ? scopeId() : scopeId, env, onProgress, eventId: currentEvent?.() });
     },
   });
 }
@@ -131,7 +134,7 @@ export function createResearcherSubagent(
  */
 function mountResearcherExecutionCore(
   composition: ResearcherComposition,
-  delegate?: { scopeId: string; env: Record<string, unknown> },
+  delegate?: { scopeId: string; env: Record<string, unknown>; onProgress?: (event: WorkerProgress) => void; eventId?: string },
 ): string {
   // An appended signal changes useDelivery(). Keep the same task across
   // those renders, and allocate a new identity for each actual delivery.
@@ -149,11 +152,12 @@ function mountResearcherExecutionCore(
   const port = createResearchStatePort({ taskId, stateRoot, workspaceRoot, budgets });
 
   for (const tool of composition.tools) {
-    useTool(tool.name === 'web_research' ? bindResearchRetrieval(tool, port) : tool);
+    const bound = tool.name === 'web_research' ? bindResearchRetrieval(tool, port, delegate?.eventId) : tool;
+    useTool(withProgress(bound, taskId, delegate?.onProgress));
   }
 
   for (const tool of createResearchTools({ port, workspace })) {
-    useTool(tool);
+    useTool(withProgress(tool, taskId, delegate?.onProgress));
   }
 
   // Flue rejects MCP registration and all instance event hooks in a
@@ -168,6 +172,8 @@ function mountResearcherExecutionCore(
   return [
     ...createResearcherBaseInstructionBlocks(!delegate),
     createResearchLoopContractBlock(budgets),
+    delegate?.eventId ? 'Use web_research for the current event ' + delegate.eventId +
+      '. Use short public search terms. If the evidence consists of search snippets, identify that limitation. Never describe a snippet as a page read.' : '',
   ].join('\n\n');
 }
 

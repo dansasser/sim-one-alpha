@@ -23,6 +23,16 @@ export interface ProtocolToolInput {
   task?: unknown;
 }
 
+// Only a persisted direct delivery in this product session can select rules.
+// Model text, worker prompts and caller-provided selectors are never authority.
+export async function loadSessionProtocols(sessionId: string, eventId: string) {
+  const record = goromboPersistenceRuntime.sessionDatabase.getSessionNormalizedMessageEvent({ sessionId, eventId });
+  if (!record) throw new Error('Cannot load protocols outside the active session.');
+  const bundle = await provider.loadApplicable(record.event);
+  if (!bundle.protocols.length) throw new Error('No applicable protocols for the active delivery.');
+  return bundle;
+}
+
 export const loadProtocolsTool = defineTool({
   name: 'load_protocols',
   description: 'Load protocol directives once for the current event. A successful result satisfies the protocols-first rule for this event. Continue with the task.',

@@ -26,6 +26,7 @@ export function researchArtifacts(taskId: string, state: ResearchRunState) {
     ...state.ledger.citations.filter((c) => cited.has(c.id)).map((c) =>
       `- [${c.id}] ${inline(c.url)} — “${inline(c.passage)}”`),
     '', '## Limitations', '',
+    ...(state.usedSearchSnippets ? ['Evidence includes DuckDuckGo search snippets. Snippets do not establish full-page review.', ''] : []),
     ...(unsupported.length
       ? unsupported.map((c) => `- Unsupported: ${inline(c.text)}`)
       : ['No claims were marked unsupported.']),

@@ -25,8 +25,9 @@ CODEX_BRAIN_LOCAL_API_KEY=
 CODEX_BRAIN_LOCAL_API_URL=
 
 # Web search and retrieval
-# enum: ollama; default: ollama
-GOROMBO_WEB_SEARCH_PROVIDER=ollama
+# enum: duckduckgo, ollama. Existing configurations without a selection retain ollama.
+# duckduckgo uses keyless search snippets. Select ollama for keyed search and page fetch.
+GOROMBO_WEB_SEARCH_PROVIDER=duckduckgo
 # URL; default: https://ollama.com
 OLLAMA_WEB_SEARCH_BASE_URL=https://ollama.com
 # positive integer milliseconds; default: 8000
@@ -142,6 +143,8 @@ GOROMBO_APPROVAL_ROOT=
 GOROMBO_CAPABILITY_DB_PATH=
 GOROMBO_CAPABILITIES_DIR=
 GOROMBO_PROTOCOL_DB_PATH=
+# Set a distinct stable ID per project to enable its task memory. Blank for scratch work.
+GOROMBO_CODING_PROJECT_ID=
 GOROMBO_WORKSPACE_ROOT=
 # string; default: api
 GOROMBO_KNOWLEDGE_DEFAULT_ACTOR_ID=

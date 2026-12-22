@@ -140,7 +140,7 @@ export async function runWebResearch(
             caller: 'researcher',
             limit,
             maxContextTokens,
-            webFetch,
+            webFetch: webProvider.name === 'cached-duckduckgo' ? 'never' : webFetch,
             fetchTopK: remainingFetches,
           },
           {
@@ -168,6 +168,9 @@ export async function runWebResearch(
 
     return {
       request: payload.text,
+      ...(webProvider.name === 'cached-duckduckgo'
+        ? { evidenceType: 'search-snippet', limitation: 'Search snippets only. Cite exact passages and identify them as snippets.' }
+        : {}),
       status: contexts.length ? 'completed' : 'no_results',
       queriesRun,
       sources,

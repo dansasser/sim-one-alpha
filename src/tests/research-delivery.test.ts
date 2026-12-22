@@ -27,8 +27,8 @@ function delivery() {
     const port = createResearchStatePort({ taskId, stateRoot: scope.stateRoot });
     const tools = createResearchTools({ port, workspace });
     const run = (name: string, data: unknown) => call(tools.find((t) => t.name === name)!, data);
-    const fetch = async (url: string, content: string) => {
-      const response = JSON.stringify({ status: 'completed', sources: [{ url, content }] });
+    const fetch = async (url: string, content: string, evidenceType?: string) => {
+      const response = JSON.stringify({ status: 'completed', evidenceType, sources: [{ url, content }] });
       const tool = bindResearchRetrieval(defineTool({ name: 'web_research', description: 'Fake provider', run: () => response }), port);
       assert.equal(await tool.run({} as never), response);
     };
@@ -62,7 +62,7 @@ test('two research tasks in one delivery settle separately, and QA cannot cross 
     const goal = 'What was measured?';
     await run('update_plan', { goal, revision: 0, nodes: [node] });
     const url = 'https://example.com/' + index;
-    await fetch(url, text);
+    await fetch(url, text, index === 0 ? 'search-snippet' : undefined);
     const { citationId } = await run('web_cite', { url, claim: text, passage: text });
     await run('declare_claim', { text, citationIds: [citationId] });
     await run('write_report', {});
@@ -75,6 +75,7 @@ test('two research tasks in one delivery settle separately, and QA cannot cross 
     const result = await call(qa, { taskId });
     assert.equal(result.verdict, 'pass');
     assert.ok(String(result.report).includes(text));
+    assert.equal(String(result.report).includes('DuckDuckGo search snippets'), index === 0);
     assert.ok(String(result.report).includes('Unsupported: Sample size'));
     assert.equal(readFileSync(join(workspace, 'report.md'), 'utf8'), result.report);
     assert.match(readFileSync(join(workspace, 'qa', 'verdict.md'), 'utf8'), /pass/);

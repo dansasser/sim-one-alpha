@@ -37,7 +37,8 @@ pub(crate) fn render_markdown(
     continuation_width: usize,
 ) -> Vec<StyledMarkdownLine> {
     let options = Options::new(TranscriptMarkdownStyleSheet);
-    let markdown = from_str_with_options(input, &options);
+    let prepared = expand_tables(input, first_line_width.min(continuation_width));
+    let markdown = from_str_with_options(&prepared, &options);
     let mut rows = Vec::new();
 
     for (source_line, line) in markdown.lines.into_iter().enumerate() {
@@ -70,6 +71,106 @@ pub(crate) fn render_markdown(
     }
 
     rows
+}
+
+// tui-markdown ignores table tags. Keep rows together, and stack labelled
+// cells when a table would overflow the terminal. Leave code blocks intact.
+fn expand_tables(input: &str, width: usize) -> std::borrow::Cow<'_, str> {
+    if !input.contains('|') || !input.contains("---") {
+        return input.into();
+    }
+    fn cells(line: &str) -> Vec<&str> {
+        let line = line.trim().trim_start_matches('|').trim_end_matches('|');
+        let (mut escaped, mut code) = (false, false);
+        line.split(|c| {
+            let split = c == '|' && !escaped && !code;
+            if c == '`' && !escaped {
+                code = !code;
+            }
+            escaped = c == '\\' && !escaped;
+            split
+        })
+        .map(str::trim)
+        .collect()
+    }
+    let mut output = String::new();
+    let mut lines = input.lines().peekable();
+    let mut fence = None;
+    while let Some(line) = lines.next() {
+        let trimmed = line.trim_start();
+        let in_code = fence.is_some();
+        if let Some(marker) = fence {
+            if trimmed.starts_with(marker) {
+                fence = None;
+            }
+        } else {
+            fence = ["```", "~~~"].into_iter().find(|m| trimmed.starts_with(m));
+        }
+        let divider = lines.peek().copied().unwrap_or_default();
+        if in_code
+            || fence.is_some()
+            || line.starts_with("    ")
+            || !line.contains('|')
+            || !divider.contains("---")
+        {
+            output.push_str(line);
+            output.push('\n');
+            continue;
+        }
+        let header = cells(line);
+        let bars = cells(divider);
+        if header.len() < 2
+            || bars.len() != header.len()
+            || !bars.iter().all(|s| {
+                let d = s.trim_matches(':');
+                d.len() >= 3 && d.chars().all(|ch| ch == '-')
+            })
+        {
+            output.push_str(line);
+            output.push('\n');
+            continue;
+        }
+        lines.next();
+        let mut rows = vec![header];
+        while let Some(next) = lines.peek().filter(|l| l.contains('|')) {
+            let row = cells(next);
+            if row.len() != rows[0].len() {
+                break;
+            }
+            rows.push(row);
+            lines.next();
+        }
+        let widths: Vec<_> = (0..rows[0].len())
+            .map(|i| {
+                rows.iter()
+                    .map(|row| row[i].width())
+                    .max()
+                    .unwrap_or_default()
+            })
+            .collect();
+        output.push('\n');
+        if widths.iter().sum::<usize>() + 3 * (widths.len() - 1) <= width || rows.len() == 1 {
+            for row in &rows {
+                for (i, cell) in row.iter().enumerate() {
+                    output.push_str(cell);
+                    if i + 1 < row.len() {
+                        output.push_str(&" ".repeat(widths[i] - cell.width()));
+                        output.push_str(" │ ");
+                    }
+                }
+                output.push_str("  \n");
+            }
+        } else {
+            for row in &rows[1..] {
+                for (key, value) in rows[0].iter().zip(row) {
+                    output.push_str(&format!("**{key}**  {value}  \n"));
+                }
+                output.push('\n');
+            }
+        }
+        output.push('\n');
+    }
+    output.into()
 }
 
 fn styled_chars(line: Line<'_>) -> Vec<StyledChar> {
@@ -203,6 +304,21 @@ mod tests {
         assert!(rows[1].spans.iter().any(|span| {
             span.content.contains("bold words") && span.style.add_modifier.contains(Modifier::BOLD)
         }));
+    }
+
+    #[test]
+    fn tables_keep_rows_and_fold_to_fields_on_small_screens() {
+        let input = "| Check | Count |\n|:---|---:|\n| Unit | 20 |\n| Live | 2 |";
+        let rows = render_markdown(input, 70, 70);
+        let rows: Vec<_> = rows.iter().filter(|r| !r.text.is_empty()).collect();
+        assert_eq!(rows.len(), 3, "{rows:?}");
+        assert!(rows[1].text.contains("20") && rows[2].text.contains("Live"));
+        let narrow = render_markdown(input, 12, 12);
+        assert!(narrow
+            .iter()
+            .any(|row| row.text.contains("Count") && row.text.contains("20")));
+        let fenced = format!("~~~\n{input}\n~~~\n");
+        assert_eq!(super::expand_tables(&fenced, 12), fenced);
     }
 
     #[test]

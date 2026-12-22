@@ -52,8 +52,8 @@ import { createCodingTaskMemoryTools } from '../../../engine/workers/coding-work
 import { createCodingScheduleTools } from '../../../engine/workers/coding-worker/tools/coding-schedule-tools.js';
 import { createCodingRuntimeConfigurationTools } from '../../../engine/workers/coding-worker/tools/coding-runtime-configuration-tools.js';
 import { getStructuredMemoryEngine } from '../../../engine/memory/structured-memory-runtime.js';
-import { InMemoryCodingProgressReporter } from './events/progress-reporter.js';
-import { createCodingProgressTool, createCodingRepoTools } from '../../../engine/workers/coding-worker/tools/coding-repo-tools.js';
+import { type WorkerProgress, withProgress } from '../worker-progress.js';
+import { createCodingRepoTools } from '../../../engine/workers/coding-worker/tools/coding-repo-tools.js';
 import { createCodingRepoWorkflowTools } from '../../../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
 import { createCodingWorkerLoopDelegate } from '../../../engine/workers/coding-worker/workflow/loop.js';
 import type { CodingWorkspaceTargetInput } from '../../../engine/workers/coding-worker/repo/workspace-target.js';
@@ -96,7 +96,8 @@ export interface CodingWorkerSubagentOptions extends CodingWorkspaceTargetInput 
   goalGraphBudgets?: GoalLoopBudgets;
   /** Injected task-run store (tests); defaults to the state-root JSON store. */
   goalGraphStore?: CodingTaskRunStore;
-  onProgress?: (progress: { taskId: string; stage: string }) => void;
+  onProgress?: (progress: WorkerProgress) => void;
+  memoryProjectId?: string;
 }
 
 export interface CodingWorkerComposition {
@@ -263,25 +264,10 @@ function mountCodingWorkerGoalGraphCore(
     ...(options.store ? { store: options.store } : {}),
   });
 
-  // Only the root agent can declare a Flue data writer. Publish a closed
-  // vocabulary of stages, never the worker's free-form summary or evidence.
-  const reporter = new InMemoryCodingProgressReporter();
-  const progressTool = createCodingProgressTool({
-    taskId: context.taskId,
-    reporter: {
-      events: () => reporter.events(),
-      emit(event) {
-        reporter.emit(event);
-        const stage = event.type.split('.')[1];
-        const allowed = ['protocols', 'plan', 'triage', 'implementer', 'test-debug', 'review', 'verification', 'approval', 'github'];
-        options.target?.onProgress?.({
-          taskId: context.taskId,
-          stage: stage && allowed.includes(stage) ? stage : 'work',
-        });
-      },
-    },
-  });
-  mountCodingWorkerComposition(composition, progressTool);
+  const progress = (tool: ToolDefinition) => withProgress(tool, context.taskId, options.target?.onProgress);
+  const hasProject = Boolean(options.target?.memoryProjectId || options.target?.projectId ||
+    options.target?.projectRelativePath || options.target?.projectSlug || options.target?.repoPath);
+  mountCodingWorkerComposition(composition, progress, hasProject);
 
   for (const tool of createGoalGraphTools({
     getSandbox,
@@ -291,7 +277,7 @@ function mountCodingWorkerGoalGraphCore(
     profile: context.profile,
     budgets: context.budgets,
   })) {
-    useTool(tool);
+    useTool(progress(tool));
   }
 
   // The enforcement seam: runs at every would-stop point. The goal is not
@@ -310,6 +296,8 @@ function mountCodingWorkerGoalGraphCore(
   return [
     ...createCodingWorkerBaseInstructionBlocks(),
     createGoalGraphLoopContractBlock(context.profile, context.budgets),
+    hasProject ? 'Project task memory is available for this workspace.' :
+      'This is a scratch workspace. Track work with update_plan only. Project memory is unavailable.',
   ].join('\n\n');
 }
 
@@ -400,7 +388,7 @@ export function createCodingWorkerComposition(
       ...createCodingPlanningTools(),
       ...createCodingTaskMemoryTools({
         engineLoader: () => getStructuredMemoryEngine(),
-        projectId: resolvedOptions.projectId,
+        projectId: resolvedOptions.memoryProjectId ?? resolvedOptions.projectId,
         projectSlug: resolvedOptions.projectSlug,
         projectRelativePath: resolvedOptions.projectRelativePath,
         repoPath: resolvedOptions.repoPath,
@@ -481,16 +469,20 @@ export function CodingWorker(_props: AgentProps): string {
     workspaceRoot,
     stateRoot: runtimePaths.codingWorkerState,
     sessionId: _props.id,
+    target: { workspaceRoot },
   });
 }
 CodingWorker.agentName = 'coding-worker';
 
 function mountCodingWorkerComposition(
   composition: CodingWorkerComposition,
-  progressTool: ToolDefinition,
+  progress: (tool: ToolDefinition) => ToolDefinition,
+  hasProject: boolean,
 ): void {
   for (const tool of composition.tools) {
-    useTool(tool.name === progressTool.name ? progressTool : tool);
+    // Checkpoints come from the tool that performed the work.
+    if (tool.name === 'coding_progress_emit' || (!hasProject && tool.name.startsWith('coding_task_'))) continue;
+    useTool(progress(tool));
   }
   for (const skill of composition.skills) {
     useSkill(skill);

@@ -43,7 +43,7 @@ export function verifyRecordedResearch(workspaceRoot: string, record: ResearchRu
 export function createQaVerificationTools(
   env: Record<string, unknown> = process.env,
   scopeId: string | (() => string) = randomUUID(),
-  onReviewed?: (taskId: string) => void,
+  onReviewed?: (taskId: string, verdict: string) => void,
 ) {
   return [
     defineTool({
@@ -65,7 +65,7 @@ export function createQaVerificationTools(
           return { output: { verdict: 'inconclusive', rationale: 'No such research task in this delivery.' } };
         }
         const result = verifyRecordedResearch(scope.workspaceRoot, record);
-        onReviewed?.(record.taskId);
+        onReviewed?.(record.taskId, result.verdict);
         return {
           output: {
             taskId: record.taskId,

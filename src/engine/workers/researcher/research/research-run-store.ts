@@ -42,6 +42,7 @@ export interface ResearchRunState {
   loop: GoalLoopState;
   graph: GoalTaskGraph;
   ledger: LedgerDoc;
+  usedSearchSnippets?: boolean;
 }
 
 export interface ResearchRunRecord {
@@ -206,6 +207,7 @@ function cloneRecord(record: ResearchRunRecord): ResearchRunRecord {
     taskId: record.taskId,
     status: record.status,
     state: {
+      ...(record.state.usedSearchSnippets === true ? { usedSearchSnippets: true } : {}),
       loop: { ...record.state.loop },
       graph: {
         revision: record.state.graph.revision,

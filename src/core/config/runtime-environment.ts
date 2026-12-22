@@ -168,7 +168,7 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
 
   define('GOROMBO_WEB_SEARCH_PROVIDER', 'web-search', 'enum', 'Default web-search provider.', {
     defaultDescription: 'ollama',
-    allowedValues: ['ollama'],
+    allowedValues: ['ollama', 'duckduckgo'],
   }),
   define('OLLAMA_WEB_SEARCH_BASE_URL', 'web-search', 'url', 'Ollama web-search API base URL.', {
     defaultDescription: 'https://ollama.com',
@@ -342,6 +342,7 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   define('GOROMBO_PROTOCOL_DB_PATH', 'protocols', 'path', 'Protocol database path within the runtime root.', {
     defaultDescription: 'db/protocols.sqlite',
   }),
+  define('GOROMBO_CODING_PROJECT_ID', 'coding-workspace', 'string', 'Owner-selected project scope for coding task memory.'),
   define('GOROMBO_WORKSPACE_ROOT', 'coding-workspace', 'path', 'Coding Worker workspace root within the runtime root.', {
     defaultDescription: 'workspace',
     deprecatedAliases: ['GOROMBO_CODING_WORKSPACE_ROOT', 'GOROMBO_CODING_REPO_PATH'],

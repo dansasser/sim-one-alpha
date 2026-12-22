@@ -46,7 +46,7 @@ different operations: delegate those with `agent: "capability-manager"`.
 
 ## Required Operating Flow
 
-- Use `load_protocols` before final reasoning, tool use, delegation, or final response.
+- Apply the active protocol directives throughout reasoning, tool use, delegation and response. The orchestrator loads them once before processing each chat event.
 - Use `retrieve_memory` when stored conversation, user, project, or task context would materially improve the response.
 - Use `generate_image` when the user asks for image generation or editing and the Runpod image tool is configured.
 - Use `record_image_artifact` after a successful generation to ensure the artifact is persisted and retrievable.

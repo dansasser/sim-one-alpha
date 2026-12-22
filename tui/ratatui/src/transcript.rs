@@ -196,7 +196,23 @@ impl TranscriptDocument {
         self.pending_text.remove(exchange_id);
     }
 
+    // The HTTP response is final. A streamed message can precede a task,
+    // so only submission-settled can finalize a streaming exchange.
     pub fn set_assistant(
+        &mut self,
+        exchange_id: &str,
+        message_id: Option<String>,
+        text: &str,
+        completed_at: Option<String>,
+    ) -> bool {
+        let updated = self.set_assistant_text(exchange_id, message_id, text, completed_at);
+        if updated {
+            self.set_exchange_terminal_status(exchange_id, false);
+        }
+        updated
+    }
+
+    fn set_assistant_text(
         &mut self,
         exchange_id: &str,
         message_id: Option<String>,
@@ -216,7 +232,6 @@ impl TranscriptDocument {
             text: text.to_string(),
             completed_at: completed_at.unwrap_or_default(),
         });
-        exchange.status = TranscriptActivityStatus::Completed;
         self.streaming_text.remove(&exchange.submission_id);
         self.pending_text.remove(exchange_id);
         true
@@ -283,8 +298,13 @@ impl TranscriptDocument {
                         .push_str(delta);
                 }
             }
-            "data-part" if chunk.value["name"] == "coding-progress" => {
-                self.apply_coding_progress(&exchange_id, &submission_id, &chunk.value["data"]);
+            "data-part" => {
+                self.apply_progress(
+                    &exchange_id,
+                    &submission_id,
+                    chunk.value["name"].as_str().unwrap_or_default(),
+                    &chunk.value["data"],
+                );
             }
             "tool-input" => self.start_tool_activity(&exchange_id, &submission_id, chunk),
             "tool-output" | "tool-output-error" => {
@@ -297,7 +317,7 @@ impl TranscriptDocument {
                     .get(&submission_id)
                     .cloned()
                     .unwrap_or_default();
-                let _ = self.set_assistant(
+                let _ = self.set_assistant_text(
                     &exchange_id,
                     chunk.message_id().map(|id| format!("assistant:{id}")),
                     &text,
@@ -349,6 +369,9 @@ impl TranscriptDocument {
     }
 
     fn apply_materialized_message(&mut self, message: &serde_json::Value) {
+        if message["signal"]["tagName"] == "orchestrator-context" {
+            return;
+        }
         if message.get("display").and_then(serde_json::Value::as_str) == Some("diagnostic") {
             self.apply_diagnostic_message(message);
             return;
@@ -392,8 +415,8 @@ impl TranscriptDocument {
                             },
                         );
                     }
-                    Some("data-coding-progress") => {
-                        self.apply_coding_progress(&exchange_id, submission_id, &part["data"]);
+                    Some(name) if name.starts_with("data-") => {
+                        self.apply_progress(&exchange_id, submission_id, &name[5..], &part["data"]);
                     }
                     Some("dynamic-tool") => {
                         self.apply_materialized_tool(&exchange_id, submission_id, part)
@@ -403,7 +426,7 @@ impl TranscriptDocument {
             }
         }
         if !text.trim().is_empty() {
-            let _ = self.set_assistant(
+            let _ = self.set_assistant_text(
                 &exchange_id,
                 message
                     .get("id")
@@ -412,6 +435,62 @@ impl TranscriptDocument {
                 &text,
                 None,
             );
+        }
+    }
+
+    fn apply_progress(
+        &mut self,
+        exchange: &str,
+        submission: &str,
+        name: &str,
+        data: &serde_json::Value,
+    ) {
+        let label = match name {
+            "coding-progress" => "Coding",
+            "research-progress" => "Research",
+            "protocol-status" | "worker-verification" => "Orchestrator",
+            _ => return,
+        };
+        let mut log = |index, message: String| {
+            self.upsert_activity(
+                exchange,
+                TranscriptActivity {
+                    id: format!("progress:{submission}:{name}:{index}"),
+                    kind: TranscriptActivityKind::Log,
+                    name: label.to_string(),
+                    status: TranscriptActivityStatus::Completed,
+                    started_at: None,
+                    completed_at: None,
+                    duration_ms: None,
+                    preview: Some(format!("{label} · {message}")),
+                    error: None,
+                },
+            );
+        };
+        if name == "worker-verification" {
+            let (index, worker) = match data["worker"].as_str() {
+                Some("Coding") => (0, "Coding"),
+                Some("Research") => (1, "Research"),
+                _ => return,
+            };
+            let verdict = match data["verdict"].as_str() {
+                Some("pass") => "passed",
+                Some("fail") => "failed",
+                _ => "inconclusive",
+            };
+            log(index, format!("{worker} verification {verdict}"));
+        } else if name == "protocol-status" {
+            if let Some(n) = data["count"].as_u64() {
+                log(0, format!("Loaded {n} protocols"));
+            }
+        } else if let Some(steps) = data["steps"].as_array() {
+            for (i, step) in steps.iter().take(48).enumerate() {
+                if let Some(message) = progress_label(step) {
+                    log(i, message);
+                }
+            }
+        } else if name == "coding-progress" {
+            self.apply_coding_progress(exchange, submission, data);
         }
     }
 
@@ -1010,6 +1089,59 @@ pub(crate) fn work_label(activity: &TranscriptActivity) -> Option<&'static str> 
     }
 }
 
+fn progress_label(step: &serde_json::Value) -> Option<String> {
+    let file = step["file"]
+        .as_str()
+        .filter(|name| {
+            !name.is_empty()
+                && name.len() <= 288
+                && name
+                    .chars()
+                    .all(|ch| ch.is_alphanumeric() || "_. -".contains(ch))
+        })
+        .unwrap_or("file");
+    let count = step["count"].as_u64();
+    let fraction = count
+        .zip(step["total"].as_u64())
+        .map(|(n, total)| format!(" {n}/{total}"))
+        .unwrap_or_default();
+    Some(match step["stage"].as_str()? {
+        "files" => count.map_or("Listed files".into(), |n| format!("Listed {n} files")),
+        "read" => format!("Read {file}"),
+        "write" => format!("Wrote {file}"),
+        "edit" => {
+            let delta = step["added"]
+                .as_u64()
+                .zip(step["removed"].as_u64())
+                .filter(|&(a, r)| a != 0 || r != 0)
+                .map(|(a, r)| format!("  +{a} −{r}"))
+                .unwrap_or_default();
+            format!("Edited {file}{delta}")
+        }
+        "search" => "Searched workspace".into(),
+        "command" => "Command succeeded".into(),
+        "command-failed" => "Command failed".into(),
+        "plan" if !fraction.is_empty() => format!("Plan · verified{fraction}"),
+        "plan" => "Updated plan".into(),
+        "checking" => "Running checks".into(),
+        "passed" => format!("Checks passed{fraction}"),
+        "failed" => format!("Checks failed · passed{fraction}"),
+        "complete" => "Task complete".into(),
+        "blocked" => "Task blocked".into(),
+        "searching" => "Searching the web".into(),
+        "sources" => count.map_or("Retrieved sources".into(), |n| {
+            format!("Retrieved {n} sources")
+        }),
+        "citation" => "Recorded citation".into(),
+        "report" => "Wrote report".into(),
+        "evidence" => "Checked evidence".into(),
+        "claim" => "Recorded claim".into(),
+        "rejected" => "Action rejected".into(),
+        "error" => "Action failed".into(),
+        _ => return None,
+    })
+}
+
 fn format_activity(
     activity: &TranscriptActivity,
     exchange_status: TranscriptActivityStatus,
@@ -1046,6 +1178,9 @@ fn format_activity(
     }
 
     if activity.kind == TranscriptActivityKind::Log {
+        if activity.id.starts_with("progress:") {
+            return (kind, activity.preview.clone().unwrap_or_default());
+        }
         return (
             kind,
             format!(

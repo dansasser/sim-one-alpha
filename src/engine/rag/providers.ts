@@ -1,5 +1,7 @@
 import type { RagProviderKind, RagQuery, RetrievedContext } from '../../core/types/index.js';
 
+import { DuckDuckGoSearchProvider } from './duckduckgo.js';
+
 export interface RagProvider {
   readonly id: RagProviderKind;
   readonly name?: string;
@@ -174,6 +176,7 @@ export class DocumentIndexProviderPlaceholder implements RagProvider {
 
 export function createDefaultWebSearchProvider(env: Record<string, unknown>): RagProvider {
   const provider = readString(env.GOROMBO_WEB_SEARCH_PROVIDER) ?? 'ollama';
+  if (provider === 'duckduckgo') return new DuckDuckGoSearchProvider();
   const ollamaKey = readString(env.OLLAMA_API_KEY) ?? readString(env.OLLAMA_CLOUD_API_KEY);
 
   if (provider === 'ollama' && ollamaKey) {

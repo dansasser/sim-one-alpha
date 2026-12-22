@@ -104,11 +104,11 @@ export function createUpdatePlanTool(options: ResearchToolOptions) {
 
 // Only the trusted web_research implementation may supply retrieval text.
 // Preserve its event lookup, provider chain, return value and tool schema.
-export function bindResearchRetrieval(tool: ToolDefinition, port: ResearchStatePort): ToolDefinition {
+export function bindResearchRetrieval(tool: ToolDefinition, port: ResearchStatePort, eventId?: string): ToolDefinition {
   return {
     ...tool,
     async run(context) {
-      const result = await tool.run(context);
+      const result = await tool.run(eventId ? { ...context, data: { ...('data' in context && typeof context.data === 'object' ? context.data : {}), eventId } } : context);
       if (typeof result !== 'string') throw new Error('Unexpected web_research response.');
       const payload = JSON.parse(result);
       if (payload?.status === 'completed' && Array.isArray(payload.sources)) {
@@ -120,7 +120,10 @@ export function bindResearchRetrieval(tool: ToolDefinition, port: ResearchStateP
               ledger.recordFetch(source.url, source.content);
             }
           }
-          return { ...state, ledger: ledger.toDoc() };
+          return {
+            ...state, ledger: ledger.toDoc(),
+            ...(payload.evidenceType === 'search-snippet' ? { usedSearchSnippets: true } : {}),
+          };
         });
       }
       return result;

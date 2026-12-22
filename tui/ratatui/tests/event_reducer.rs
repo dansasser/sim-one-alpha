@@ -217,6 +217,44 @@ fn coding_progress_updates_one_public_line_per_task_and_survives_replay() {
 }
 
 #[test]
+fn public_worker_steps_replay_without_leaking_inputs_or_ending_dispatch() {
+    let mut document = TranscriptDocument::default();
+    let data = serde_json::json!({"steps":[{"stage":"edit","file":"busy.js","added":4,"removed":2,"summary":"private"},
+        {"stage":"passed","count":1,"total":1},{"stage":"read","file":"/private/key"}]});
+    for _ in 0..2 {
+        document.apply_chunk(&chunk(serde_json::json!({
+            "type":"data-part","name":"coding-progress","submissionId":"work-1","data":data
+        })));
+    }
+    let live = rendered(&document);
+    assert_eq!(live.matches("Edited busy.js  +4 −2").count(), 1, "{live}");
+    assert!(live.contains("Checks passed 1/1") && !live.contains("private"));
+    document.apply_chunk(&chunk(serde_json::json!({
+        "type":"conversation-reset","batch":1,"snapshot":{"messages":[{
+            "role":"system","display":"diagnostic","submissionId":"work-1","signal":{"tagName":"orchestrator-context"},
+            "parts":[{"type":"text","text":"private bundle"}]
+        },{
+            "role":"assistant","purpose":"assistant","display":"visible","submissionId":"work-1","parts":[
+            {"type":"data-coding-progress","data":data},
+            {"type":"data-research-progress","data":{"steps":[{"stage":"sources","count":3}]}},
+            {"type":"text","text":"Starting now."},
+            {"type":"dynamic-tool","toolName":"task","toolCallId":"t1","state":"input-available","input":{"agent":"researcher"}}
+        ]}]}
+    })));
+    let text = rendered(&document);
+    assert!(
+        !text.contains("private bundle")
+            && text.contains(&live)
+            && text.contains("Research · Retrieved 3 sources"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Research running") && !text.contains("no result"),
+        "{text}"
+    );
+}
+
+#[test]
 fn reconnected_worker_names_match_live_handoffs_without_showing_private_fields() {
     let mut document = TranscriptDocument::default();
     document.apply_chunk(&chunk(serde_json::json!({

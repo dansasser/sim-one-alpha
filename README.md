@@ -250,6 +250,25 @@ only the example; onboarding creates the installed owner file. Do not commit
 `sim-one.config`, expose its values to an agent, or place credentials in
 `gorombo.config.json`.
 
+### Coding and research in the terminal
+
+Set `GOROMBO_WEB_SEARCH_PROVIDER=duckduckgo` in the owner file for keyless
+search with the Flue coding agent's DuckDuckGo tool. The researcher cites
+returned snippets and records that limitation in its report. For keyed
+search and page retrieval select `ollama` and configure its key. Existing
+configs without a provider setting retain the previous selection. Restart
+the runtime after changing the owner file.
+
+Place the project under `.gorombo/workspace` and define checks in
+`agent-checks.json` at the workspace root. Set `GOROMBO_CODING_PROJECT_ID`
+to a stable, distinct ID for this project to enable project checklists.
+Leave it blank to keep project memory tools off. Use a separate runtime
+root per project to keep files, state and checks together.
+
+The orchestrator loads applicable SQLite rules for each chat event. The
+terminal shows the protocol count, worker activity and verification outcome.
+A returned task alone does not establish that the checks passed.
+
 ### Select Models
 
 `models.primary` selects the active project model card. `models.backup` is optional and must select a different card.

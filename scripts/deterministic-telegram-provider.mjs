@@ -25,7 +25,8 @@ export async function startDeterministicTelegramFixtures({ botToken = 'telegram-
     }
 
     toolSequence += 1;
-    if (lastMessage.role === 'tool' && lastToolCallId.includes('load_protocols')) {
+    const activeRules = JSON.stringify(lastMessage).includes('protocolBundle') && eventId;
+    if (activeRules || (lastMessage.role === 'tool' && lastToolCallId.includes('load_protocols'))) {
       sendToolCall(response, {
         id: `call_telegram_reply_${toolSequence}`,
         name: 'telegram_reply',
