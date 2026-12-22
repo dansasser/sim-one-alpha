@@ -5,7 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and SIM-ONE Alpha follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - RELEASE_DATE
+## [0.1.0-alpha.1] - Linux terminal prerelease
+
+- Install the bundled CLI, TUI, Node runtime and local embedding model on Ubuntu x86-64.
+- Configure Astra or another model card and resume a SIM-ONE session across backend changes.
+- Delegate work to the coding and research workers. Search with DuckDuckGo, read pages and retrieve retained evidence from Doc Index.
+- Upgrade the application while keeping owner settings and data.
+
+## [0.1.0] - Unreleased
 
 ### Beta Release
 

@@ -1,34 +1,82 @@
 # Installation
 
-SIM-ONE Alpha `0.1.0 Beta` is in pre-release. The repository supports source
-builds; the packaged release archive and `sim-one.sh` are not published yet.
-See [Pre-Release Status](pre-release-status.md) for the exact release gates.
-
 ## Packaged Installation
 
-The published release path conventionally installs the self-hosted runtime,
-terminal interface, `sim-one` command, structured-memory engine, and bundled
-retrieval assets under `~/.gorombo/`, then opens onboarding. The complete
-`.gorombo` tree is relocatable after installation.
-
-Release publication requires versioned assets and checksums. The final install
-procedure downloads a specific release rather than mutable `latest` content,
-verifies the checksum, and only then runs the installer:
+Install in a Linux terminal on **Ubuntu 24.04 x86-64**, including Ubuntu
+under WSL2. Keep the runtime on the Linux filesystem. Allow 3 GB of free
+space for a fresh install. Node.js, the terminal UI, the memory engine and
+the embedding model are bundled. You supply your own model credentials.
 
 ```bash
-VERSION=0.1.0
-curl -fLO "https://github.com/dansasser/sim-one-alpha/releases/download/v${VERSION}/sim-one.sh"
-curl -fLO "https://github.com/dansasser/sim-one-alpha/releases/download/v${VERSION}/SHA256SUMS"
-sha256sum --check --ignore-missing SHA256SUMS
-sh sim-one.sh
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git python3 bubblewrap
+/usr/bin/bwrap --ro-bind / / --unshare-all --share-net -- /bin/true
 ```
 
-Do not run those commands until the corresponding GitHub release assets are
-published. Node.js, npm, pnpm, Rust, and `wasm-pack` are not required for the
-packaged installation. Coding Worker shell, Git, and verification commands
-require Bubblewrap on Linux; those commands fail closed when Bubblewrap is
-unavailable. The release installer must verify or install that host dependency
-before enabling coding execution.
+If the last command fails, follow the [Ubuntu sandbox instructions](#linux-coding-worker-sandbox)
+before continuing. Download and check the [versioned release](https://github.com/dansasser/sim-one-alpha/releases/tag/v0.1.0-alpha.1)
+as your normal user in a fresh directory.
+
+```bash
+(
+  set -e
+  cd "$(mktemp -d)"
+  release=https://github.com/dansasser/sim-one-alpha/releases/download/v0.1.0-alpha.1
+  curl -fLO "$release/sim-one.sh"
+  curl -fLO "$release/SHA256SUMS"
+  sha256sum --check --ignore-missing SHA256SUMS
+  sh sim-one.sh
+)
+```
+
+The installer verifies the archive before extracting it. Open
+`~/.gorombo/sim-one.config` in your editor and fill in the existing
+`GOROMBO_BRAIN_API_KEY=` line with your Connect Brain key. Keep this file
+private. For a different provider, change `models.primary` in
+`~/.gorombo/gorombo.config.json` and supply the matching
+[model credentials](../../README.md#select-models). Only the selected model needs a key.
+
+```bash
+export PATH="$HOME/.gorombo:$PATH"
+sim-one
+```
+
+The PATH change lasts for this shell. You can always run
+`~/.gorombo/sim-one` directly. Wait for **agent: ready**, then try one of
+these requests in the terminal.
+
+- **Research** — “Check local knowledge first. Research Titan’s orbital period, open the source page and cite the passage you used.”
+- **Code** — Put a scratch project in `~/.gorombo/workspace/`, then ask “Ask the coding worker to inspect this project and identify its test command. Don’t change any files.”
+- **Resume** — Type `/rename First run`, then `/exit`. Reopen with `sim-one --session "First run"`. Use `/sessions` to find other conversations.
+
+DuckDuckGo and the built-in page reader are the default research tools.
+Paid search is opt-in. [Configure research and shared knowledge](../../README.md#coding-and-research-in-the-terminal)
+to change providers or review how Doc Index retains evidence.
+
+### Update an existing installation
+
+Exit the TUI with `/exit` and stop any remaining gateway for that root.
+Back up the whole `.gorombo` directory before an upgrade, including its
+private files. Use the same download and verification steps for the desired
+version, replacing the final installer line with `sh sim-one.sh --upgrade`.
+The installer saves the previous program files in a sibling directory named
+`.sim-one-previous-*` and leaves both configurations, databases, Doc Index,
+logs and workspace in place. The program backup alone cannot restore data
+changed after launch. For a full rollback, stop the gateway and restore
+your complete backup.
+
+Use `--root "$HOME/project/.gorombo"` to select another installation. Its
+last path component must be `.gorombo`. For an offline install, download the
+installer, archive and checksums from the same release into an empty
+directory. Run `sha256sum --check SHA256SUMS` there, then
+`sh sim-one.sh --offline .`. The installer also checks the archive against
+the digest built into the verified script. Offline installation still
+requires the host packages above. Astra and web research require network
+access.
+
+To remove the application, exit and stop the gateway, then move the entire
+runtime directory to a private backup location. Remove any PATH entry you
+added. Deleting that directory also deletes your conversations and keys.
 
 ### Linux Coding Worker Sandbox
 
