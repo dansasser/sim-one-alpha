@@ -215,6 +215,32 @@ test('transcript cursor validates and pagination returns newest exchanges', () =
   assert.ok(page.page.before);
 });
 
+test('a failed prompt without a reply stays on the older page', async () => {
+  const older = prompt('event-1', 'submission-1', 'Try once');
+  const newer = prompt('event-2', 'submission-2', 'Try again');
+  const view = snapshot('session-1', 'submission-2', 'Second answer');
+  view.settlements.unshift({ submissionId: 'submission-1', outcome: 'failed' });
+  const input = {
+    session: { id: 'session-1' },
+    sessionDatabase: {
+      getSessionNormalizedMessageEvent: () => newer,
+      listNormalizedMessageEventsForSession: ({ before }: { before?: string }) =>
+        before === newer.event.id ? [older] : [older, newer],
+    },
+    snapshots: [view],
+    generations: [],
+    limit: 1,
+  };
+  const latest = await loadSessionTranscriptPage(input);
+  assert.equal(latest.exchanges[0]?.assistant?.text, 'Second answer');
+  assert.ok(latest.page.before);
+  assert.equal(decodeTranscriptCursor(latest.page.before).eventId, newer.event.id);
+  const previous = await loadSessionTranscriptPage({ ...input, before: latest.page.before });
+  assert.equal(previous.exchanges[0]?.prompt?.id, older.event.id);
+  assert.equal(previous.exchanges[0]?.status, 'failed');
+  assert.equal(previous.page.hasOlder, false);
+});
+
 test('stream offset belongs to the active generation or resets when its snapshot is missing', () => {
   const generations: ChatSessionGenerationRecord[] = [
     {

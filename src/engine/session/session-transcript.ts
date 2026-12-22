@@ -232,7 +232,7 @@ function buildTranscriptEntries(
     }
     entries.push({
       promptRecord: prompt,
-      sequence: assistantSequence.get(answerSubmissionId ?? '') ?? sequence++,
+      sequence: assistantSequence.get(answerSubmissionId ?? '') ?? sequence,
       exchange: createExchange({
         submissionId,
         prompt: publicPrompt,
@@ -240,6 +240,14 @@ function buildTranscriptEntries(
         settlement,
       }),
     });
+  }
+
+  // Prompts arrive in the same (received_at, event_id) order used by
+  // the backward cursor. A missing or late reply must not move a prompt
+  // past its successor. Stable sorting preserves ties and still places
+  // assistant-only activity relative to the surrounding exchanges.
+  for (let i = entries.length - 2; i >= 0; i--) {
+    entries[i].sequence = Math.min(entries[i].sequence, entries[i + 1].sequence);
   }
 
   for (const [submissionId, assistant] of assistantBySubmission) {
