@@ -102,6 +102,21 @@ fn status_uses_two_rows_with_messages_and_context_at_fixed_boundaries() {
 }
 
 #[test]
+fn status_skips_oversized_gateway_and_preserves_shorter_fields() {
+    let mut app = App::new(
+        "very long gateway address ".repeat(8),
+        "http://127.0.0.1:3940",
+    );
+    let mut terminal = Terminal::new(TestBackend::new(72, 16)).unwrap();
+    terminal.draw(|frame| render(frame, &mut app)).unwrap();
+    let status = find_buffer_row(&terminal, "messages:");
+    let second = buffer_row_text(&terminal, status + 1);
+    assert!(second.contains("stream: not attached"), "{second}");
+    assert!(second.contains("agent: ready"), "{second}");
+    assert!(second.trim_end().ends_with("tail: live"), "{second}");
+}
+
+#[test]
 fn unavailable_context_and_tail_remain_visible_in_narrow_status() {
     let backend = TestBackend::new(42, 12);
     let mut terminal = Terminal::new(backend).expect("test backend should initialize");
@@ -1299,6 +1314,76 @@ fn shift_enter_newline_renders_prompt_on_next_row() {
     assert!(buffer.contains("first"), "{buffer}");
     assert!(buffer.contains("second"), "{buffer}");
     assert_eq!(terminal.backend().cursor_position(), Position::new(9, 10));
+}
+
+#[test]
+fn worker_handoff_stays_visible_at_narrow_widths_and_clears_after_settlement() {
+    let mut app = App::new_for_test();
+    app.handle_stream_update(AgentStreamUpdate::Chunks(vec![
+        chunk(serde_json::json!({
+            "type":"tool-input", "batch":1, "toolName":"task", "toolCallId":"job-code",
+            "input":{"agent":"coding-worker","task":"private task"}
+        })),
+        chunk(serde_json::json!({
+            "type":"tool-input", "batch":2, "toolName":"task", "toolCallId":"job-web",
+            "input":{"agent":"researcher"}
+        })),
+    ]));
+
+    for (width, expected) in [
+        (18, "Coding +1"),
+        (42, "Active · Coding + Research"),
+        (120, "Active · Coding + Research"),
+    ] {
+        let mut terminal = Terminal::new(TestBackend::new(width, 18)).unwrap();
+        terminal.draw(|frame| render(frame, &mut app)).unwrap();
+        let screen = terminal_buffer_lines(&terminal);
+        let status = find_buffer_row(&terminal, "messages:");
+        if width == 18 {
+            assert!(
+                buffer_row_text(&terminal, status + 1).starts_with("ctx: n/a"),
+                "{screen}"
+            );
+        }
+        assert!(
+            buffer_row_text(&terminal, status - 1).contains(expected),
+            "{screen}"
+        );
+        assert_eq!(find_buffer_row(&terminal, "Prompt"), status + 2);
+        assert!(
+            !screen.contains("private") && !screen.contains("job-code"),
+            "{screen}"
+        );
+    }
+    let mut terminal = Terminal::new(TestBackend::new(60, 24)).unwrap();
+    app.handle_stream_update(AgentStreamUpdate::Chunks(vec![
+        chunk(serde_json::json!({
+            "type":"tool-output", "batch":3, "toolCallId":"job-code", "output":"private result"
+        })),
+        chunk(serde_json::json!({
+            "type":"tool-output-error", "batch":4, "toolCallId":"job-web", "errorText":"private detail"
+        })),
+        chunk(serde_json::json!({
+            "type":"tool-input", "batch":5, "toolName":"qa_verify_research_result", "toolCallId":"check"
+        })),
+    ]));
+    terminal.draw(|frame| render(frame, &mut app)).unwrap();
+    let screen = terminal_buffer_lines(&terminal);
+    assert!(screen.contains("Active · Source check"), "{screen}");
+    assert!(screen.contains("task: Coding returned"), "{screen}");
+    assert!(screen.contains("task: Research failed"), "{screen}");
+    assert!(
+        !screen.contains("private") && !screen.contains("qa_verify"),
+        "{screen}"
+    );
+
+    app.handle_stream_update(AgentStreamUpdate::Chunks(vec![chunk(
+        serde_json::json!({"type":"submission-settled", "batch":6, "outcome":"aborted"}),
+    )]));
+    terminal.draw(|frame| render(frame, &mut app)).unwrap();
+    let screen = terminal_buffer_lines(&terminal);
+    assert!(!screen.contains("Active ·"), "{screen}");
+    assert!(screen.contains("tool: Source check no result"), "{screen}");
 }
 
 #[test]

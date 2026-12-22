@@ -193,6 +193,65 @@ fn fresh_reset_materializes_visible_history_and_settlements() {
 }
 
 #[test]
+fn reconnected_worker_names_match_live_handoffs_without_showing_private_fields() {
+    let mut document = TranscriptDocument::default();
+    document.apply_chunk(&chunk(serde_json::json!({
+        "type": "conversation-reset", "batch": 1,
+        "snapshot": {"messages": [{
+            "role": "assistant", "purpose": "assistant", "display":"visible",
+            "submissionId": "work-1", "parts": [
+                {"type":"dynamic-tool","toolName":"task","toolCallId":"c1","state":"output-available",
+                    "input":{"agent":"coding-worker","prompt":"private input"},"output":"private result","durationMs":1200},
+                {"type":"dynamic-tool","toolName":"task","toolCallId":"r1","state":"input-available",
+                    "input":{"agent":"researcher"}},
+                {"type":"dynamic-tool","toolName":"qa_verify_research_result","toolCallId":"q1","state":"output-error",
+                    "errorText":"private stack trace"}
+            ]
+        }]}
+    })));
+    let text = rendered(&document);
+    assert!(text.contains("task: Coding returned in 1.2s"), "{text}");
+    assert!(text.contains("task: Research running"), "{text}");
+    assert!(text.contains("tool: Source check failed"), "{text}");
+    assert!(
+        !text.contains("private") && !text.contains("qa_verify"),
+        "{text}"
+    );
+    document.apply_chunk(&chunk(serde_json::json!({
+        "type": "submission-settled","submissionId":"work-1","outcome":"aborted","batch": 2
+    })));
+    let text = rendered(&document);
+    assert!(text.contains("task: Research no result"), "{text}");
+    assert!(!text.contains("Research running"), "{text}");
+}
+
+#[test]
+fn live_completion_reuses_the_existing_gateway_task_id_on_resume() {
+    let mut document = TranscriptDocument::default();
+    document.install_snapshot(vec![TranscriptExchange {
+        id: "exchange:resume".to_string(),
+        submission_id: "resume".to_string(),
+        prompt: None,
+        activities: vec![TranscriptActivity {
+            id: "call-8".to_string(),
+            kind: TranscriptActivityKind::Task,
+            name: "researcher".to_string(),
+            status: TranscriptActivityStatus::Running,
+            started_at: None,
+            completed_at: None,
+            duration_ms: None,
+            preview: None,
+            error: None,
+        }],
+        assistant: None,
+        status: TranscriptActivityStatus::Running,
+    }]);
+    document.apply_chunk(&tool_output("resume", "call-8", 2100));
+    assert_eq!(rendered(&document), "task: Research returned in 2.1s");
+    assert_eq!(document.exchanges()[0].activities.len(), 1);
+}
+
+#[test]
 fn failed_tool_and_submission_remain_failed() {
     let mut document = TranscriptDocument::default();
     document.apply_chunks(&[

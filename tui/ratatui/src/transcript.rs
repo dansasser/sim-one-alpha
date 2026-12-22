@@ -492,22 +492,13 @@ impl TranscriptDocument {
             .get("toolName")
             .and_then(serde_json::Value::as_str)
             .unwrap_or("tool");
-        let display_name = if name == "task" {
-            chunk
-                .value
-                .pointer("/input/agent")
-                .and_then(serde_json::Value::as_str)
-                .unwrap_or(name)
-        } else {
-            name
-        };
         let tool_call_id = chunk.tool_call_id().unwrap_or("unknown");
         self.upsert_activity(
             exchange_id,
             TranscriptActivity {
-                id: format!("tool:{submission_id}:{tool_call_id}"),
+                id: self.tool_activity_id(exchange_id, submission_id, tool_call_id),
                 kind: tool_activity_kind(name),
-                name: display_name.to_string(),
+                name: tool_display_name(name, &chunk.value).to_string(),
                 status: TranscriptActivityStatus::Running,
                 started_at: chunk.timestamp.clone(),
                 completed_at: None,
@@ -524,9 +515,10 @@ impl TranscriptDocument {
         submission_id: &str,
         chunk: &ConversationChunk,
     ) {
-        let id = format!(
-            "tool:{submission_id}:{}",
-            chunk.tool_call_id().unwrap_or("unknown")
+        let id = self.tool_activity_id(
+            exchange_id,
+            submission_id,
+            chunk.tool_call_id().unwrap_or("unknown"),
         );
         let current = self.activity(exchange_id, &id).cloned();
         let failed = chunk.chunk_type == "tool-output-error";
@@ -585,9 +577,9 @@ impl TranscriptDocument {
         self.upsert_activity(
             exchange_id,
             TranscriptActivity {
-                id: format!("tool:{submission_id}:{tool_call_id}"),
+                id: self.tool_activity_id(exchange_id, submission_id, tool_call_id),
                 kind: tool_activity_kind(name),
-                name: name.to_string(),
+                name: tool_display_name(name, part).to_string(),
                 status: match state {
                     Some("output-available") => TranscriptActivityStatus::Completed,
                     Some("output-error") => TranscriptActivityStatus::Failed,
@@ -821,7 +813,7 @@ impl TranscriptDocument {
         }
 
         for activity in &exchange.activities {
-            let (kind, text) = format_activity(activity);
+            let (kind, text) = format_activity(activity, exchange.status);
             append_plain_lines(lines, &activity.id, &text, kind, false);
         }
 
@@ -869,6 +861,21 @@ impl TranscriptDocument {
                 TranscriptLineKind::Assistant,
                 true,
             );
+        }
+    }
+
+    // History uses a bare Flue call ID. Reuse its row on resume instead of
+    // leaving the original running beside a second, anonymous completion.
+    fn tool_activity_id(&self, exchange_id: &str, submission_id: &str, call_id: &str) -> String {
+        if self.activity(exchange_id, call_id).is_some_and(|a| {
+            matches!(
+                a.kind,
+                TranscriptActivityKind::Task | TranscriptActivityKind::Tool
+            )
+        }) {
+            call_id.to_string()
+        } else {
+            format!("tool:{submission_id}:{call_id}")
         }
     }
 
@@ -934,7 +941,33 @@ pub fn format_event_duration(duration_ms: u64) -> String {
     )
 }
 
-fn format_activity(activity: &TranscriptActivity) -> (TranscriptLineKind, String) {
+fn tool_display_name<'a>(name: &'a str, value: &'a serde_json::Value) -> &'a str {
+    if name != "task" {
+        return name;
+    }
+    value
+        .pointer("/input/agent")
+        .and_then(serde_json::Value::as_str)
+        .map(str::trim)
+        .filter(|agent| !agent.is_empty())
+        .unwrap_or("worker")
+}
+
+// Use public labels only. A successful call says the worker returned, not
+// that it met its goal or that the research passed verification.
+pub(crate) fn work_label(activity: &TranscriptActivity) -> Option<&'static str> {
+    match (activity.kind, activity.name.as_str()) {
+        (TranscriptActivityKind::Task, "coding-worker") => Some("Coding"),
+        (TranscriptActivityKind::Task, "researcher") => Some("Research"),
+        (TranscriptActivityKind::Tool, "qa_verify_research_result") => Some("Source check"),
+        _ => None,
+    }
+}
+
+fn format_activity(
+    activity: &TranscriptActivity,
+    exchange_status: TranscriptActivityStatus,
+) -> (TranscriptLineKind, String) {
     let failed = activity.status == TranscriptActivityStatus::Failed;
     let kind = if failed {
         TranscriptLineKind::Error
@@ -998,6 +1031,25 @@ fn format_activity(activity: &TranscriptActivity) -> (TranscriptLineKind, String
         .map(format_event_duration)
         .map(|duration| format!(" in {duration}"))
         .unwrap_or_default();
+    if let Some(label) = work_label(activity) {
+        let state = match activity.status {
+            TranscriptActivityStatus::Running
+                if matches!(
+                    exchange_status,
+                    TranscriptActivityStatus::Failed | TranscriptActivityStatus::Completed
+                ) =>
+            {
+                "no result"
+            }
+            TranscriptActivityStatus::Completed
+                if activity.kind == TranscriptActivityKind::Task =>
+            {
+                "returned"
+            }
+            _ => status,
+        };
+        return (kind, format!("{prefix}: {label} {state}{duration}"));
+    }
     let error = activity
         .error
         .as_deref()

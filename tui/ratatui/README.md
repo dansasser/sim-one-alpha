@@ -6,6 +6,10 @@ It is a local gateway client, not the agent runtime. It connects to the same SIM
 
 The repo-level implementation guide is `docs/architecture/tui-cli-session-flow.md`.
 
+## Following a handoff
+
+The lower edge of the transcript shows which activities are running, even while you scroll back. On a narrow screen, `Coding +1` means one more activity is running alongside Coding. The transcript keeps the individual entries and durations. A worker marked `returned` has handed control back to SIM-ONE. Check the orchestrator's final response for the outcome, including the verdict of any source check. If the turn ends before a result arrives, the activity shows `no result`.
+
 ## Product Commands
 
 ```sh
