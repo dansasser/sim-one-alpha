@@ -1,3 +1,4 @@
+import { passage } from '../engine/rag/public-page.js';
 import type { MemoryProvider } from '../engine/memory/memory-provider.js';
 import { SessionMemoryProvider } from '../engine/memory/memory-provider.js';
 import { MemoryRouter } from '../engine/memory/memory-router.js';
@@ -57,6 +58,8 @@ export async function retrieveContext(
   const webFetchMode = payload.webFetch ?? 'auto';
   const webFetchResult = await enrichWebResults({
     contexts: result.contexts,
+    query: payload.text,
+    maxTokens: readPositiveInteger(payload.maxContextTokens) ?? 4_000,
     providers,
     mode: webFetchMode,
     fetchTopK: readNonNegativeInteger(payload.fetchTopK) ?? readNonNegativeInteger(env.GOROMBO_RAG_WEB_FETCH_TOP_K) ?? 1,
@@ -151,6 +154,8 @@ interface WebFetchSummary {
 }
 
 async function enrichWebResults(input: {
+  query: string;
+  maxTokens: number;
   contexts: RetrievedContext[];
   providers: RagProvider[];
   mode: WebFetchMode;
@@ -195,10 +200,14 @@ async function enrichWebResults(input: {
           return context;
         }
         succeeded += 1;
+        const window = fetched.digest
+          ? passage(fetched.content, input.query, Math.max(1, Math.floor(3 * input.maxTokens /
+            Math.max(1, Math.min(input.contexts.length, remainingFetches)))))
+          : fetched.content;
         return {
           ...context,
           title: fetched.title || context.title,
-          content: fetched.content,
+          content: window,
           score: Math.min(1, context.score + 0.05),
           metadata: {
             ...context.metadata,
@@ -207,6 +216,11 @@ async function enrichWebResults(input: {
             webFetch: 'fetched',
             fetchedAt: fetched.retrievedAt,
             fetchedProvider: fetched.provider,
+            evidenceType: 'page',
+            ...(fetched.digest ? {
+              pageDigest: fetched.digest,
+              excerpted: fetched.truncated || window.length < fetched.content.length,
+            } : {}),
             searchSnippet: context.content,
           },
         };

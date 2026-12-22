@@ -117,7 +117,7 @@ export function bindResearchRetrieval(tool: ToolDefinition, port: ResearchStateP
           for (const source of payload.sources) {
             if (typeof source?.url === 'string' && /^https?:\/\//i.test(source.url) &&
                 typeof source.content === 'string' && source.content.trim()) {
-              ledger.recordFetch(source.url, source.content);
+              ledger.recordFetch(source.url, source.content, source.fetchedAt, source.pageDigest, source.excerpted);
             }
           }
           return {

@@ -1129,8 +1129,15 @@ fn progress_label(step: &serde_json::Value) -> Option<String> {
         "complete" => "Task complete".into(),
         "blocked" => "Task blocked".into(),
         "searching" => "Searching the web".into(),
+        "duckduckgo" => "DuckDuckGo lookup".into(),
+        "openai-search" if count == Some(1) => "OpenAI · 1 search call recorded".into(),
+        "openai-search" => format!(
+            "OpenAI · {} search calls recorded",
+            count.unwrap_or_default()
+        ),
+        "pages" => format!("Pages read{fraction}"),
         "sources" => count.map_or("Retrieved sources".into(), |n| {
-            format!("Retrieved {n} sources")
+            format!("Retrieved {n} source{}", if n == 1 { "" } else { "s" })
         }),
         "citation" => "Recorded citation".into(),
         "report" => "Wrote report".into(),

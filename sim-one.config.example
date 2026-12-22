@@ -25,9 +25,13 @@ CODEX_BRAIN_LOCAL_API_KEY=
 CODEX_BRAIN_LOCAL_API_URL=
 
 # Web search and retrieval
-# enum: duckduckgo, ollama. Existing configurations without a selection retain ollama.
+# enum: duckduckgo, openai, ollama. Existing configurations without a selection retain ollama.
 # duckduckgo uses keyless search snippets. Select ollama for keyed search and page fetch.
 GOROMBO_WEB_SEARCH_PROVIDER=duckduckgo
+# Optional fallback on insufficient page evidence. Set openai to enable paid searches.
+GOROMBO_WEB_SEARCH_FALLBACK=none
+GOROMBO_OPENAI_SEARCH_MODEL=gpt-5.4-mini
+GOROMBO_OPENAI_SEARCH_API_KEY=
 # URL; default: https://ollama.com
 OLLAMA_WEB_SEARCH_BASE_URL=https://ollama.com
 # positive integer milliseconds; default: 8000

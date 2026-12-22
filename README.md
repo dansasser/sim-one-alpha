@@ -252,12 +252,27 @@ only the example; onboarding creates the installed owner file. Do not commit
 
 ### Coding and research in the terminal
 
-Set `GOROMBO_WEB_SEARCH_PROVIDER=duckduckgo` in the owner file for keyless
-search with the Flue coding agent's DuckDuckGo tool. The researcher cites
-returned snippets and records that limitation in its report. For keyed
-search and page retrieval select `ollama` and configure its key. Existing
-configs without a provider setting retain the previous selection. Restart
-the runtime after changing the owner file.
+The example owner file uses keyless DuckDuckGo search and a built-in page
+reader. To allow paid backup search, set these values in the private
+`.gorombo/sim-one.config` and restart SIM-ONE.
+
+```dotenv
+GOROMBO_WEB_SEARCH_PROVIDER=duckduckgo
+GOROMBO_WEB_SEARCH_FALLBACK=openai
+GOROMBO_OPENAI_SEARCH_MODEL=gpt-5.4-mini
+GOROMBO_OPENAI_SEARCH_API_KEY=
+```
+
+Fill in the key only in that owner file. Set the fallback to `none` to
+keep search free with DuckDuckGo. To use OpenAI first, set the provider to
+`openai`. Existing Ollama configurations remain supported. These settings
+leave the orchestrator model unchanged.
+
+The TUI shows provider activity, paid search counts and pages read. Review
+`.gorombo/logs/openai-search.jsonl` for search and token usage. The limit
+is one OpenAI request per `web_research` invocation. A task can invoke it
+more than once. See [research and shared knowledge](docs/architecture/research-knowledge.md)
+for evidence limits and the planned Doc Index integration.
 
 Place the project under `.gorombo/workspace` and define checks in
 `agent-checks.json` at the workspace root. Set `GOROMBO_CODING_PROJECT_ID`

@@ -173,7 +173,7 @@ function mountResearcherExecutionCore(
     ...createResearcherBaseInstructionBlocks(!delegate),
     createResearchLoopContractBlock(budgets),
     delegate?.eventId ? 'Use web_research for the current event ' + delegate.eventId +
-      '. Use short public search terms. If the evidence consists of search snippets, identify that limitation. Never describe a snippet as a page read.' : '',
+      '. Use short public search terms. Set webFetch to always for page evidence. Cite exact passages only from sources. Leads and search snippets are discovery only. If a page fails try a narrower public query or report the limitation. Do not send private data in public queries.' : '',
   ].join('\n\n');
 }
 

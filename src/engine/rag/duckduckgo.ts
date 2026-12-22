@@ -1,4 +1,5 @@
 import type { RagQuery, RetrievedContext } from '../../core/types/index.js';
+import { readPublicPage } from './public-page.js';
 import type { RagProvider } from './providers.js';
 
 // Adapted from dansasser/flue-coding-agent src/tools/web-search.ts.
@@ -106,6 +107,7 @@ function bound(text: string): string {
 export class DuckDuckGoSearchProvider implements RagProvider {
   readonly id = 'web-search';
   readonly name = 'duckduckgo';
+  readonly fetchPage = readPublicPage;
   constructor(private readonly request: typeof fetch = fetch) {}
 
   async retrieve(query: RagQuery): Promise<RetrievedContext[]> {

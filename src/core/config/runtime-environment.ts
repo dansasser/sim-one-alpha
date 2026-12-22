@@ -168,7 +168,14 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
 
   define('GOROMBO_WEB_SEARCH_PROVIDER', 'web-search', 'enum', 'Default web-search provider.', {
     defaultDescription: 'ollama',
-    allowedValues: ['ollama', 'duckduckgo'],
+    allowedValues: ['ollama', 'duckduckgo', 'openai'],
+  }),
+  define('GOROMBO_WEB_SEARCH_FALLBACK', 'web-search', 'enum', 'Optional second search provider when evidence is insufficient.', {
+    allowedValues: ['none', 'openai', 'duckduckgo'], defaultDescription: 'none',
+  }),
+  define('GOROMBO_OPENAI_SEARCH_API_KEY', 'web-search', 'secret', 'OpenAI Responses web search credential.'),
+  define('GOROMBO_OPENAI_SEARCH_MODEL', 'web-search', 'string', 'Model for hosted search only.', {
+    defaultDescription: 'gpt-5.4-mini',
   }),
   define('OLLAMA_WEB_SEARCH_BASE_URL', 'web-search', 'url', 'Ollama web-search API base URL.', {
     defaultDescription: 'https://ollama.com',

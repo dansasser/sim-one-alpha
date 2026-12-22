@@ -47,7 +47,9 @@ Choose `depth: "deep"` for:
 
 - Use `webFetch: "auto"` for most basic and standard research.
 - Use `webFetch: "always"` when source details matter, the answer depends on exact page content, or the task is deep research.
-- Use `webFetch: "never"` only when snippets are enough or budget must be tightly limited.
+- Use `webFetch: "never"` only for discovery. DuckDuckGo snippets and OpenAI links cannot be cited as page evidence.
+- Cite only exact passages returned in `sources`. A selected passage can be shorter than the downloaded page.
+- Provider retries reuse the same public query and remaining page budget. Report any provider failure that limits the answer.
 
 ## Budget Guidance
 

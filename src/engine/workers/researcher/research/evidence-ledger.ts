@@ -26,6 +26,8 @@ export interface FetchRecord {
   retrievedAt: string;
   contentDigest: string;
   contentLength: number;
+  pageDigest?: string;
+  excerpted?: boolean;
   content: string;
 }
 
@@ -107,13 +109,15 @@ export class EvidenceLedger {
   }
 
   /** Record a successful fetch; returns the digest. */
-  recordFetch(url: string, content: string, retrievedAt = new Date().toISOString()): string {
+  recordFetch(url: string, content: string, retrievedAt = new Date().toISOString(),
+    pageDigest?: string, excerpted?: boolean): string {
     const digest = createHash('sha256').update(content).digest('hex');
     this.fetches.set(url, {
       url,
       retrievedAt,
       contentDigest: digest,
       contentLength: content.length,
+      ...(pageDigest ? { pageDigest, excerpted: Boolean(excerpted) } : {}),
       content,
     });
     return digest;
@@ -250,7 +254,8 @@ export class EvidenceLedger {
   /** JSON sidecar payload (decision R3): no raw page content, digests + passages only. */
   serialize(): object {
     return {
-      fetches: [...this.fetches.values()].map(({ url, retrievedAt, contentDigest, contentLength }) => ({
+      fetches: [...this.fetches.values()].map(({ url, retrievedAt, contentDigest, contentLength, pageDigest, excerpted }) => ({
+        ...(pageDigest ? { pageDigest, excerpted } : {}),
         url,
         retrievedAt,
         contentDigest,

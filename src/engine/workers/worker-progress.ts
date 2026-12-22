@@ -95,6 +95,20 @@ export function withProgress(tool: ToolDefinition, taskId: string, publish?: (ev
         publish({ taskId, stage: 'error' });
         throw error;
       }
+      if (tool.name === 'web_research') {
+        const payload = object(result);
+        const pages = object(payload.pages);
+        const tried = Array.isArray(payload.providersTried) ? payload.providersTried : [];
+        if (tried.includes('duckduckgo')) publish({ taskId, stage: 'duckduckgo' });
+        if (tried.some(name => typeof name === 'string' && name.startsWith('openai-'))) {
+          const usage = Array.isArray(payload.usage) ? payload.usage : [];
+          const count = usage.reduce((n, item) => n + Number(object(item).searches ?? 0), 0);
+          publish({ taskId, stage: 'openai-search', count });
+        }
+        if (typeof pages.read === 'number' && typeof pages.attempted === 'number') {
+          publish({ taskId, stage: 'pages', count: pages.read, total: pages.attempted });
+        }
+      }
       const progress = projectProgress(taskId, tool.name, result);
       if (progress) publish(progress);
       return result ?? {};
