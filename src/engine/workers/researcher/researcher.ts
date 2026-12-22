@@ -23,7 +23,7 @@ import {
 import { calculateContextBudget } from '../../../engine/session/context-budget.js';
 import { randomUUID } from 'node:crypto';
 import { type WorkerProgress, withProgress } from '../worker-progress.js';
-import { webResearchTool } from '../../../engine/tools/index.js';
+import { createWebResearchTool, webResearchTool } from '../../tools/web-research-tool.js';
 import { astroDocsMcpConnection } from '../../capabilities/builtin-mcp.js';
 import type { GoalLoopBudgets } from '../../../core/schemas/goal-graph.js';
 import {
@@ -76,8 +76,9 @@ You execute research goals through an evidence-gated task graph. The research co
 
 ## Working agreement
 1. **Plan first**: call update_plan with the task graph — nodes, dependencies, one node minimum (trivial tasks: one node).
-2. **Research with leads**: web_research automatically records the actual returned URLs and content for this run.
-3. **Check sources**: use record_research_sources with URLs only if you need to confirm an entry. Never supply source content.
+2. **Research with leads**: For a named subject search its concise topic name (include a disambiguator when useful) so DuckDuckGo can also consult its topic API. Preserve explicit search terms and domain filters. Only downloaded evidence supports claims. Disclose the discovery route if general search was unavailable.
+   Retrieval: web_research automatically records the actual returned URLs and content for this run.
+3. **Read beyond excerpts**: When web_research returns a partial page, call read_research_page with the exact returned URL and a short keyword or offset before deciding a fact is missing. Try word stems and later matches. This reads the same download without searching again. Only declare unsupported after checking the downloaded pages. Use record_research_sources with URLs only if you need to confirm an entry. Never supply source content.
 4. **Cite verified passages**: web_cite binds a claim to a recorded url + the exact supporting passage. A passage that is not in the recorded content is refused — correct it or flag the claim unsupported.
 5. **Declare material claims**: declare_claim with the exact claim text from web_cite for every material claim the report makes — satisfied by verified citation ids or by unsupported: true (explicit honesty flag).
 6. **Check the gate**: check_evidence_gate until it passes. Completion is refused otherwise.
@@ -152,7 +153,12 @@ function mountResearcherExecutionCore(
   const port = createResearchStatePort({ taskId, stateRoot, workspaceRoot, budgets });
 
   for (const tool of composition.tools) {
-    const bound = tool.name === 'web_research' ? bindResearchRetrieval(tool, port, delegate?.eventId) : tool;
+    const pages = new Map<string, string>();
+    const capture = tool === webResearchTool ? createWebResearchTool(page => {
+      if (page.digest) pages.set(page.digest, page.content);
+    }) : tool;
+    const bound = tool.name === 'web_research'
+      ? bindResearchRetrieval(capture, port, delegate?.eventId, pages) : tool;
     useTool(withProgress(bound, taskId, delegate?.onProgress));
   }
 

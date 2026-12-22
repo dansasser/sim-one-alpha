@@ -272,7 +272,15 @@ The TUI shows provider activity, paid search counts and pages read. Review
 `.gorombo/logs/openai-search.jsonl` for search and token usage. The limit
 is one OpenAI request per `web_research` invocation. A task can invoke it
 more than once. See [research and shared knowledge](docs/architecture/research-knowledge.md)
-for evidence limits and the planned Doc Index integration.
+for evidence limits and Doc Index configuration.
+
+The orchestrator can retain high-scoring research after QA and search it
+from later sessions. For example, ask it to research a topic and keep the
+verified evidence, then open a new TUI session and ask for that topic from
+Doc Index only. It can also import local Markdown and text files or remove
+a retained document. The portable index uses Python 3.10+ on PATH, SQLite
+and the bundled ONNX embedding model. Its files live under
+`.gorombo/doc-indexes/`. The default minimum retention score is 85/100.
 
 Place the project under `.gorombo/workspace` and define checks in
 `agent-checks.json` at the workspace root. Set `GOROMBO_CODING_PROJECT_ID`

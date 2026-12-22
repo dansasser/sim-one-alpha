@@ -191,6 +191,12 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
     defaultDescription: '1',
   }),
 
+  define('GOROMBO_DOC_INDEX_MIN_SCORE', 'research', 'positive-integer', 'Minimum research retention score (1-100).', {
+    defaultDescription: '85',
+  }),
+  define('GOROMBO_DOC_INDEX_EMBEDDER', 'research', 'enum', 'Embedding source for curated documents.', {
+    defaultDescription: 'onnx', allowedValues: ['onnx', 'configured'],
+  }),
   define('GOROMBO_RESEARCH_DEPTH', 'research', 'enum', 'Default research depth.', {
     defaultDescription: 'standard',
     allowedValues: ['quick', 'standard', 'deep'],

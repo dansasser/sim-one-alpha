@@ -1,5 +1,5 @@
 import type { RagQuery, RetrievedContext } from '../../core/types/index.js';
-import { readPublicPage } from './public-page.js';
+import { publicUrl, readPublicPage } from './public-page.js';
 import type { RagProvider } from './providers.js';
 
 // Adapted from dansasser/flue-coding-agent src/tools/web-search.ts.
@@ -19,8 +19,7 @@ interface SearchResult {
 const MAX_RESULTS = 3;
 const RESULT_CAP = 3_000;
 const FETCH_TIMEOUT_MS = 30_000;
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+const USER_AGENT = 'SIM-ONE Research/1.0';
 
 function decodeEntities(s: string): string {
   return s
@@ -150,12 +149,46 @@ export class DuckDuckGoSearchProvider implements RagProvider {
             title: bound(title),
             content: bound(snippet),
             score: 0.8 - index * 0.05,
-            metadata: { provider: this.name, url, evidenceType: 'search-snippet' },
+            metadata: { provider: this.name, searchRoute: endpoint.name, url, evidenceType: 'search-snippet' },
           }));
         }
         failures.push(endpoint.name + ': no usable snippets');
       } catch (error) {
         failures.push(endpoint.name + ': ' + (error as Error).message);
+      }
+    }
+    // DuckDuckGo's topic API can identify an external source even if the
+    // general search endpoints are unavailable. Never relax site filters.
+    if (!/\b(?:site|filetype|inurl|intitle):/i.test(text)) {
+      try {
+        const params = new URLSearchParams({ q: text, format: 'json', no_html: '1', no_redirect: '1' });
+        const response = await this.request('https://api.duckduckgo.com/?' + params, {
+          headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(10_000), redirect: 'error',
+        });
+        if (!response.ok || response.status !== 200) throw new Error('HTTP ' + response.status);
+        const data = await response.json() as Record<string, unknown>;
+        const results: RetrievedContext[] = [];
+        const seen = new Set<string>();
+        const add = (link: unknown, title: unknown, description: unknown) => {
+          if (typeof link !== 'string' || !link || results.length >= Math.min(MAX_RESULTS, query.limit ?? MAX_RESULTS)) return;
+          let url: URL;
+          try { url = publicUrl(link); } catch { return; }
+          if (/(^|\.)duckduckgo\.com$/i.test(url.hostname) || seen.has(url.href)) return;
+          seen.add(url.href);
+          results.push({
+            id: 'duckduckgo:' + query.eventId + ':topic:' + results.length,
+            provider: 'web-search', title: bound(String(title || text)), content: bound(String(description || title || text)),
+            score: 0.75, metadata: { provider: this.name, url: url.href, searchRoute: 'instant-answer',
+              evidenceType: 'search-snippet', discoveryWarnings: failures },
+          });
+        };
+        add(data.AbstractURL, data.Heading, data.AbstractText);
+        add(data.DefinitionURL, data.Heading, data.Definition);
+        if (Array.isArray(data.Results)) for (const item of data.Results) add(item?.FirstURL, data.Heading, item?.Text);
+        if (results.length) return results;
+        failures.push('instant-answer: no external source');
+      } catch (error) {
+        failures.push('instant-answer: ' + (error as Error).message);
       }
     }
     throw new Error('DuckDuckGo returned no usable search evidence (' + failures.join('; ') + ').');

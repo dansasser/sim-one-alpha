@@ -31,6 +31,7 @@ copyKnowledgeDocuments(includeTscOutput ? resolve('.tmp/tsc') : resolve('.goromb
 copyModelsYaml(includeTscOutput ? resolve('.tmp/tsc') : resolve('.gorombo/sim-one-alpha'));
 if (!includeTscOutput) {
   copyEmbeddingModel(resolve('.gorombo/sim-one-alpha'));
+  copyDirectoryIfExists(resolve('src/engine/rag/portable'), resolve('.gorombo/sim-one-alpha/engine/rag/portable'));
 }
 
 function copyTestFixtures(outputRoot) {

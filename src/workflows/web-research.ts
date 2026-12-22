@@ -45,6 +45,8 @@ export interface SourceEvidence {
   score: number;
   content: string;
   cache?: unknown;
+  searchRoute?: string;
+  discoveryWarnings?: string[];
   evidenceType?: 'page';
   pageDigest?: string;
   fetchedAt?: string;
@@ -82,6 +84,7 @@ export interface WebResearchResult {
 }
 
 export interface WebResearchWorkflowOptions {
+  onPage?: (page: import('../engine/rag/providers.js').WebFetchResult) => void;
   env?: Record<string, unknown>;
   cache?: ResearchCache;
   webProvider?: RagProvider;
@@ -123,6 +126,7 @@ export async function runWebResearch(
     : undefined);
   const cached = (provider: RagProvider) => new CachedWebSearchProvider(provider, {
     cache: runCache,
+    onPage: options.onPage,
     searchTtlMs,
     pageTtlMs,
     bypassCacheReads: freshness === 'fresh',
@@ -376,6 +380,8 @@ function toSourceEvidence(context: RetrievedContext): SourceEvidence {
     score: context.score,
     content: context.content,
     cache: context.metadata?.cache,
+    ...(typeof context.metadata?.searchRoute === 'string' ? { searchRoute: context.metadata.searchRoute } : {}),
+    ...(Array.isArray(context.metadata?.discoveryWarnings) ? { discoveryWarnings: context.metadata.discoveryWarnings } : {}),
     ...(context.metadata?.webFetch === 'fetched' ? {
       evidenceType: 'page' as const,
       pageDigest: typeof context.metadata.pageDigest === 'string' ? context.metadata.pageDigest : undefined,

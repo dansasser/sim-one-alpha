@@ -61,6 +61,8 @@ Choose `depth: "deep"` for:
 
 ## Result Handling
 
+Use `read_research_page` on returned URLs to locate exact text beyond the initial excerpt. Search a short stem or read by offset. This uses the current task’s saved page and makes no network request.
+
 After calling `web_research`:
 
 - compare sources before answering when multiple sources are returned

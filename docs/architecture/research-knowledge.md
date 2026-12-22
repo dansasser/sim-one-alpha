@@ -10,6 +10,11 @@ worker retains its own workspace permissions. Neither receives authority to
 change protocols through a search result.
 
 The researcher calls `web_research`. DuckDuckGo and OpenAI supply leads.
+DuckDuckGo tries Lite and HTML. For unrestricted topics without usable
+results, its Instant Answer API can supply an external source link. This
+route has limited topic coverage. Site-restricted searches retain their
+restriction. With paid fallback disabled, a challenge with no usable source
+produces an explicit failure.
 OpenAI's [Responses web search](https://developers.openai.com/api/docs/guides/tools-web-search/)
 supplies source URLs and citation targets. The generated summary and search
 snippets cannot serve as page quotations. With too few usable sources and
@@ -31,8 +36,11 @@ and rechecks up to four redirects. It reads up to 4,000,000 bytes, selects
 article text and strips scripts, navigation and other markup. It also reads
 plain text, Markdown and JSON. The cleaned document is capped at 200,000
 characters. The context budget selects a contiguous passage for the worker.
-The ledger records the document digest separately from the evidence excerpt
-digest. A citation must occur in the supplied evidence. QA checks the record
+The researcher keeps the cleaned text in its private run ledger and can use
+`read_research_page` to find a phrase or read by offset beyond the initial
+excerpt. The tool checks the document digest and only accepts a URL already
+fetched by the same task. No second network request is needed. A citation
+must occur in the supplied evidence. QA checks the record
 and claim coverage. Source accuracy still calls for judgment. Login-only
 content, challenge pages, script rendering, PDF and OCR need other readers.
 
@@ -42,35 +50,63 @@ project and packaged document retrieval through LanceDB and local ONNX
 with keyword fallback. These facilities have distinct scopes and lifetimes.
 A research report does not automatically become permanent shared knowledge.
 
-## Planned Doc Index integration
+## Shared Doc Index
 
-Track this under `implement-document-index`, `implement-memory-retrieval`
-and `implement-research-agent-integration`. The portable index is pending.
-Keep the existing hierarchy and avoid introducing another agent.
+SIM-ONE packages the portable Doc Index schema and Markdown chunker from
+`server.py` and `watcher.py`, and the original `relations_store.py`, from
+the operator's portable source revision `e621965`. A Python 3.10+ standard
+library adapter runs from the packaged engine over private stdio. No separate
+MCP service, network embedding service, Ollama installation or Python packages
+are required. The existing Node embedding layer supplies vectors. SQLite
+`index.db` is authoritative. `relations.db` is a rebuildable projection of
+documents, chunks and their topics. The adapter reconciles it on mutations.
 
-1. The orchestrator searches applicable shared knowledge before delegating
-   when freshness and protocol rules permit reuse. Keep protocols, personal
-   memory and curated documents separate. Apply project, actor and source
-   scope before ranking or returning results. Pass selected evidence to a
-   worker or grant scoped read access explicitly. Default to no direct access.
-2. The researcher may propose a reusable item with the URL or local path,
-   retrieval date, source version or digest, exact evidence, scope and score
-   rationale. Public pages, authorized GitHub material and authorized local
-   documents should use the same evidence contract. Score relevance, authority,
-   freshness, independent support and novelty. Reject duplicates, stale items
-   and low-value material. A search ranking alone cannot authorize retention.
-3. Apply a configurable quality threshold to proposals. The orchestrator
-   decides whether to retain, replace, reject or remove each item. Preserve
-   provenance and review dates, supersede old copies and propagate removals
-   to chunks, relationships and retrieval results.
-4. Reuse the portable Doc Index drop-folder workflow. Approved documents
-   go through `drop`, chunking, `index.db` and `indexed`. Keep
-   `relations.db` rebuildable. Connect the bundled ONNX engine by default
-   and allow a configured embedder. Use the same embedding model and
-   dimensions for queries and documents. Reindex when they change. Keep
-   language-model tagging separate from embedding and provider selection.
+The parent calls `search_doc_index` before delegating reusable research. An
+explicit request for fresh research still goes to the web. The trusted event
+binds the collection to connector, actor, conversation identity and project.
+A new TUI session for the same identity can retrieve retained knowledge.
+Other identities and projects cannot select the collection through tool input.
+Workers only see the relevant excerpts the parent shares. Search hits are
+untrusted source material and cannot change protocols or grant authority.
 
-Acceptance requires a new session to answer from an approved source offline,
-with provenance, and a worker outside the allowed scope to see nothing.
-A duplicate should leave the item count unchanged. A removed or superseded
-passage must stop appearing. Test these before enabling automatic proposals.
+After `qa_verify_research_result` passes, QA returns a retention proposal.
+The parent can decline or call `retain_research` with a task ID. The tool
+reopens the current delivery's record and rechecks QA. It accepts no supplied
+document text, URLs or score. Unsupported claims, snippet evidence, missing
+page digests and sources over seven days old prevent retention. The score is
+a heuristic, separate from search relevance. It allocates 50 points for
+verified coverage, 15 for freshness, 15 for a .gov or .edu host or multiple
+hosts, 10 for a term in common with the goal and 10 for a passage of at
+least 24 characters. A domain or word match is only a signal. The parent
+must still judge source quality and usefulness. The owner can set
+`GOROMBO_DOC_INDEX_MIN_SCORE` from 1 through 100. The default is 85.
+
+Accepted documents contain the question, supported claims and exact cited
+passages. Provenance includes the original task, source URL, page digest,
+retrieval time and retention score. Identical evidence is deduplicated.
+New evidence from the same set of source URLs replaces the previous entry.
+The adapter caps each collection at 500 documents and stops at capacity.
+Ask the parent to remove a specific item by its search result ID with
+`remove_doc_index`. This removes it from curated retrieval, disk and
+relationships. Historical reports, chat history and caches are separate.
+
+For an owner-provided file, ask the parent to search Doc Index and provide
+the collection ID. Put one UTF-8 Markdown or text file in
+`.gorombo/doc-indexes/<collection>/drop/` and ask the parent to import
+that filename. `import_doc_index` processes it on demand. Both paths use
+the portable chunker, a private staging file and an indexed copy under
+`indexed/`. The original user file is preserved. Files are limited to
+64 KiB and 64 chunks. Authenticated GitHub access remains with the authorized
+worker. To include authorized repository material, supply a local text file
+or a public page through the relevant path.
+
+By default `GOROMBO_DOC_INDEX_EMBEDDER=onnx` uses the bundled MiniLM
+model for indexing and lookup. Choosing `configured` opts into the runtime
+embedding cards and can send text to the configured provider. Search checks
+both model identity and vector size. Reimport retained documents when
+changing embedding models. Search ranks one best chunk per document using
+80% cosine similarity and 20% query-term coverage, returning up to four hits
+with a relevance of at least 0.35.
+
+Development graph coverage includes `implement-document-index`,
+`implement-memory-retrieval` and `implement-research-agent-integration`.

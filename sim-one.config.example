@@ -44,6 +44,9 @@ GOROMBO_RAG_WEB_FETCH_TOP_K=1
 # Research policy
 # enum: quick, standard, deep; default: standard
 GOROMBO_RESEARCH_DEPTH=standard
+# Curated Doc Index. Use configured only to opt into the runtime embedding card chain.
+GOROMBO_DOC_INDEX_MIN_SCORE=85
+GOROMBO_DOC_INDEX_EMBEDDER=onnx
 # enum: fresh, recent, any; default: derived from request and depth
 GOROMBO_RESEARCH_FRESHNESS=
 # integers; defaults are derived from research depth

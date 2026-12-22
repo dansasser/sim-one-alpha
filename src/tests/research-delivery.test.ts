@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdtempSync, readFileSync } from 'node:fs';
@@ -36,6 +37,28 @@ function delivery() {
   }
   return { task, qa, otherQa };
 }
+
+test('read inside this delivery’s verified download beyond the excerpt, even without a live cache', async () => {
+  const { run, port } = delivery().task('long');
+  const url = 'https://example.org/long';
+  const passage = 'This source measures a period of 301 seconds.';
+  const excerpt = 'Opening text.';
+  const content = excerpt + ' section'.repeat(1300) + passage;
+  const pageDigest = createHash('sha256').update(content).digest('hex');
+  const pages = new Map<string, string>();
+  const provider = defineTool({ name: 'web_research', description: 'Source', run: () => {
+    pages.set(pageDigest, content);
+    return JSON.stringify({ status: 'completed', sources: [{ url, content: excerpt, pageDigest, excerpted: true }] });
+  } });
+  const result = await bindResearchRetrieval(provider, port, undefined, pages).run({} as never);
+  assert.ok(!String(result).includes(passage));
+  pages.clear();
+  const late = await run('read_research_page', { url, find: 'period' });
+  assert.ok(JSON.stringify(late.windows).includes(passage));
+  assert.ok((await run('web_cite', { url, claim: '301 seconds', passage })).citationId);
+  await assert.rejects(run('read_research_page', { url: url + '/other' }), /no verified full page/);
+  await assert.rejects(delivery().task('second').run('read_research_page', { url }), /no verified full page/);
+});
 
 test('model text cannot introduce or alter a source, concurrent retrievals remain citeable', async () => {
   const { run, fetch, port } = delivery().task('A');

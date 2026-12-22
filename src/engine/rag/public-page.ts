@@ -36,9 +36,18 @@ export function extractPage(url: string, body: string, type: string): WebFetchRe
   if (type === 'text/html' || type === 'application/xhtml+xml') {
     const doc = domino.createDocument(body);
     title = doc.title.trim().slice(0, 300);
-    const root = doc.querySelector('main article:only-of-type') ?? doc.querySelector('main') ??
+    // MediaWiki places language menus and a large infobox before its lead.
+    const wiki = doc.querySelector('#mw-content-text .mw-parser-output');
+    if (wiki) {
+      for (const item of Array.from(wiki.querySelectorAll('.infobox, .navbox, .mw-editsection, sup.reference, .hatnote'))) {
+        item.parentNode?.removeChild(item);
+      }
+    }
+    const root = wiki ?? doc.querySelector('main article:only-of-type') ?? doc.querySelector('main') ??
       doc.querySelector('article') ?? doc.body;
     const converter = new Turndown({ headingStyle: 'atx', codeBlockStyle: 'fenced' });
+    // Keep visible link labels contiguous for quotation, without tracking links or image payloads.
+    converter.addRule('labels', { filter: 'a', replacement: (content) => content });
     converter.remove(['nav','script','style','noscript','footer','form','svg','button','iframe','template','img']);
     text = converter.turndown(root);
   } else if (!['text/plain', 'text/markdown', 'application/json'].includes(type)) {

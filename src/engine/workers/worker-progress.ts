@@ -16,7 +16,7 @@ const stages = new Map<string, string>([
   ['coding_repo_apply_exact_edit', 'edit'], ['coding_repo_search', 'search'],
   ['coding_shell_run', 'command'], ['update_plan', 'plan'],
   ['run_checks', 'checks'], ['mark_task_complete', 'complete'], ['report_blocked', 'blocked'],
-  ['web_research', 'sources'], ['web_cite', 'citation'], ['write_report', 'report'],
+  ['read_research_page', 'page-read'], ['web_research', 'sources'], ['web_cite', 'citation'], ['write_report', 'report'],
   ['check_evidence_gate', 'evidence'], ['declare_claim', 'claim'],
 ]);
 
@@ -99,7 +99,10 @@ export function withProgress(tool: ToolDefinition, taskId: string, publish?: (ev
         const payload = object(result);
         const pages = object(payload.pages);
         const tried = Array.isArray(payload.providersTried) ? payload.providersTried : [];
-        if (tried.includes('duckduckgo')) publish({ taskId, stage: 'duckduckgo' });
+        if (tried.includes('duckduckgo')) {
+          const topic = Array.isArray(payload.sources) && payload.sources.some(s => s?.searchRoute === 'instant-answer');
+          publish({ taskId, stage: topic ? 'duckduckgo-topic' : 'duckduckgo' });
+        }
         if (tried.some(name => typeof name === 'string' && name.startsWith('openai-'))) {
           const usage = Array.isArray(payload.usage) ? payload.usage : [];
           const count = usage.reduce((n, item) => n + Number(object(item).searches ?? 0), 0);

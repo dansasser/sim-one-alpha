@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { defineTool } from '@flue/runtime';
 import * as v from 'valibot';
 import type { ToolDefinition } from '@flue/runtime';
@@ -104,10 +105,13 @@ export function createUpdatePlanTool(options: ResearchToolOptions) {
 
 // Only the trusted web_research implementation may supply retrieval text.
 // Preserve its event lookup, provider chain, return value and tool schema.
-export function bindResearchRetrieval(tool: ToolDefinition, port: ResearchStatePort, eventId?: string): ToolDefinition {
+export function bindResearchRetrieval(
+  tool: ToolDefinition, port: ResearchStatePort, eventId?: string, pages?: Map<string, string>,
+): ToolDefinition {
   return {
     ...tool,
     async run(context) {
+      pages?.clear();
       const result = await tool.run(eventId ? { ...context, data: { ...('data' in context && typeof context.data === 'object' ? context.data : {}), eventId } } : context);
       if (typeof result !== 'string') throw new Error('Unexpected web_research response.');
       const payload = JSON.parse(result);
@@ -117,7 +121,12 @@ export function bindResearchRetrieval(tool: ToolDefinition, port: ResearchStateP
           for (const source of payload.sources) {
             if (typeof source?.url === 'string' && /^https?:\/\//i.test(source.url) &&
                 typeof source.content === 'string' && source.content.trim()) {
-              ledger.recordFetch(source.url, source.content, source.fetchedAt, source.pageDigest, source.excerpted);
+              // Preserve the downloaded text privately in the run. Only the selected
+              // excerpt goes into model context. Never accept page text from tool arguments.
+              const page = pages?.get(source.pageDigest);
+              if (page && (createHash('sha256').update(page).digest('hex') !== source.pageDigest ||
+                  !page.includes(source.content))) throw new Error('Downloaded page does not match the evidence.');
+              ledger.recordFetch(source.url, page ?? source.content, source.fetchedAt, source.pageDigest, source.excerpted);
             }
           }
           return {
@@ -129,6 +138,40 @@ export function bindResearchRetrieval(tool: ToolDefinition, port: ResearchStateP
       return result;
     },
   };
+}
+
+export function createReadResearchPageTool(options: ResearchToolOptions) {
+  return defineTool({
+    name: 'read_research_page',
+    description: 'Find text within a page already downloaded by web_research for this task. Supply a short keyword stem or a character offset. Returns exact passages and offsets without network access. Use before reporting missing evidence.',
+    input: v.strictObject({
+      url: v.string(),
+      find: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(150))),
+      offset: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+    }),
+    async run({ data }) {
+      const fetch = EvidenceLedger.fromDoc((await options.port.read()).ledger).getFetch(data.url);
+      if (!fetch?.pageDigest || fetch.contentDigest !== fetch.pageDigest ||
+          createHash('sha256').update(fetch.content).digest('hex') !== fetch.pageDigest) {
+        throw new Error('This task has no verified full page for that URL.');
+      }
+      const windows: { offset: number; text: string }[] = [];
+      const text = fetch.content;
+      let cursor = data.offset ?? 0;
+      const find = data.find?.toLowerCase().trim();
+      const lower = text.toLowerCase();
+      while (cursor < text.length && windows.length < 5) {
+        const match = find ? lower.indexOf(find, cursor) : cursor;
+        if (match < 0) break;
+        const offset = find ? Math.max(cursor, match - 300) : cursor;
+        const part = text.slice(offset, offset + (find ? 1000 : 5000));
+        windows.push({ offset, text: part });
+        cursor = offset + part.length;
+        if (!find) break;
+      }
+      return { output: { url: data.url, length: text.length, windows, nextOffset: cursor } };
+    },
+  });
 }
 
 /** Confirm prior retrievals without accepting model-supplied evidence. */
@@ -346,6 +389,7 @@ export function createResearchTools(options: ResearchToolOptions) {
   return [
     createUpdatePlanTool(options),
     createRecordResearchSourcesTool(options),
+    createReadResearchPageTool(options),
     createCiteTool(options),
     createDeclareClaimTool(options),
     createEvidenceGateTool(options),
