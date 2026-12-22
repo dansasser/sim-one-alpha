@@ -14,6 +14,10 @@ import {
   useSubagent,
   useTool,
 } from '@flue/runtime';
+import { randomUUID } from 'node:crypto';
+import { createFlueLocalCodingSandbox } from './tools/sandbox-runtime.js';
+import { resolveCodingWorkspaceTarget } from './repo/workspace-target.js';
+import { workspaceDigest } from './goal-graph/workspace-digest.js';
 import { local } from '@flue/runtime/node';
 import '../../../core/models/runtime.js';
 import { mkdirSync, realpathSync } from 'node:fs';
@@ -147,15 +151,15 @@ You execute coding goals through an evidence-gated task graph. The goal-graph co
 4. **Revise the plan as you learn**: update_plan accepts the whole graph; pass the CURRENT revision (the last accepted result's revision — do not increment). Status flow: pending -> running -> verified (with evidence). If a later step contradicts a verified node, reopen it (status back to pending, with a reopenReason) — its dependents reset automatically.
 5. **Complete**: when every node is verified and the checks are green, call mark_task_complete with your evidence.
 6. **Or stop honestly**: if you cannot proceed (missing information, a decision only the operator can make, an environment failure), call report_blocked with a precise reason. Do not guess, and do not loop.
-7. **Repo jobs**: orient before working — call git_snapshot (see the branch state), create or switch to an agent branch \`agent/<task-slug>\` (never commit on the default branch), and call assemble_conventions_brief (the repo's own conventions, recorded in durable state). Checks are auto-discovered (package.json test script → Makefile → CI workflows → runner configs); run_checks reports what it found and where.
+${profile === 'repo'
+  ? '7. Start with git_snapshot and assemble_conventions_brief. Use an approved agent/<task-slug> branch. If required Git work is prohibited, report_blocked before changing files.'
+  : '7. The caller owns Git operations. Do not change branches or commit unless explicitly requested.'}
 
 ## Hard rules
 - Never declare completion without a verified task graph AND green checks. mark_task_complete refuses otherwise — completion honesty is tool-enforced, not prompt discipline.
-- Keep every change inside the workspace. File-tool access outside the workspace is refused by the runtime; shell commands are NOT confined — treat that as a trust boundary and never use the shell to reach outside the workspace either. Git is the audit trail.
+- Keep every change inside the workspace. File-tool access outside the workspace is refused by the runtime; use the coding tools and confined checks only. Never bypass their approval or isolation requirements.
 - All mutating side effects (file edits, git commit, push, PR create/update) still require an explicit approval record through the approval-gated tools. The model cannot approve its own requests.
-- Git discipline (repo jobs): every commit lands on an agent/<task-slug> branch; never commit to, merge, or push the default branch — the operator merges. mark_task_complete refuses settlement otherwise.
-- Never commit build churn: if a check run regenerates tracked files your task did not intend to change (build outputs, generated configs), revert them before committing — unless the task IS to update them. Settlement warns the operator about any dirty tracked files left behind.
-- Follow the conventions brief: the repo's own conventions (formatting, lint, layout, commit style) win over generic defaults.
+${profile === 'repo' ? '- Follow project conventions. Only commit reviewed changes on agent/<task-slug> with approval. The operator merges. Never commit build churn.' : ''}
 - The code-review and github internal subagents remain available for their specialist work. Durable goal state (plan, evidence, check results) lives in the sanctioned task-run store; the goal-graph tools are the only writers.
 - Budgets (${profile} profile): ${budgets.maxIterations} recheck cycles per session, ${budgets.nodeAttemptCap} attempts per node. The framework stops you if you loop; investigate deeply before editing and verify after every change so you spend them well.
 - You have no web tools, and you must not reach the web from shell or file tools. If work needs web, current, or external information you do not have, do not guess or fabricate an answer. Surface the exact question upstream — block the node (or call report_blocked) so the orchestrator can delegate the research to the researcher and send the evidence back. Guessing at external facts is a defect; a blocked report with the precise question is the honest, correct move.
@@ -203,6 +207,9 @@ export function createCodingWorkerSubagent(
       return mountCodingWorkerGoalGraphCore(composition, {
         workspaceRoot,
         stateRoot,
+        target: options,
+        sessionId: randomUUID(),
+        delegate: true,
         ...(options.goalGraphProfile ? { profile: options.goalGraphProfile } : {}),
         ...(options.goalGraphBudgets ? { budgets: options.goalGraphBudgets } : {}),
         ...(options.goalGraphStore ? { store: options.goalGraphStore } : {}),
@@ -225,6 +232,9 @@ function mountCodingWorkerGoalGraphCore(
   options: {
     workspaceRoot: string;
     stateRoot: string;
+    sessionId: string;
+    target?: CodingWorkerSubagentOptions;
+    delegate?: boolean;
     profile?: GoalLoopBudgetProfile;
     budgets?: GoalLoopBudgets;
     store?: CodingTaskRunStore;
@@ -233,16 +243,29 @@ function mountCodingWorkerGoalGraphCore(
   mountCodingWorkerComposition(composition);
 
   const delivery = useDelivery();
+  const target = resolveCodingWorkspaceTarget({ ...options.target, workspaceRoot: options.workspaceRoot });
+  let sandbox: ReturnType<typeof createFlueLocalCodingSandbox> | undefined;
+  const getSandbox = () => sandbox ??= createFlueLocalCodingSandbox({
+    workspaceRoot: target.workspaceRoot,
+    targetKind: target.targetKind,
+    ...(target.targetKind === 'workspace' ? {} : { projectRelativePath: target.projectRelativePath }),
+    sessionId: options.sessionId,
+    env: withoutGithubCredentials(options.target?.env),
+  });
   const context: GoalGraphRunContext = resolveGoalGraphRunContext({
     goalText: delivery.body,
-    workspaceRoot: options.workspaceRoot,
+    workspaceRoot: target.scopePath,
     stateRoot: options.stateRoot,
+    sessionId: options.sessionId,
     ...(options.profile ? { profile: options.profile } : {}),
     ...(options.budgets ? { budgets: options.budgets } : {}),
     ...(options.store ? { store: options.store } : {}),
   });
 
   for (const tool of createGoalGraphTools({
+    getSandbox,
+    workspaceDigest: () => workspaceDigest(target.scopePath),
+    delegate: options.delegate,
     port: context.port,
     profile: context.profile,
     budgets: context.budgets,
@@ -253,7 +276,9 @@ function mountCodingWorkerGoalGraphCore(
   // The enforcement seam: runs at every would-stop point. The goal is not
   // evidenced complete until the tools say so; otherwise the model goes back
   // to work with a signal naming the next ready node.
-  useAgentFinish(async (ctx) => {
+  // A delegate cannot register instance hooks. Its check tool advances
+  // the goal loop at each verification boundary.
+  if (!options.delegate) useAgentFinish(async (ctx) => {
     await runGoalGraphSeam(ctx, {
       port: context.port,
       profile: context.profile,
@@ -429,11 +454,12 @@ export function CodingWorker(_props: AgentProps): string {
   });
 
   useModel(selectedModelCard.specifier);
-  useSandbox(local({ cwd: workspaceRoot, env: {} }), { cwd: workspaceRoot });
+  useSandbox({ ...local({ cwd: workspaceRoot, env: {} }), tools: () => [] }, { cwd: workspaceRoot });
   // The goal-graph execution core replaces the phase loop on this surface.
   return mountCodingWorkerGoalGraphCore(composition, {
     workspaceRoot,
     stateRoot: runtimePaths.codingWorkerState,
+    sessionId: _props.id,
   });
 }
 CodingWorker.agentName = 'coding-worker';

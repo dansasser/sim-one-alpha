@@ -375,3 +375,12 @@ test('packageManifestHash is a stable 16-hex prefix', () => {
   assert.equal(hash, packageManifestHash('{"name":"x"}'));
   assert.notEqual(hash, packageManifestHash('{"name":"y"}'));
 });
+test('CI discovery retains the full test command without matching a commented or compound step', async () => {
+  for (const command of ['npm run test:unit', 'npm test -- --runInBand', 'pnpm run test:api -- --serial']) {
+    const reader = inMemoryReader(
+      { '.github/workflows/check.yml': '# run: npm test\n- run: npm test && deploy\n- run: ' + command + '\n' },
+      { '.github/workflows': ['check.yml'] },
+    );
+    assert.equal((await discoverCheck(reader))?.command, command);
+  }
+});

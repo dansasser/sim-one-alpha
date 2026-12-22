@@ -115,12 +115,20 @@ export function advanceGoalLoop(input: GoalLoopAdvanceInput): GoalLoopAdvanceRes
   }
 
   const iteration = loopIn.iteration + 1;
-  const noProgressStreak =
-    lastCheck.signature !== '' && lastCheck.signature === loopIn.lastSignature
-      ? loopIn.noProgressStreak + 1
-      : 0;
-  const lastSignature = lastCheck.signature !== '' ? lastCheck.signature : loopIn.lastSignature;
-  const nextLoop: GoalLoopState = { ...loopIn, iteration, noProgressStreak, lastSignature };
+  // Count independent checks, never rereads of the same receipt. A revision
+  // bump or an attempt counter alone is not progress.
+  const progress = JSON.stringify(graph.nodes.map(({ id, status, evidence }) => [id, status, evidence]));
+  const advanced = loopIn.lastProgress !== undefined && progress !== loopIn.lastProgress;
+  const fresh = lastCheck.signature !== '' && lastCheck.ranAt !== loopIn.lastCheckAt;
+  const nextLoop: GoalLoopState = {
+    ...loopIn,
+    iteration,
+    lastProgress: progress,
+    ...(fresh ? { lastSignature: lastCheck.signature, lastCheckAt: lastCheck.ranAt } : {}),
+    noProgressStreak: advanced ? 0 : !fresh ? loopIn.noProgressStreak
+      : lastCheck.signature === loopIn.lastSignature ? loopIn.noProgressStreak + 1 : 0,
+  };
+  const { noProgressStreak } = nextLoop;
 
   // Bound 1: global iteration cap.
   if (iteration > budgets.maxIterations) {

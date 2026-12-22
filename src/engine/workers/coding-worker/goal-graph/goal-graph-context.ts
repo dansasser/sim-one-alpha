@@ -16,12 +16,8 @@ import {
 /**
  * Goal-graph run context (delivery slice 3).
  *
- * Resolves the per-run task identity, budget profile, and D15 state port for
- * one worker execution. Task identity is derived deterministically from the
- * delivered task prompt plus the workspace root — the same prompt against the
- * same workspace always resolves to the same task-run record, so goal-graph
- * state survives across invocations without instance-scoped persistent state
- * (which Flue delegates do not have — D15).
+ * Bind one workspace, delivery and budget profile to the D15 task-run store.
+ * A new delegation gets a fresh session ID even when its prompt repeats.
  */
 
 /** Manifests that mark a workspace as a package repo (profile auto-detection). */
@@ -73,7 +69,7 @@ export function resolveGoalGraphRunContext(
 ): GoalGraphRunContext {
   const profile = options.profile ?? detectGoalLoopProfile(options.workspaceRoot);
   const budgets = resolveGoalLoopBudgets(profile, options.budgets);
-  const taskId = deriveGoalGraphTaskId(options.goalText, options.workspaceRoot);
+  const taskId = deriveGoalGraphTaskId(options.goalText, options.workspaceRoot, options.sessionId);
   const port = createGoalGraphStatePort({
     taskId,
     profile,

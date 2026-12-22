@@ -65,15 +65,13 @@ export function resolveGoalLoopBudgets(
 }
 
 /**
- * Deterministic task identity for a worker run: the same delivered task prompt
- * against the same workspace root always resolves to the same task-run record,
- * so state survives across invocations without any instance-scoped persistent
- * state (which Flue delegates do not have — D15).
+ * Session-bound deliveries get independent records even for identical prompts.
+ * Legacy callers without a session id retain their original key.
  */
-export function deriveGoalGraphTaskId(goalText: string, workspaceRoot: string): string {
+export function deriveGoalGraphTaskId(goalText: string, workspaceRoot: string, sessionId?: string): string {
   const normalized = goalText.trim().replace(/\s+/g, ' ').toLowerCase();
   const digest = createHash('sha256')
-    .update(`${normalized}|${workspaceRoot}`)
+    .update(sessionId ? JSON.stringify([goalText, workspaceRoot, sessionId]) : `${normalized}|${workspaceRoot}`)
     .digest('hex')
     .slice(0, 16);
   return `goal-graph-${digest}`;

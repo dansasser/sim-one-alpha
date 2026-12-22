@@ -45,7 +45,7 @@ const MAKE_TEST_TARGET = /^test\s*:/m;
 
 /** Confident CI `run:` test commands, longest-alternative-first. */
 const CI_TEST_RUN =
-  /run:\s*(npm (?:run |exec )?test|pnpm (?:run )?test|yarn test|bun (?:run )?test|make test|pytest\b[^\n]*|go test\b[^\n]*|cargo test\b[^\n]*|node --test\b[^\n]*)/;
+  /^[ \t]*(?:-[ \t]+)?run:[ \t]*((?:(?:npm|pnpm|yarn|bun)(?: (?:run|exec))? test(?:[:.-][\w:.-]+)?|make test|pytest|go test|cargo test|node --test)(?:[ \t]+[^&|;<>\x60$\r\n]*)?)[ \t]*\r?$/m;
 
 interface RunnerConfig {
   name: string;

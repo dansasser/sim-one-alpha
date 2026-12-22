@@ -26,6 +26,7 @@ import {
   type DiscoveredGoalCheck,
   type GoalDiscoveryReader,
 } from './check-discovery.js';
+import { runGoalGraphSeam } from './goal-graph-seam.js';
 import type { GoalGraphStatePort } from './goal-graph-state.js';
 
 /**
@@ -60,7 +61,7 @@ function bound(text: string, cap: number): string {
 interface ExecLike {
   exec(
     command: string,
-    options?: { signal?: AbortSignal; timeoutMs?: number },
+    options?: { signal?: AbortSignal; timeoutSeconds?: number },
   ): Promise<{ exitCode: number; stdout: string; stderr: string }>;
 }
 
@@ -95,7 +96,7 @@ export async function readGoalGitState(
   const branch = await sandbox.exec('git rev-parse --abbrev-ref HEAD', { signal });
   const status = await sandbox.exec('git status --porcelain', { signal });
   const log = await sandbox.exec('git log --oneline -10', { signal });
-  const branches = await sandbox.exec('git branch --list "agent/*" --format=%(refname:short)', {
+  const branches = await sandbox.exec('git branch --list "agent/*" --format="%(refname:short)"', {
     signal,
   });
   return {
@@ -122,13 +123,13 @@ export async function findGoalDefaultBranch(
   const r = await sandbox.exec('git symbolic-ref refs/remotes/origin/HEAD', { signal });
   if (r.exitCode === 0) {
     const name = r.stdout.trim().replace(/^refs\/remotes\/origin\//, '');
-    if (name && name !== 'origin/HEAD') return name;
+    if (name && name !== 'origin/HEAD' && !UNSAFE_BRANCH.test(name)) return name;
   }
   return null;
 }
 
 /** Branch names the git-discipline gate refuses to interpolate into commands. */
-const UNSAFE_BRANCH = /[\s;|&$`"'\\<>]/;
+const UNSAFE_BRANCH = /[^a-zA-Z0-9_./-]|^-/;
 
 /**
  * Build the git-discipline snapshot the completion gate consumes: the read-only
@@ -204,7 +205,8 @@ async function loadGoalChecks(
           typeof c === 'object' &&
           c !== null &&
           typeof (c as GoalCheckSpec).name === 'string' &&
-          typeof (c as GoalCheckSpec).command === 'string',
+          typeof (c as GoalCheckSpec).command === 'string' &&
+          (c as GoalCheckSpec).command.trim().length > 0,
       )
     ) {
       throw new Error(
@@ -295,6 +297,10 @@ async function briefSection(
 
 export interface GoalGraphToolsOptions {
   port: GoalGraphStatePort;
+  /** Inject the worker-owned execution boundary, never the parent's harness. */
+  getSandbox: () => Promise<ExecLike & GoalDiscoveryReader>;
+  workspaceDigest: () => Promise<string>;
+  delegate?: boolean;
   profile: GoalLoopBudgetProfile;
   /** Budget override; defaults to the D16 profile values. */
   budgets?: GoalLoopBudgets;
@@ -330,7 +336,10 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
         if (!result.ok) {
           return { output: { ok: false, errors: result.errors } };
         }
-        await port.mutate((previous) => ({ ...previous, graph: result.graph }));
+        await port.mutate((previous) => ({
+          ...previous, graph: result.graph,
+          ...(result.reopened.length || result.resetDependents.length ? { lastCheck: null } : {}),
+        }));
         return {
           output: {
             ok: true,
@@ -349,9 +358,8 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
       description:
         "Run the target repository's project checks — from agent-checks.json, or auto-discovered (package.json test script → Makefile → CI workflows → jest/vitest/mocha configs) — and report pass/fail. The output includes what was discovered and where. Call this after every meaningful change to verify the workspace is healthy. Completion cannot be declared while checks fail or have never run. Returns each check's name, exit code, and bounded output.",
       input: v.object({}),
-      harness: true,
-      async run({ harness, signal }) {
-        const sandbox = harness.sandbox;
+      async run({ signal }) {
+        const sandbox = await options.getSandbox();
         const state = await port.read();
         const cached = state.discoveredCheck ?? NO_GOAL_DISCOVERY;
         const { specs, discovered, cacheWrite } = await loadGoalChecks(
@@ -388,10 +396,12 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
           };
         }
 
+        // A failed or interrupted recheck must not leave a previous pass usable.
+        await port.mutate(previous => ({ ...previous, lastCheck: null }));
         const results: GoalCheckRun['results'] = [];
         for (const spec of specs) {
           const r = await sandbox.exec(spec.command, {
-            timeoutMs: CHECK_TIMEOUT_MS,
+            timeoutSeconds: CHECK_TIMEOUT_MS / 1000,
             signal,
           });
           const combined = [r.stdout, r.stderr].filter((s) => s.length > 0).join('\n');
@@ -409,6 +419,7 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
         const lastCheck: GoalCheckRun = {
           signature,
           passed,
+          ...(passed ? { workspaceDigest: await options.workspaceDigest() } : {}),
           ranAt: new Date().toISOString(),
           results,
         };
@@ -425,8 +436,13 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
               }
             : {}),
         }));
+        const guidance: string[] = [];
+        if (options.delegate) {
+          await runGoalGraphSeam({ append: message => guidance.push(message.body) }, options);
+        }
         return {
           output: {
+            ...(guidance.length ? { guidance } : {}),
             passed,
             configured: true,
             signature,
@@ -448,13 +464,17 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
           v.maxLength(4000, 'Evidence must be at most 4000 characters.'),
         ),
       }),
-      harness: true,
-      async run({ data, harness, signal }) {
+      async run({ data, signal }) {
         const state = await port.read();
         const lastCheck = state.lastCheck ?? GOAL_CHECK_NEVER_RAN;
+        if (lastCheck.passed && (!lastCheck.workspaceDigest ||
+            lastCheck.workspaceDigest !== await options.workspaceDigest())) {
+          await port.mutate(previous => ({ ...previous, lastCheck: null }));
+          return { output: { accepted: false, reason: 'Workspace changed or lacks a current receipt. Run run_checks again.' } };
+        }
         let git: GoalGitDisciplineSnapshot | undefined;
         if (profile === 'repo') {
-          git = await buildGoalGitDisciplineSnapshot(harness.sandbox, signal);
+          git = await buildGoalGitDisciplineSnapshot(await options.getSandbox(), signal);
         }
         const outcome = evaluateCompletionGate({
           graph: state.graph,
@@ -521,9 +541,8 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
       description:
         "Read-only snapshot of the workspace git state: current branch, dirty files, recent commits, and agent/* branches. This tool never changes anything. Use it at the start of a repo job to see the branch state, and before declaring completion — repo jobs settle only from an agent branch with commits, never from the default branch.",
       input: v.object({}),
-      harness: true,
-      async run({ harness, signal }) {
-        const snap = await readGoalGitState(harness.sandbox, signal);
+      async run({ signal }) {
+        const snap = await readGoalGitState(await options.getSandbox(), signal);
         return { output: snap };
       },
     }),
@@ -533,8 +552,7 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
       description:
         "Assemble the repo-conventions brief for this workspace: reads the repository's own convention artifacts (CONTRIBUTING, README, agent-instruction files, lint/format configs, tsconfig) and recent commit-message style, then records the brief in durable state. Call this FIRST on a repo job — the brief guides every change you make; follow the repo's own conventions over generic defaults. Idempotent: calling it again returns the recorded brief.",
       input: v.object({}),
-      harness: true,
-      async run({ harness, signal }) {
+      async run({ signal }) {
         const state = await port.read();
         const existing = state.conventionsBrief ?? NO_GOAL_BRIEF;
         if (existing.assembled) {
@@ -547,7 +565,7 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
             },
           };
         }
-        const sandbox = harness.sandbox;
+        const sandbox = await options.getSandbox();
         const parts: string[] = [];
         for (const file of BRIEF_FILES) {
           const s = await briefSection(sandbox, file, BRIEF_FILE_CAP);

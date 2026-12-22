@@ -471,3 +471,17 @@ test('recordCompletion records completion with evidence', () => {
   assert.equal(result.phase, 'done');
   assert.equal(result.evidence, 'Changed the parser and tests pass.');
 });
+test('a cached check cannot increase a stall streak, and real graph progress resets it', () => {
+  const input = {
+    graph: makeGraph([makeNode('a', 'running')]), loop: makeLoop(),
+    lastCheck: greenCheck, conventionsBriefAssembled: true, budgets: TASK, profile: 'task' as const,
+  };
+  const first = advanceGoalLoop(input);
+  const cached = advanceGoalLoop({ ...input, loop: first.loop });
+  assert.equal(cached.loop.noProgressStreak, 0);
+  const repeated = advanceGoalLoop({ ...input, loop: cached.loop, lastCheck: { ...greenCheck, ranAt: 'new' } });
+  assert.equal(repeated.loop.noProgressStreak, 1);
+  const moved = advanceGoalLoop({ ...input, loop: repeated.loop,
+    graph: makeGraph([makeNode('a', 'verified')]), lastCheck: { ...greenCheck, ranAt: 'newer' } });
+  assert.equal(moved.loop.noProgressStreak, 0);
+});

@@ -344,6 +344,7 @@ test('custom Pi provider resolves runtime credentials and declares card models',
   assert.deepEqual(provider.getModels().map((model) => model.id), [kimiK26RunpodCard.modelId]);
   assert.deepEqual(
     await provider.auth.apiKey?.resolve({
+      signal: new AbortController().signal,
       ctx: {
         env: async () => undefined,
         fileExists: async () => false,

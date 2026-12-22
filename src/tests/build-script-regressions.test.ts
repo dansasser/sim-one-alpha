@@ -62,11 +62,11 @@ test('Flue 2 foundation uses coordinated package pins and Vite build commands', 
     engines: { node: string };
   };
 
-  assert.equal(packageJson.dependencies['@flue/runtime'], '2.0.1');
-  assert.equal(packageJson.dependencies['@flue/telegram'], '2.0.1');
-  assert.equal(packageJson.devDependencies['@flue/cli'], '2.0.1');
-  assert.equal(packageJson.devDependencies['@flue/vite'], '2.0.1');
-  assert.equal(packageJson.dependencies['@earendil-works/pi-ai'], '0.83.0');
+  assert.equal(packageJson.dependencies['@flue/runtime'], '2.3.1');
+  assert.equal(packageJson.dependencies['@flue/telegram'], '2.3.1');
+  assert.equal(packageJson.devDependencies['@flue/cli'], '2.3.1');
+  assert.equal(packageJson.devDependencies['@flue/vite'], '2.3.1');
+  assert.equal(packageJson.dependencies['@earendil-works/pi-ai'], '1.8.0');
   assert.equal(packageJson.dependencies['just-bash'], '3.2.0');
   assert.equal(packageJson.devDependencies.vite, '8.2.0');
   assert.equal(packageJson.engines.node, '>=22.18.0');
@@ -84,8 +84,8 @@ test('Flue 2 foundation uses coordinated package pins and Vite build commands', 
   const cliPackageJson = JSON.parse(readFileSync('sim-one-cli/package.json', 'utf8')) as {
     dependencies: Record<string, string>;
   };
-  assert.equal(cliPackageJson.dependencies['@flue/sdk'], '2.0.1');
-  assert.equal(cliPackageJson.dependencies['@flue/react'], '2.0.1');
+  assert.equal(cliPackageJson.dependencies['@flue/sdk'], '2.3.1');
+  assert.equal(cliPackageJson.dependencies['@flue/react'], '2.3.1');
 });
 
 test('application mounts the orchestrator with the explicit Flue 2 router', () => {

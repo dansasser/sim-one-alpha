@@ -58,7 +58,7 @@ function gitExecHandler(state: FakeGitState): (command: string) => FakeExecRespo
     if (command === 'git log --oneline -10') {
       return { exitCode: 0, stdout: (state.commits ?? []).join('\n') };
     }
-    if (command === 'git branch --list "agent/*" --format=%(refname:short)') {
+    if (command === 'git branch --list "agent/*" --format="%(refname:short)"') {
       return { exitCode: 0, stdout: state.agentBranches.join('\n') };
     }
     if (command === 'git rev-parse --verify main' || command === 'git rev-parse --verify master') {
@@ -140,8 +140,9 @@ function makePort(store: InMemoryCodingTaskRunStore, taskId: string, profile: Go
   return createGoalGraphStatePort({ store, taskId, profile });
 }
 
-function makeTools(port: ReturnType<typeof makePort>, profile: GoalLoopBudgetProfile = 'task') {
-  return createGoalGraphTools({ port, profile });
+function makeTools(port: ReturnType<typeof makePort>, profile: GoalLoopBudgetProfile = 'task',
+    sandbox = makeFakeSandbox({}).sandbox, workspaceDigest = async () => 'fixture') {
+  return createGoalGraphTools({ port, profile, getSandbox: async () => sandbox, workspaceDigest });
 }
 
 async function seedState(
@@ -152,7 +153,7 @@ async function seedState(
 }
 
 const greenCheck: GoalCheckRun = {
-  signature: 'sig-green',
+  signature: 'sig-green', workspaceDigest: 'fixture',
   passed: true,
   ranAt: '2026-12-11T00:00:00.000Z',
   results: [{ name: 'test', exitCode: 0, output: 'all passed' }],
@@ -302,8 +303,8 @@ test('update_plan applies a legal graph and rejects a stale revision', async () 
 test('run_checks records the honest no-checks outcome when nothing is configured', async () => {
   const store = new InMemoryCodingTaskRunStore();
   const port = makePort(store, 'task-nochecks');
-  const tools = makeTools(port);
   const { harness } = makeFakeSandbox({});
+  const tools = makeTools(port, 'task', harness.sandbox);
 
   const result = await callTool(findTool(tools, 'run_checks'), {}, harness);
   assert.equal(result.output.passed, false);
@@ -317,7 +318,6 @@ test('run_checks records the honest no-checks outcome when nothing is configured
 test('run_checks runs agent-checks.json checks and records the outcome', async () => {
   const store = new InMemoryCodingTaskRunStore();
   const port = makePort(store, 'task-checks');
-  const tools = makeTools(port);
   const { harness } = makeFakeSandbox({
     files: {
       'agent-checks.json': JSON.stringify({
@@ -332,6 +332,7 @@ test('run_checks runs agent-checks.json checks and records the outcome', async (
         ? { exitCode: 1, stdout: '', stderr: 'type error' }
         : { exitCode: 0, stdout: '12 passed' },
   });
+  const tools = makeTools(port, 'task', harness.sandbox);
 
   const result = await callTool(findTool(tools, 'run_checks'), {}, harness);
   assert.equal(result.output.passed, false);
@@ -346,13 +347,13 @@ test('run_checks runs agent-checks.json checks and records the outcome', async (
 test('run_checks auto-discovers a package.json test script and caches it', async () => {
   const store = new InMemoryCodingTaskRunStore();
   const port = makePort(store, 'task-discovery');
-  const tools = makeTools(port);
   const execLog: string[] = [];
   const { harness } = makeFakeSandbox({
     files: { 'package.json': JSON.stringify({ scripts: { test: 'node --test' } }) },
     execHandler: () => ({ exitCode: 0, stdout: 'ok' }),
     execLog,
   });
+  const tools = makeTools(port, 'task', harness.sandbox);
 
   const first = await callTool(findTool(tools, 'run_checks'), {}, harness);
   assert.equal(first.output.passed, true);
@@ -427,7 +428,6 @@ test('mark_task_complete accepts a task-profile job and records evidence', async
 test('mark_task_complete refuses a repo job on the default branch with dirty files', async () => {
   const store = new InMemoryCodingTaskRunStore();
   const port = makePort(store, 'task-git', 'repo');
-  const tools = makeTools(port, 'repo');
   await seedState(port, (previous) => ({ ...previous, graph: verifiedGraph(), lastCheck: greenCheck }));
   const { harness } = makeFakeSandbox({
     execHandler: gitExecHandler({
@@ -439,6 +439,7 @@ test('mark_task_complete refuses a repo job on the default branch with dirty fil
       ahead: {},
     }),
   });
+  const tools = makeTools(port, 'repo', harness.sandbox);
 
   const result = await callTool(findTool(tools, 'mark_task_complete'), { evidence: 'did the thing' }, harness);
   assert.equal(result.output.accepted, false);
@@ -448,7 +449,6 @@ test('mark_task_complete refuses a repo job on the default branch with dirty fil
 test('mark_task_complete accepts a repo job settled on an agent branch with commits', async () => {
   const store = new InMemoryCodingTaskRunStore();
   const port = makePort(store, 'task-git-ok', 'repo');
-  const tools = makeTools(port, 'repo');
   await seedState(port, (previous) => ({ ...previous, graph: verifiedGraph(), lastCheck: greenCheck }));
   const { harness } = makeFakeSandbox({
     execHandler: gitExecHandler({
@@ -460,6 +460,7 @@ test('mark_task_complete accepts a repo job settled on an agent branch with comm
       ahead: { 'agent/fix': 3 },
     }),
   });
+  const tools = makeTools(port, 'repo', harness.sandbox);
 
   const result = await callTool(findTool(tools, 'mark_task_complete'), { evidence: 'did the thing' }, harness);
   assert.equal(result.output.accepted, true);
@@ -472,7 +473,6 @@ test('mark_task_complete accepts a repo job settled on an agent branch with comm
 test('mark_task_complete refuses a repo job with no agent-branch commits', async () => {
   const store = new InMemoryCodingTaskRunStore();
   const port = makePort(store, 'task-git-nocommits', 'repo');
-  const tools = makeTools(port, 'repo');
   await seedState(port, (previous) => ({ ...previous, graph: verifiedGraph(), lastCheck: greenCheck }));
   const { harness } = makeFakeSandbox({
     execHandler: gitExecHandler({
@@ -484,6 +484,7 @@ test('mark_task_complete refuses a repo job with no agent-branch commits', async
       ahead: { 'agent/empty': 0 },
     }),
   });
+  const tools = makeTools(port, 'repo', harness.sandbox);
 
   const result = await callTool(findTool(tools, 'mark_task_complete'), { evidence: 'did the thing' }, harness);
   assert.equal(result.output.accepted, false);
@@ -512,7 +513,6 @@ test('report_blocked records a precise blocker and refuses to re-settle', async 
 test('git_snapshot is a read-only view of the workspace git state', async () => {
   const store = new InMemoryCodingTaskRunStore();
   const port = makePort(store, 'task-snap');
-  const tools = makeTools(port);
   const execLog: string[] = [];
   const { harness } = makeFakeSandbox({
     execHandler: gitExecHandler({
@@ -526,6 +526,7 @@ test('git_snapshot is a read-only view of the workspace git state', async () => 
     }),
     execLog,
   });
+  const tools = makeTools(port, 'task', harness.sandbox);
 
   const result = await callTool(findTool(tools, 'git_snapshot'), {}, harness);
   assert.equal(result.output.isRepo, true);
@@ -540,7 +541,6 @@ test('git_snapshot is a read-only view of the workspace git state', async () => 
 test('assemble_conventions_brief records the brief and is idempotent', async () => {
   const store = new InMemoryCodingTaskRunStore();
   const port = makePort(store, 'task-brief');
-  const tools = makeTools(port);
   const { harness } = makeFakeSandbox({
     files: {
       'README.md': '# Project\nRun pnpm test.',
@@ -556,6 +556,7 @@ test('assemble_conventions_brief records the brief and is idempotent', async () 
       commits: ['abc123 feat: add thing'],
     }),
   });
+  const tools = makeTools(port, 'task', harness.sandbox);
 
   const first = await callTool(findTool(tools, 'assemble_conventions_brief'), {}, harness);
   assert.equal(first.output.assembled, true);
@@ -763,4 +764,31 @@ test('the seam routes to an honest blocked report when no checks exist', async (
   const result = await runGoalGraphSeam(sink, { port, profile: 'task' });
   assert.equal(result.appendedType, 'goal-loop-no-checks');
   assert.match(appends[0].body, /report_blocked/);
+});
+test('checks use the worker sandbox and reject a pass after an untracked edit', async () => {
+  const { workspaceDigest } = await import('../engine/workers/coding-worker/goal-graph/workspace-digest.js');
+  const root = mkdtempSync(join(tmpdir(), 'receipt-'));
+  try {
+    const port = makePort(new InMemoryCodingTaskRunStore(), 'current');
+    await seedState(port, state => ({ ...state, graph: verifiedGraph() }));
+    const execLog: string[] = [];
+    const { sandbox } = makeFakeSandbox({ files: {
+      'agent-checks.json': JSON.stringify({ checks: [{ name: 'verify', command: 'node verify.js' }] }),
+    }, execLog });
+    const tools = makeTools(port, 'task', sandbox, () => workspaceDigest(root));
+    const check = await callTool(findTool(tools, 'run_checks'), {}, { sandbox: null });
+    assert.equal(check.output.passed, true);
+    assert.deepEqual(execLog, ['node verify.js']);
+    writeFileSync(join(root, 'new.js'), 'changed');
+    const result = await callTool(findTool(tools, 'mark_task_complete'), { evidence: 'Ran the project checks' });
+    assert.equal(result.output.accepted, false);
+    assert.match(result.output.reason, /Workspace changed/);
+    assert.equal((await port.read()).lastCheck, null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('same task on independent deliveries never shares a receipt', () => {
+  assert.notEqual(deriveGoalGraphTaskId('test', '/project', 'run-a'), deriveGoalGraphTaskId('test', '/project', 'run-b'));
 });

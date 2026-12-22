@@ -1,6 +1,5 @@
 import type {
   FlueLogger,
-  JsonValue,
   ToolDefinition,
   ToolRunEnvelope,
 } from '@flue/runtime';
@@ -47,5 +46,5 @@ export async function runToolForText(
   if (output === undefined) {
     return '';
   }
-  return JSON.stringify(output satisfies JsonValue);
+  return JSON.stringify(output);
 }

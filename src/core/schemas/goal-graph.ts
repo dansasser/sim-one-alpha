@@ -80,6 +80,8 @@ export const GoalLoopStateSchema = v.object({
   iteration: v.number(),
   noProgressStreak: v.number(),
   lastSignature: v.nullable(v.string()),
+  lastCheckAt: v.optional(v.string()),
+  lastProgress: v.optional(v.string()),
   evidence: v.nullable(v.string()),
   reason: v.nullable(v.string()),
 });
@@ -96,6 +98,7 @@ export type GoalCheckResult = v.InferOutput<typeof GoalCheckResultSchema>;
 
 /** One recorded run_checks result; identical signature means no progress. */
 export const GoalCheckRunSchema = v.object({
+  workspaceDigest: v.optional(v.string()),
   signature: v.string(),
   passed: v.boolean(),
   ranAt: v.string(),

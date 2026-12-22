@@ -98,7 +98,7 @@ export async function createFlueLocalCodingSandbox({
   ...targetInput
 }: CodingSandboxOptions): Promise<CodingSandboxRuntime> {
   const target = resolveCodingWorkspaceTarget(targetInput);
-  const sessionEnv = await local({ cwd: target.workspaceRoot, env }).createSessionEnv({ id: sessionId });
+  const sessionEnv = await local({ cwd: target.workspaceRoot, env }).createSandbox({ id: sessionId });
   return new FlueLocalCodingSandboxRuntime(target, sessionEnv, env);
 }
 

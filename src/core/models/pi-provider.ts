@@ -4,6 +4,7 @@ import {
   type Provider,
 } from '@earendil-works/pi-ai';
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy';
+import { guardReads } from './read-progress.js';
 import { providerContextWindow } from './card-limits.js';
 import type { AgentModelCard } from './types.js';
 
@@ -21,6 +22,7 @@ export function createOpenAICompatibleProvider(options: {
   apiKey: string;
   cards: readonly AgentModelCard[];
 }): Provider<'openai-completions'> {
+  const api = openAICompletionsApi();
   return createProvider({
     id: options.id,
     name: options.name,
@@ -35,7 +37,10 @@ export function createOpenAICompatibleProvider(options: {
       },
     },
     models: options.cards.map((card) => agentModelCardToPiModel(card, options.baseUrl)),
-    api: openAICompletionsApi(),
+    api: {
+      stream: (model, context, options) => api.stream(model, guardReads(context), options),
+      streamSimple: (model, context, options) => api.streamSimple(model, guardReads(context), options),
+    },
   });
 }
 

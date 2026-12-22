@@ -90,7 +90,9 @@ test('coding worker owns its nested delegates and host sandbox', () => {
   );
 
   assert.match(source, /useSubagent\(/);
-  assert.match(source, /useSandbox\(local\(/);
+  assert.match(source, /useSandbox\(\{ \.\.\.local\(/);
+  assert.match(source, /tools: \(\) => \[\]/);
+  assert.match(source, /createFlueLocalCodingSandbox\(/);
   assert.match(source, /resolveCodingWorkerWorkspaceRoot\(process\.env\)/);
   assert.match(source, /runtimeCodingWorkerGithubMcp = await prepareCodingWorkerGithubMcp/);
   assert.match(source, /githubMcp: runtimeCodingWorkerGithubMcp/);
