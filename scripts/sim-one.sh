@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -92,7 +93,12 @@ with tempfile.TemporaryDirectory(prefix='.sim-one-stage-', dir=root.parent) as t
     shutil.copyfile(stage / 'sim-one.config.example', owner)
     owner.chmod(0o600)
     subprocess.run([stage / 'sim-one', '--help'], stdout=subprocess.DEVNULL, check=True)
-    subprocess.run([stage / 'sim-one', '--smoke-startup'], stdout=subprocess.DEVNULL, check=True)
+    # Never check against another installation's gateway on the default port.
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', 0))
+        port = str(probe.getsockname()[1])
+    subprocess.run([stage / 'sim-one', '--port', port, '--smoke-startup'],
+                   stdout=subprocess.DEVNULL, check=True)
     if not args.upgrade:
         fresh = Path(tmp) / 'fresh'
         fresh.mkdir()
