@@ -14,11 +14,34 @@ test('DuckDuckGo is selectable without credentials and keeps snippets bound to t
     return new Response(`
       <a class="result-link" href="https://missing.example/">Missing</a>
       <a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fsource.example%2F" class='result-link'>A &amp; B</a>
-      <td class="result-snippet">Proof <b>here</b>.</td>
+      <table><tr><td class="result-snippet">Proof <b>here</b>.</td></tr></table>
     `);
   });
   const sources = await provider.retrieve(query);
   assert.deepEqual(sources.map(s => [s.title, s.content, s.metadata?.url]), [['A & B', 'Proof here.', 'https://source.example/']]);
+});
+
+test('Lite reads text and URL entities once, including formatted text and Unicode', async () => {
+  const provider = new DuckDuckGoSearchProvider(async () => new Response(`
+    <table><tr><td><a class="result-link" href="https://example.org/?a=1&amp;b=2">A &amp;lt; B</a></td></tr>
+    <tr><td class="result-snippet">One <b>two</b> &amp;#65; &#x1F30D;</td></tr></table>
+  `));
+  const [source] = await provider.retrieve(query);
+  assert.equal(source.title, 'A &lt; B');
+  assert.equal(source.content, 'One two &#65; 🌍');
+  assert.equal(source.metadata?.url, 'https://example.org/?a=1&b=2');
+});
+
+test('HTML results ignore non-visible elements and keep visible text in order', async () => {
+  const provider = new DuckDuckGoSearchProvider(async url => String(url).includes('lite.')
+    ? new Response('', { status: 202 })
+    : new Response(`
+      <a class="result__a" href="https://example.org/">First <em>result</em></a>
+      <a class="result__snippet">Before <style>hidden</style><script>ignored</script> after</a>
+    `));
+  const [source] = await provider.retrieve(query);
+  assert.equal(source.title, 'First result');
+  assert.equal(source.content, 'Before after');
 });
 
 test('HTML endpoint respects result boundaries and challenges fail without evidence', async () => {

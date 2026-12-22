@@ -1,3 +1,4 @@
+import domino from '@mixmark-io/domino';
 import type { RagQuery, RetrievedContext } from '../../core/types/index.js';
 import { publicUrl, readPublicPage } from './public-page.js';
 import type { RagProvider } from './providers.js';
@@ -20,21 +21,6 @@ const MAX_RESULTS = 3;
 const RESULT_CAP = 3_000;
 const FETCH_TIMEOUT_MS = 30_000;
 const USER_AGENT = 'SIM-ONE Research/1.0';
-
-function decodeEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;/g, "'")
-    .replace(/&#(\d+);/g, (_, d: string) => String.fromCharCode(Number(d)))
-    .replace(/&nbsp;/g, ' ');
-}
-
-function stripTags(s: string): string {
-  return decodeEntities(s.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim();
-}
 
 /** DuckDuckGo result links are often redirects: /l/?uddg=<encoded>&rut=... */
 function unwrapDdgUrl(href: string): string {
@@ -65,28 +51,29 @@ function isAdOrInternal(href: string): boolean {
 function parseResults(html: string, lite: boolean): SearchResult[] {
   const results: SearchResult[] = [];
   let pending: Pick<SearchResult, 'title' | 'url'> | undefined;
-  for (const match of html.matchAll(/<(a|td(?=[^>]*result-snippet))\b([^>]*)>([\s\S]*?)<\/\1>/gi)) {
-    const [, tag, attrs, body] = match;
-    if (tag === 'a' && !attrs.includes('result__snippet')) {
-      readTitle(attrs, body);
-    } else if (pending && attrs.includes(lite ? 'result-snippet' : 'result__snippet')) {
-      const snippet = stripTags(body);
-      if (snippet) results.push({ ...pending, snippet });
+  // Use the page reader's HTML parser for both text and attributes. The
+  // DOM decodes character references once and does not execute scripts.
+  const doc = domino.createDocument(html);
+  for (const hidden of Array.from(doc.querySelectorAll('script, style, template, noscript'))) {
+    hidden.parentNode?.removeChild(hidden);
+  }
+  const titleSelector = lite ? 'a.result-link' : 'a.result__a';
+  const snippetSelector = lite ? 'td.result-snippet' : 'a.result__snippet';
+  for (const node of Array.from(doc.querySelectorAll(titleSelector + ', ' + snippetSelector))) {
+    const text = (node.textContent ?? '').replace(/\s+/g, ' ').trim();
+    if (node.classList.contains(lite ? 'result-link' : 'result__a')) {
+      pending = undefined;
+      const href = node.getAttribute('href') ?? '';
+      const url = unwrapDdgUrl(href);
+      if (!text || isAdOrInternal(href) || !/^https?:\/\//i.test(url) || url.includes('duckduckgo.com/l/')) continue;
+      pending = { title: text, url };
+    } else if (pending) {
+      if (text) results.push({ ...pending, snippet: text });
       pending = undefined;
     }
     if (results.length >= MAX_RESULTS) break;
   }
   return results;
-
-  function readTitle(attrs: string, body: string) {
-    if (!attrs.includes(lite ? 'result-link' : 'result__a')) return;
-    pending = undefined;
-    const href = decodeEntities(attrs.match(/href=["']([^"']+)["']/i)?.[1] ?? '');
-    const url = unwrapDdgUrl(href);
-    const title = stripTags(body);
-    if (!title || isAdOrInternal(href) || !/^https?:\/\//i.test(url) || url.includes('duckduckgo.com/l/')) return;
-    pending = { title, url };
-  }
 }
 
 const ENDPOINTS: DdgEndpoint[] = [
