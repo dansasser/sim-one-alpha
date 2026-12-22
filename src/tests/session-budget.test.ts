@@ -142,7 +142,9 @@ function conversationSnapshot(): FlueConversationSnapshot {
         submissionId: 'submission-1',
         metadata: {
           simOne: {
-            usage: { input: 1_000, output: 200, cacheRead: 0, cacheWrite: 0, totalTokens: 1_200 },
+            modelSpecifier: minimaxM3Card.specifier,
+            lastContextTokens: 1_200,
+            usage: { input: 10_000, output: 200, cacheRead: 0, cacheWrite: 0, totalTokens: 10_200 },
           },
         },
         parts: [{ type: 'text', text: 'Hi there.', state: 'done' }],
@@ -150,3 +152,19 @@ function conversationSnapshot(): FlueConversationSnapshot {
     ],
   };
 }
+
+
+test('a provider switch keeps history and drops the previous context measurement', () => {
+  const snapshot = conversationSnapshot();
+  const report = () => deriveSessionBudgetStateFromSnapshots({
+    sessionId: 'support', modelSpecifier: 'other/model', snapshots: [snapshot], compactions: 0,
+  });
+  const estimate = report().estimatedHistoryTokens;
+  assert.ok(estimate > 0 && estimate < 1200);
+  assert.equal(report().turns, 1);
+  snapshot.messages[1]!.metadata = { simOne: {
+    modelSpecifier: 'other/model', lastContextTokens: null, usage: { totalTokens: 20_000 },
+  } };
+  assert.equal(report().estimatedHistoryTokens, estimate);
+  assert.equal(snapshot.messages.length, 2);
+});

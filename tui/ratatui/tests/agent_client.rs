@@ -125,7 +125,7 @@ fn extracts_submission_correlation_metadata_from_agent_response() {
     thread::spawn(move || {
         let (mut stream, _) = listener.accept().expect("client should connect");
         let _ = read_http_request(&mut stream);
-        let body = r#"{"result":{"text":"correlated response"},"submission":{"id":"submission-42"},"offset":"0000000000000000_0000000000000042","contextUsage":{"available":true,"usedTokens":250,"capacityTokens":1000}}"#;
+        let body = r#"{"result":{"text":"correlated response"},"submission":{"id":"submission-42"},"offset":"0000000000000000_0000000000000042","contextUsage":{"available":true,"modelSpecifier":"example/chat","usedTokens":250,"capacityTokens":1000}}"#;
         write!(
             stream,
             "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -152,6 +152,7 @@ fn extracts_submission_correlation_metadata_from_agent_response() {
     assert_eq!(
         response.context_usage,
         Some(AgentContextUsage::Authoritative {
+            model: Some("example/chat".into()),
             used_tokens: 250,
             total_capacity: 1_000,
         })

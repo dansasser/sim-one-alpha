@@ -146,7 +146,7 @@ export function deriveSessionBudgetStateFromSnapshots(input: {
   compactions?: number;
 }): SessionBudgetState {
   const estimated = estimateConversationTokens(input.snapshots);
-  const providerReported = readConversationUsageTokens(input.snapshots);
+  const providerReported = readConversationUsageTokens(input.snapshots, input.modelSpecifier);
   const compactionSubmissions = new Set(input.snapshots.flatMap(
     (snapshot) => snapshot.messages
       .filter((message) => message.signal?.tagName === 'session_compaction')

@@ -108,27 +108,29 @@ export function estimateConversationTokens(snapshots: readonly FlueConversationS
   );
 }
 
-export function readConversationUsageTokens(snapshots: readonly FlueConversationSnapshot[]): number {
-  let maximum = 0;
-  for (const snapshot of snapshots) {
-    for (const message of snapshot.messages) {
-      const usage = readNestedUsage(message.metadata);
-      maximum = Math.max(maximum, usage);
+// Response usage aggregates all sampling calls, including retries. It is
+// not the size of a context window. Historical responses and other models
+// remain in the transcript but cannot supply the active model's meter.
+export function readConversationUsageTokens(
+  snapshots: readonly FlueConversationSnapshot[], modelSpecifier?: string,
+): number {
+  for (const snapshot of [...snapshots].reverse()) {
+    for (const message of [...snapshot.messages].reverse()) {
+      const meta = message.metadata?.simOne;
+      if (!isRecord(meta)) continue;
+      // Legacy single-turn snapshots predate both the model tag and
+      // tool counter. Keep their original provider measurement.
+      if (!('modelSpecifier' in meta) && !('toolCallCount' in meta) && !('lastContextTokens' in meta)) {
+        const usage = isRecord(meta.usage) ? meta.usage : undefined;
+        return Math.max(readTokenCount(usage?.totalTokens),
+          readTokenCount(usage?.input) + readTokenCount(usage?.output)
+          + readTokenCount(usage?.cacheRead) + readTokenCount(usage?.cacheWrite));
+      }
+      if (modelSpecifier && meta.modelSpecifier !== modelSpecifier) return 0;
+      return readTokenCount(meta.lastContextTokens);
     }
   }
-  return maximum;
-}
-
-function readNestedUsage(metadata: Record<string, unknown> | undefined): number {
-  const simOne = isRecord(metadata?.simOne) ? metadata.simOne : undefined;
-  const usage = isRecord(simOne?.usage) ? simOne.usage : undefined;
-  return Math.max(
-    readTokenCount(usage?.totalTokens),
-    readTokenCount(usage?.input)
-      + readTokenCount(usage?.output)
-      + readTokenCount(usage?.cacheRead)
-      + readTokenCount(usage?.cacheWrite),
-  );
+  return 0;
 }
 
 function readTokenCount(value: unknown): number {

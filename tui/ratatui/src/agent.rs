@@ -10,10 +10,11 @@ const AGENT_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const SESSION_LIFECYCLE_READ_TIMEOUT: Duration = Duration::from_secs(10);
 const LOCAL_TUI_SCOPE_ID: &str = "local-tui";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AgentContextUsage {
     Unavailable,
     Authoritative {
+        model: Option<String>,
         used_tokens: u64,
         total_capacity: u64,
     },
@@ -370,7 +371,19 @@ fn extract_context_usage(value: &serde_json::Value) -> Option<AgentContextUsage>
             if total_capacity == 0 {
                 Some(AgentContextUsage::Unavailable)
             } else {
+                let model = context_usage
+                    .get("modelSpecifier")
+                    .and_then(serde_json::Value::as_str)
+                    .filter(|name| {
+                        !name.is_empty()
+                            && name.len() <= 128
+                            && name
+                                .bytes()
+                                .all(|b| b.is_ascii_alphanumeric() || b"-/_.:".contains(&b))
+                    })
+                    .map(str::to_owned);
                 Some(AgentContextUsage::Authoritative {
+                    model,
                     used_tokens: used_tokens.min(total_capacity),
                     total_capacity,
                 })

@@ -391,6 +391,7 @@ pub struct App {
     startup_phase: StartupPhase,
     startup_attach_stream: bool,
     context_usage: ContextUsageState,
+    context_model: Option<String>,
 }
 
 #[derive(Debug)]
@@ -723,6 +724,7 @@ impl App {
             startup_phase: StartupPhase::Idle,
             startup_attach_stream: false,
             context_usage: ContextUsageState::Unavailable,
+            context_model: None,
         };
         app.rebuild_transcript_render_cache();
         app.jump_to_tail();
@@ -1379,6 +1381,7 @@ impl App {
     }
 
     pub fn set_authoritative_context_usage(&mut self, used_tokens: u64, total_capacity: u64) {
+        self.context_model = None;
         self.context_usage = if total_capacity == 0 {
             ContextUsageState::Unavailable
         } else {
@@ -1397,11 +1400,16 @@ impl App {
         match context_usage {
             Some(AgentContextUsage::Unavailable) => {
                 self.context_usage = ContextUsageState::Unavailable;
+                self.context_model = None;
             }
             Some(AgentContextUsage::Authoritative {
+                model,
                 used_tokens,
                 total_capacity,
-            }) => self.set_authoritative_context_usage(used_tokens, total_capacity),
+            }) => {
+                self.set_authoritative_context_usage(used_tokens, total_capacity);
+                self.context_model = model;
+            }
             None => {}
         }
     }
@@ -1431,9 +1439,17 @@ impl App {
             runtime.push(format!("last: {event_type}"));
         }
 
+        // Display the backend associated with this session budget. The
+        // gateway may estimate context from history if usage is incomplete.
+        let estimate = if let Some(model) = &self.context_model {
+            runtime.insert(2, format!("model: {model}"));
+            "~"
+        } else {
+            ""
+        };
         let context = self.context_usage.remaining_percent().map_or_else(
             || "context: unavailable".to_string(),
-            |remaining| format!("context: {remaining}% remaining"),
+            |remaining| format!("context: {estimate}{remaining}% remaining"),
         );
 
         StatusFields {
@@ -2420,6 +2436,7 @@ impl App {
         self.message_submissions.clear();
         self.tool_submissions.clear();
         self.context_usage = ContextUsageState::Unavailable;
+        self.context_model = None;
         if had_stream {
             self.stream_status = StreamStatus::Connecting;
             self.start_stream();
@@ -2467,6 +2484,7 @@ impl App {
         self.message_submissions.clear();
         self.tool_submissions.clear();
         self.context_usage = ContextUsageState::Unavailable;
+        self.context_model = None;
         self.stream_status = StreamStatus::NotAttached;
         self.transcript_document = TranscriptDocument::default();
         self.transcript_selection = None;

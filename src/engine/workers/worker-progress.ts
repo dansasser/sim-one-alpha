@@ -82,11 +82,12 @@ export function projectProgress(taskId: string, name: string, result: unknown): 
   return event;
 }
 
-export function withProgress(tool: ToolDefinition, taskId: string, publish?: (event: WorkerProgress) => void): ToolDefinition {
+export function withProgress(tool: ToolDefinition, identity: string | (() => string), publish?: (event: WorkerProgress) => void): ToolDefinition {
   if (!publish || !stages.has(tool.name)) return tool;
   return {
     ...tool,
     async run(ctx) {
+      const taskId = typeof identity === 'function' ? identity() : identity;
       if (tool.name === 'run_checks') publish({ taskId, stage: 'checking' });
       if (tool.name === 'web_research') publish({ taskId, stage: 'searching' });
       let result;

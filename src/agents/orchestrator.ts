@@ -1,5 +1,7 @@
 'use agent';
 
+import { attemptModel, usageCoverage } from '../engine/session/execution.js';
+
 import {
   type AgentProps,
   type McpConnectionDefinition,
@@ -135,8 +137,7 @@ export function createOrchestratorComposition(
     env,
     runtimeCapabilities,
   );
-  const models = configureRuntimeModels(env);
-  const selectedModelCard = models.selectedModelCard;
+  const selectedModelCard = attemptModel(() => configureRuntimeModels(env).selectedModelCard);
   const runtimeRoot = resolveGoromboRuntimeRoot({ env });
   const runtimePaths = createGoromboRuntimePaths(runtimeRoot);
 
@@ -397,6 +398,7 @@ export function Orchestrator(_props: AgentProps): string {
     simOne: {
       modelSpecifier: composition.model,
       usage: response.usage,
+      ...usageCoverage(),
       toolCallCount: response.toolCalls.length,
       ...(codingVerification.length ? { codingVerification } : {}),
     },

@@ -24,6 +24,7 @@ import {
   resolveWorkspaceDirectory,
 } from '../../../workspace-loader.js';
 import { calculateContextBudget } from '../../../engine/session/context-budget.js';
+import { workerInvocation } from '../../session/execution.js';
 import { randomUUID } from 'node:crypto';
 import { type WorkerProgress, withProgress } from '../worker-progress.js';
 import { createWebResearchTool, webResearchTool } from '../../tools/web-research-tool.js';
@@ -142,18 +143,28 @@ function mountResearcherExecutionCore(
 ): string {
   // An appended signal changes useDelivery(). Keep the same task across
   // those renders, and allocate a new identity for each actual delivery.
-  let invocation: string = randomUUID();
+  let invocation: string | undefined;
   if (!delegate) {
     const [id, setId] = usePersistentState<string>('research-invocation', '');
     useAgentStart(() => setId(randomUUID()));
-    if (id) invocation = id;
+    invocation = id || randomUUID();
   }
   const env = delegate?.env ?? process.env;
   const { workspaceRoot, stateRoot } = researchScope(env, delegate?.scopeId ?? 'direct');
   const budgets = resolveResearchBudgets(env);
-  const taskId = deriveResearchTaskId(invocation, workspaceRoot);
-  const workspace = researchWorkspace(workspaceRoot, taskId);
-  const port = createResearchStatePort({ taskId, stateRoot, workspaceRoot, budgets });
+  // Defer binding until Flue has attached the durable child conversation.
+  let bound: ReturnType<typeof createResearchStatePort> | undefined;
+  const run = () => bound ??= createResearchStatePort({
+    taskId: deriveResearchTaskId(invocation ?? workerInvocation(), workspaceRoot),
+    stateRoot, workspaceRoot, budgets,
+  });
+  const taskId = () => run().taskId;
+  const port: ReturnType<typeof createResearchStatePort> = {
+    get taskId() { return taskId(); },
+    read: () => run().read(),
+    mutate: update => run().mutate(update),
+    setReportPath: path => run().setReportPath(path),
+  };
 
   const knowledge = delegate?.eventId ? useKnowledge(
     createKnowledgeTools('researcher', env, () => delegate.eventId),
@@ -176,7 +187,7 @@ function mountResearcherExecutionCore(
     useTool(withProgress(bound, taskId, delegate?.onProgress));
   }
 
-  for (const tool of createResearchTools({ port, workspace })) {
+  for (const tool of createResearchTools({ port, get workspace() { return researchWorkspace(workspaceRoot, taskId()); } })) {
     useTool(withProgress(tool, taskId, delegate?.onProgress));
   }
 
@@ -185,7 +196,7 @@ function mountResearcherExecutionCore(
   if (!delegate) {
     mountResearcherMcpConnections(composition.mcpConnections);
     useAgentFinish(async (ctx) => {
-      await runResearchSeam(ctx, { port, budgets, workspace });
+      await runResearchSeam(ctx, { port, budgets, workspace: researchWorkspace(workspaceRoot, taskId()) });
     });
   }
 

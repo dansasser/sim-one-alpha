@@ -16,7 +16,8 @@ import {
   useSubagent,
   useTool,
 } from '@flue/runtime';
-import { randomUUID } from 'node:crypto';
+import { workerInvocation } from '../../session/execution.js';
+import { resolveGoalLoopBudgets } from './goal-graph/goal-graph-state.js';
 import { createFlueLocalCodingSandbox } from './tools/sandbox-runtime.js';
 import { resolveCodingWorkspaceTarget } from './repo/workspace-target.js';
 import { workspaceDigest } from './goal-graph/workspace-digest.js';
@@ -60,6 +61,7 @@ import { createCodingRepoWorkflowTools } from '../../../engine/workers/coding-wo
 import { createCodingWorkerLoopDelegate } from '../../../engine/workers/coding-worker/workflow/loop.js';
 import type { CodingWorkspaceTargetInput } from '../../../engine/workers/coding-worker/repo/workspace-target.js';
 import {
+  detectGoalLoopProfile,
   resolveGoalGraphRunContext,
   type GoalGraphRunContext,
 } from '../../../engine/workers/coding-worker/goal-graph/goal-graph-context.js';
@@ -214,7 +216,7 @@ export function createCodingWorkerSubagent(
         workspaceRoot,
         stateRoot,
         target: options,
-        sessionId: randomUUID(),
+        sessionId: workerInvocation,
         delegate: true,
         ...(options.goalGraphProfile ? { profile: options.goalGraphProfile } : {}),
         ...(options.goalGraphBudgets ? { budgets: options.goalGraphBudgets } : {}),
@@ -238,7 +240,7 @@ function mountCodingWorkerGoalGraphCore(
   options: {
     workspaceRoot: string;
     stateRoot: string;
-    sessionId: string;
+    sessionId: string | (() => string);
     target?: CodingWorkerSubagentOptions;
     delegate?: boolean;
     profile?: GoalLoopBudgetProfile;
@@ -250,24 +252,29 @@ function mountCodingWorkerGoalGraphCore(
   const delivery = useDelivery();
   const target = resolveCodingWorkspaceTarget({ ...options.target, workspaceRoot: options.workspaceRoot });
   let sandbox: ReturnType<typeof createFlueLocalCodingSandbox> | undefined;
+  const sessionId = () => typeof options.sessionId === 'string' ? options.sessionId : options.sessionId();
   const getSandbox = () => sandbox ??= createFlueLocalCodingSandbox({
     workspaceRoot: target.workspaceRoot,
     targetKind: target.targetKind,
     ...(target.targetKind === 'workspace' ? {} : { projectRelativePath: target.projectRelativePath }),
-    sessionId: options.sessionId,
+    sessionId: sessionId(),
     env: withoutGithubCredentials(options.target?.env),
   });
-  const context: GoalGraphRunContext = resolveGoalGraphRunContext({
+  // Flue resolves delegate definitions before it opens (or reattaches)
+  // the child. Only tool execution has the trusted child conversation ID.
+  const profile = options.profile ?? detectGoalLoopProfile(target.scopePath);
+  const budgets = resolveGoalLoopBudgets(profile, options.budgets);
+  let bound: GoalGraphRunContext | undefined;
+  const context = () => bound ??= resolveGoalGraphRunContext({
     goalText: delivery.body,
     workspaceRoot: target.scopePath,
     stateRoot: options.stateRoot,
-    sessionId: options.sessionId,
-    ...(options.profile ? { profile: options.profile } : {}),
-    ...(options.budgets ? { budgets: options.budgets } : {}),
+    sessionId: sessionId(),
+    profile, budgets,
     ...(options.store ? { store: options.store } : {}),
   });
 
-  const progress = (tool: ToolDefinition) => withProgress(tool, context.taskId, options.target?.onProgress);
+  const progress = (tool: ToolDefinition) => withProgress(tool, () => context().taskId, options.target?.onProgress);
   const hasProject = Boolean(options.target?.memoryProjectId || options.target?.projectId ||
     options.target?.projectRelativePath || options.target?.projectSlug || options.target?.repoPath);
   mountCodingWorkerComposition(composition, progress, hasProject);
@@ -278,9 +285,12 @@ function mountCodingWorkerGoalGraphCore(
     getSandbox,
     workspaceDigest: () => workspaceDigest(target.scopePath),
     delegate: options.delegate,
-    port: context.port,
-    profile: context.profile,
-    budgets: context.budgets,
+    port: {
+      read: () => context().port.read(),
+      mutate: update => context().port.mutate(update),
+    },
+    profile,
+    budgets,
   })) {
     useTool(progress(tool));
   }
@@ -292,16 +302,16 @@ function mountCodingWorkerGoalGraphCore(
   // the goal loop at each verification boundary.
   if (!options.delegate) useAgentFinish(async (ctx) => {
     await runGoalGraphSeam(ctx, {
-      port: context.port,
-      profile: context.profile,
-      budgets: context.budgets,
+      port: context().port,
+      profile,
+      budgets,
     });
   });
 
   return [
     knowledge && knowledge + ' Consult background once. For current source use coding_repo_read_file. After passing checks verify the graph and call mark_task_complete.',
     ...createCodingWorkerBaseInstructionBlocks(),
-    createGoalGraphLoopContractBlock(context.profile, context.budgets),
+    createGoalGraphLoopContractBlock(profile, budgets),
     hasProject ? 'Project task memory is available for this workspace.' :
       'This is a scratch workspace. Track work with update_plan only. Project memory is unavailable.',
   ].join('\n\n');

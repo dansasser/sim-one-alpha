@@ -220,6 +220,7 @@ fn agent_reply_context_projection_updates_the_status_meter() {
                 command_name: None,
                 session_created: None,
                 context_usage: Some(AgentContextUsage::Authoritative {
+                    model: Some("example/chat".into()),
                     used_tokens: 250,
                     total_capacity: 1_000,
                 }),
@@ -231,7 +232,13 @@ fn agent_reply_context_projection_updates_the_status_meter() {
     app.handle_event(AppEvent::Submit);
     wait_for_agent(&mut app);
 
-    assert_eq!(app.status_fields().context, "context: 75% remaining");
+    assert_eq!(app.status_fields().context, "context: ~75% remaining");
+    assert!(app
+        .status_fields()
+        .runtime
+        .contains(&"model: example/chat".into()));
+    app.set_authoritative_context_usage(0, 0);
+    assert!(!app.status_text().contains("example/chat"));
 }
 
 #[test]

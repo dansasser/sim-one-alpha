@@ -327,6 +327,31 @@ Available agentic-chat card keys:
 
 Ollama Cloud uses `https://ollama.com/v1` unless `OLLAMA_CLOUD_BASE_URL` is set. A Codex Brain URL must include the OpenAI-compatible `/v1` base path.
 
+### Switch backends in an existing session
+
+Configure credentials for the providers you plan to use in the owner's
+`sim-one.config`. Restart the gateway if you changed its environment.
+Once the current task settles, change `models.primary` in the active
+`gorombo.config.json` and save the file. Send the next message in the same
+session. For example, switch from `connect-brain-astra` to
+`qwen4-35b-a3b-512k-gorombo-connect` and back. The TUI shows the configured
+model next to the session after a reply. A tilde marks a context estimate.
+
+SIM-ONE keeps the session ID, generation, protocol state, transcript, tool
+results and worker records locally. Flue runs the current submission on one
+model and reattaches a recovered worker to its saved child conversation.
+A new assignment has its own worker record even if the prompt is identical.
+Provider-side threads and caches are optional. Their IDs never select a
+SIM-ONE session. An explicit switch sends relevant existing context to the
+selected provider, so choose a provider appropriate for the project.
+
+Use `/resume` or `sim-one --session <id>` after a restart. Switching cards
+does not start a new session or request compaction. The selected card's
+context limit still applies. Smaller models may need a compacted history,
+and model capabilities such as vision can differ.
+
+### Provider credentials
+
 The runtime validates credentials for both selected cards at startup. The shipped primary and backup therefore require an Ollama Cloud key plus both Codex Brain values. Remove `models.backup` or select another configured backup when only one provider is available.
 
 Model selection belongs in the source seed and its generated runtime copy. Raw provider/model specifiers and the legacy `GOROMBO_MODEL`, `GOROMBO_MODEL_BACKUP`, and `GOROMBO_CONFIG_PATH` environment variables are not supported.
