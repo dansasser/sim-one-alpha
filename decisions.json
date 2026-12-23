@@ -240,6 +240,67 @@
         "review-architecture-security",
         "integrate-and-repair"
       ]
+    },
+    {
+      "id": "d17-client-binding",
+      "title": "D17 Client integration",
+      "question": "Which Pi Kit surface and maintenance location should SIM-ONE adopt?",
+      "status": "open",
+      "source_path": "doc/decisions/d17-client-binding.md",
+      "affected_nodes": [
+        "pi-runner"
+      ]
+    },
+    {
+      "id": "d18-identity-migration",
+      "title": "D18 Session ownership and migration",
+      "question": "How should an existing TUI owner grant access to a project, session and knowledge collection?",
+      "status": "open",
+      "source_path": "doc/decisions/d18-identity-migration.md",
+      "affected_nodes": [
+        "pi-identity",
+        "pi-knowledge"
+      ]
+    },
+    {
+      "id": "d19-turn-control",
+      "title": "D19 Concurrency and stop",
+      "question": "What happens to competing sends and who may stop an active conversation?",
+      "status": "open",
+      "source_path": "doc/decisions/d19-turn-control.md",
+      "affected_nodes": [
+        "pi-send"
+      ]
+    },
+    {
+      "id": "d20-remote-access",
+      "title": "D20 Remote device access",
+      "question": "Which client, host topology and authenticated transport may a paired phone use?",
+      "status": "open",
+      "source_path": "doc/decisions/d20-remote-access.md",
+      "affected_nodes": [
+        "pi-phone"
+      ]
+    },
+    {
+      "id": "d21-alerts",
+      "title": "D21 Optional alerts",
+      "question": "Should the paired client receive native notifications and through which approved service?",
+      "status": "open",
+      "source_path": "doc/decisions/d21-alerts.md",
+      "affected_nodes": [
+        "pi-alerts"
+      ]
+    },
+    {
+      "id": "d22-distribution",
+      "title": "D22 Packaging and distribution",
+      "question": "Which targets, upstream rights and release responsibilities are approved for distribution?",
+      "status": "open",
+      "source_path": "doc/decisions/d22-distribution.md",
+      "affected_nodes": [
+        "pi-package"
+      ]
     }
   ]
 }

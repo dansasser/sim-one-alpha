@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: 77e3088fd92481c1c5c2249d9e60ba443460afb8079649350bea7b26cb8ad0d1 -->
+<!-- development-graph-sha256: 9d59dbf458c2b7892235cff1cda93b358ce5de74803ae97742740c7371d357a3 -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,16 +9,16 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `88` |
+| Graph version | `89` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
 | Project root | `.` |
-| Context version | `research-qa-orchestration:2026-12-11` |
+| Context version | `pi-kit-integration:2026-12-22` |
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `77e3088fd92481c1c5c2249d9e60ba443460afb8079649350bea7b26cb8ad0d1` |
+| Canonical checksum | `9d59dbf458c2b7892235cff1cda93b358ce5de74803ae97742740c7371d357a3` |
 
 ## Flow
 
@@ -130,6 +130,28 @@ flowchart TD
     n_implement_goal_graph_subagent_disposition["Implement Goal-Graph Subagent Disposition\\n(work / planned)"]
     n_implement_research_agent_integration["Implement Research-Agent Integration\\n(work / planned)"]
     n_implement_qa_agent_integration["Implement QA-Agent Integration\\n(work / planned)"]
+    n_pi_discovery["Reconcile Pi Kit sources\\n(work / planned)"]
+    n_pi_spec["Specify shared desktop and mobile sessions\\n(work / planned)"]
+    n_pi_authorize_probe{{"Review offline Pi Kit experiment\\n(human_gate / needs_human)"}}
+    n_pi_authorize_build{{"Review proposed Pi Kit implementation\\n(human_gate / needs_human)"}}
+    n_pi_probe["A0 | Reproduce baseline and test isolated replay\\n(work / planned)"]
+    n_pi_identity["G1 · A1 | Bind session ownership\\n(work / planned)"]
+    n_pi_knowledge["G2 · A1 | Preserve authorized retrieval\\n(work / planned)"]
+    n_pi_gateway["G3 · A2 | Expose recoverable reads\\n(work / planned)"]
+    n_pi_runner["G4 · A3 | Render one real authorized session\\n(work / planned)"]
+    n_pi_send["G5 · A4 | Admit and reconcile turns\\n(work / planned)"]
+    n_pi_controls["G5b · B5 | Enforce action decisions\\n(work / planned)"]
+    n_pi_desktop["G6 · A5–A6 | Complete the local browser flow\\n(work / planned)"]
+    n_pi_phone["G7 · B1–B2 | Prove physical handoff\\n(work / planned)"]
+    n_pi_alerts["G7a · B4 | Qualify optional notifications\\n(work / planned)"]
+    n_pi_package["G8 · B3 | Qualify desktop packaging\\n(work / planned)"]
+    n_pi_verify(["G9 | Review cross-device continuity\\n(verification / planned)"])
+    n_resolve_d17_client_binding{"Resolve D17 Client integration\\n(decision / needs_human)"}
+    n_resolve_d18_identity_migration{"Resolve D18 Session ownership and migration\\n(decision / needs_human)"}
+    n_resolve_d19_turn_control{"Resolve D19 Concurrency and stop\\n(decision / needs_human)"}
+    n_resolve_d20_remote_access{"Resolve D20 Remote device access\\n(decision / needs_human)"}
+    n_resolve_d21_alerts{"Resolve D21 Optional alerts\\n(decision / needs_human)"}
+    n_resolve_d22_distribution{"Resolve D22 Packaging and distribution\\n(decision / needs_human)"}
     n_baseline_context -- "consumes" --> n_install_dependencies
     n_install_dependencies -- "consumes" --> n_fetch_embedding_model
     n_install_dependencies -- "consumes" --> n_build_wasm_memory
@@ -1037,6 +1059,162 @@ flowchart TD
     n_plan_implementation -. "invalidates" .-> n_implement_qa_agent_integration
     n_approve_beta_release_contract -- "consumes" --> n_implement_qa_agent_integration
     n_approve_beta_release_contract -- "approves" --> n_implement_qa_agent_integration
+    n_baseline_context -- "consumes" --> n_pi_discovery
+    n_verify_release_reconciliation_specifications -- "consumes" --> n_pi_authorize_probe
+    n_verify_release_reconciliation_specifications -- "validates" --> n_pi_authorize_probe
+    n_verify_release_reconciliation_specifications -- "consumes" --> n_pi_authorize_build
+    n_verify_release_reconciliation_specifications -- "validates" --> n_pi_authorize_build
+    n_pi_authorize_probe -- "consumes" --> n_pi_probe
+    n_pi_authorize_probe -- "approves" --> n_pi_probe
+    n_pi_probe -- "consumes" --> n_pi_identity
+    n_pi_authorize_build -- "consumes" --> n_pi_identity
+    n_pi_authorize_build -- "approves" --> n_pi_identity
+    n_plan_implementation -- "consumes" --> n_pi_identity
+    n_pi_identity -- "consumes" --> n_pi_knowledge
+    n_pi_authorize_build -- "consumes" --> n_pi_knowledge
+    n_pi_authorize_build -- "approves" --> n_pi_knowledge
+    n_plan_implementation -- "consumes" --> n_pi_knowledge
+    n_pi_identity -- "consumes" --> n_pi_gateway
+    n_pi_authorize_build -- "consumes" --> n_pi_gateway
+    n_pi_authorize_build -- "approves" --> n_pi_gateway
+    n_plan_implementation -- "consumes" --> n_pi_gateway
+    n_pi_gateway -- "consumes" --> n_pi_runner
+    n_pi_authorize_build -- "consumes" --> n_pi_runner
+    n_pi_authorize_build -- "approves" --> n_pi_runner
+    n_plan_implementation -- "consumes" --> n_pi_runner
+    n_pi_knowledge -- "consumes" --> n_pi_send
+    n_pi_runner -- "consumes" --> n_pi_send
+    n_pi_authorize_build -- "consumes" --> n_pi_send
+    n_pi_authorize_build -- "approves" --> n_pi_send
+    n_plan_implementation -- "consumes" --> n_pi_send
+    n_pi_send -- "consumes" --> n_pi_controls
+    n_pi_authorize_build -- "consumes" --> n_pi_controls
+    n_pi_authorize_build -- "approves" --> n_pi_controls
+    n_plan_implementation -- "consumes" --> n_pi_controls
+    n_pi_controls -- "consumes" --> n_pi_desktop
+    n_pi_authorize_build -- "consumes" --> n_pi_desktop
+    n_pi_authorize_build -- "approves" --> n_pi_desktop
+    n_plan_implementation -- "consumes" --> n_pi_desktop
+    n_pi_desktop -- "consumes" --> n_pi_phone
+    n_pi_authorize_build -- "consumes" --> n_pi_phone
+    n_pi_authorize_build -- "approves" --> n_pi_phone
+    n_plan_implementation -- "consumes" --> n_pi_phone
+    n_pi_phone -- "consumes" --> n_pi_alerts
+    n_pi_authorize_build -- "consumes" --> n_pi_alerts
+    n_pi_authorize_build -- "approves" --> n_pi_alerts
+    n_plan_implementation -- "consumes" --> n_pi_alerts
+    n_pi_desktop -- "consumes" --> n_pi_package
+    n_pi_authorize_build -- "consumes" --> n_pi_package
+    n_pi_authorize_build -- "approves" --> n_pi_package
+    n_plan_implementation -- "consumes" --> n_pi_package
+    n_pi_phone -- "consumes" --> n_pi_verify
+    n_pi_package -- "consumes" --> n_pi_verify
+    n_pi_authorize_build -- "consumes" --> n_pi_verify
+    n_pi_authorize_build -- "approves" --> n_pi_verify
+    n_pi_probe -- "consumes" --> n_pi_authorize_build
+    n_pi_probe -- "consumes" --> n_resolve_d17_client_binding
+    n_resolve_d17_client_binding -- "consumes" --> n_pi_runner
+    n_resolve_d18_identity_migration -- "consumes" --> n_pi_identity
+    n_resolve_d18_identity_migration -- "consumes" --> n_pi_knowledge
+    n_resolve_d19_turn_control -- "consumes" --> n_pi_send
+    n_resolve_d20_remote_access -- "consumes" --> n_pi_phone
+    n_resolve_d21_alerts -- "consumes" --> n_pi_alerts
+    n_resolve_d22_distribution -- "consumes" --> n_pi_package
+    n_pi_discovery -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_discovery -- "consumes" --> n_plan_implementation
+    n_pi_discovery -- "consumes" --> n_pi_spec
+    n_pi_discovery -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_discovery -- "consumes" --> n_plan_implementation
+    n_pi_discovery -- "consumes" --> n_pi_spec
+    n_pi_discovery -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_discovery -- "consumes" --> n_plan_implementation
+    n_pi_discovery -- "consumes" --> n_pi_spec
+    n_pi_discovery -- "consumes" --> n_pi_probe
+    n_pi_spec -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_spec -- "consumes" --> n_plan_implementation
+    n_pi_spec -- "consumes" --> n_pi_probe
+    n_pi_spec -- "consumes" --> n_pi_desktop
+    n_pi_spec -- "consumes" --> n_pi_verify
+    n_pi_spec -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_spec -- "consumes" --> n_plan_implementation
+    n_pi_spec -- "consumes" --> n_pi_identity
+    n_pi_spec -- "consumes" --> n_pi_knowledge
+    n_pi_spec -- "consumes" --> n_pi_gateway
+    n_pi_spec -- "consumes" --> n_pi_runner
+    n_pi_spec -- "consumes" --> n_pi_send
+    n_pi_spec -- "consumes" --> n_pi_controls
+    n_pi_spec -- "consumes" --> n_pi_desktop
+    n_pi_spec -- "consumes" --> n_pi_verify
+    n_pi_spec -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_spec -- "consumes" --> n_plan_implementation
+    n_pi_spec -- "consumes" --> n_pi_probe
+    n_pi_spec -- "consumes" --> n_pi_runner
+    n_pi_spec -- "consumes" --> n_pi_send
+    n_pi_spec -- "consumes" --> n_pi_desktop
+    n_pi_spec -- "consumes" --> n_pi_phone
+    n_pi_spec -- "consumes" --> n_pi_package
+    n_pi_spec -- "consumes" --> n_pi_verify
+    n_pi_spec -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_spec -- "consumes" --> n_plan_implementation
+    n_pi_spec -- "consumes" --> n_pi_identity
+    n_pi_spec -- "consumes" --> n_pi_gateway
+    n_pi_spec -- "consumes" --> n_pi_send
+    n_pi_spec -- "consumes" --> n_pi_controls
+    n_pi_spec -- "consumes" --> n_pi_desktop
+    n_pi_spec -- "consumes" --> n_pi_phone
+    n_pi_spec -- "consumes" --> n_pi_alerts
+    n_pi_spec -- "consumes" --> n_pi_package
+    n_pi_spec -- "consumes" --> n_pi_verify
+    n_pi_spec -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_spec -- "consumes" --> n_plan_implementation
+    n_pi_spec -- "consumes" --> n_resolve_d17_client_binding
+    n_pi_spec -- "consumes" --> n_resolve_d18_identity_migration
+    n_pi_spec -- "consumes" --> n_resolve_d19_turn_control
+    n_pi_spec -- "consumes" --> n_resolve_d20_remote_access
+    n_pi_spec -- "consumes" --> n_resolve_d21_alerts
+    n_pi_spec -- "consumes" --> n_resolve_d22_distribution
+    n_pi_spec -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_spec -- "consumes" --> n_plan_implementation
+    n_pi_spec -- "consumes" --> n_pi_authorize_probe
+    n_pi_spec -- "consumes" --> n_pi_authorize_build
+    n_pi_spec -- "consumes" --> n_pi_probe
+    n_pi_spec -- "consumes" --> n_pi_identity
+    n_pi_spec -- "consumes" --> n_pi_knowledge
+    n_pi_spec -- "consumes" --> n_pi_gateway
+    n_pi_spec -- "consumes" --> n_pi_runner
+    n_pi_spec -- "consumes" --> n_pi_send
+    n_pi_spec -- "consumes" --> n_pi_controls
+    n_pi_spec -- "consumes" --> n_pi_desktop
+    n_pi_spec -- "consumes" --> n_pi_phone
+    n_pi_spec -- "consumes" --> n_pi_alerts
+    n_pi_spec -- "consumes" --> n_pi_package
+    n_pi_spec -- "consumes" --> n_pi_verify
+    n_pi_spec -- "consumes" --> n_verify_release_reconciliation_specifications
+    n_pi_spec -- "consumes" --> n_plan_implementation
+    n_pi_spec -- "consumes" --> n_pi_probe
+    n_pi_spec -- "consumes" --> n_pi_identity
+    n_pi_spec -- "consumes" --> n_pi_knowledge
+    n_pi_spec -- "consumes" --> n_pi_gateway
+    n_pi_spec -- "consumes" --> n_pi_runner
+    n_pi_spec -- "consumes" --> n_pi_send
+    n_pi_spec -- "consumes" --> n_pi_controls
+    n_pi_spec -- "consumes" --> n_pi_desktop
+    n_pi_spec -- "consumes" --> n_pi_phone
+    n_pi_spec -- "consumes" --> n_pi_alerts
+    n_pi_spec -- "consumes" --> n_pi_package
+    n_pi_spec -- "consumes" --> n_pi_verify
+    n_pi_verify -. "feedback <= 2" .-> n_pi_runner
+    n_pi_verify -. "feedback <= 2" .-> n_pi_identity
+    n_pi_verify -. "feedback <= 2" .-> n_pi_send
+    n_pi_verify -. "feedback <= 2" .-> n_pi_phone
+    n_pi_verify -. "feedback <= 2" .-> n_pi_package
+    n_resolve_d17_client_binding -. "invalidates" .-> n_pi_runner
+    n_resolve_d18_identity_migration -. "invalidates" .-> n_pi_identity
+    n_resolve_d18_identity_migration -. "invalidates" .-> n_pi_knowledge
+    n_resolve_d19_turn_control -. "invalidates" .-> n_pi_send
+    n_resolve_d20_remote_access -. "invalidates" .-> n_pi_phone
+    n_resolve_d21_alerts -. "invalidates" .-> n_pi_alerts
+    n_resolve_d22_distribution -. "invalidates" .-> n_pi_package
 ```
 
 ## Nodes
@@ -1149,6 +1327,28 @@ flowchart TD
 | `implement-goal-graph-subagent-disposition` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Collapse the triage, implementer, and test-debug internal subagents into the goal-graph execution core per D14, retaining code review and GitHub, and reconcile the worker surface text and skills with the disposition. | artifact:goal-graph-subagent-disposition-change |
 | `implement-research-agent-integration` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Make the existing researcher worker execute research through the fleet research agent's evidence-gated core in-process, so research settles with a cited report and evidence ledger or an honest blocked report, without introducing a parallel research authority. | artifact:research-agent-integration-change |
 | `implement-qa-agent-integration` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Make orchestrator validation rigorous by routing worker results through the QA agent's grounded verdict before a response goes out, keeping verification evidence-gated and failures honest within the existing governance shell. | artifact:qa-agent-integration-change |
+| `pi-discovery` | `work` | `planned` | agent: SIM-ONE integration maintainer | Refresh the technology register, Phase Zero brief and pinned evidence from both proposals and the released runtime. | artifact:pi-kit-stack, artifact:pi-kit-readme, artifact:pi-kit-evidence |
+| `pi-spec` | `work` | `planned` | agent: SIM-ONE integration maintainer | Specify public behavior, access, continuity, decisions, assignment dependencies and acceptance without changing runtime code. | artifact:pi-kit-product, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-decisions, artifact:pi-kit-plan, artifact:pi-kit-acceptance |
+| `pi-authorize-probe` | `human_gate` | `needs_human` | human: SIM-ONE owner | Obtain owner authorization for only A0 in isolated fixtures with no live credentials, runtime changes or distribution. | artifact:pi-authorize-probe |
+| `pi-authorize-build` | `human_gate` | `needs_human` | human: SIM-ONE owner | Obtain owner authorization for the explicitly named implementation slices, checkouts, test hosts and evidence channels after reviewing A0. | artifact:pi-authorize-build |
+| `pi-probe` | `work` | `planned` | agent: SIM-ONE integration maintainer | Count native launches and compare host runner and component rendering with the pinned offline fixture. | artifact:pi-probe |
+| `pi-identity` | `work` | `planned` | agent: SIM-ONE integration maintainer | Extend the product session resolver, gateway authorization and additive identity migration. | artifact:pi-identity |
+| `pi-knowledge` | `work` | `planned` | agent: SIM-ONE integration maintainer | Map trusted session scope into protocol loading, Doc Index and worker context. | artifact:pi-knowledge |
+| `pi-gateway` | `work` | `planned` | agent: SIM-ONE integration maintainer | Implement shared snapshot, history and observation after grant validation. | artifact:pi-gateway |
+| `pi-runner` | `work` | `planned` | agent: SIM-ONE integration maintainer | Route explicit SIM-ONE bindings before native Pi Kit behavior using the D17 selection. | artifact:pi-runner |
+| `pi-send` | `work` | `planned` | agent: SIM-ONE integration maintainer | Implement durable intent, receipt recovery, authorized controls and client submit through the gateway. | artifact:pi-send |
+| `pi-controls` | `work` | `planned` | agent: SIM-ONE integration maintainer | Bind permission checks to the exact pending action and its revision. Publish authoritative settlement. | artifact:pi-controls |
+| `pi-desktop` | `work` | `planned` | agent: SIM-ONE integration maintainer | Integrate responsive presentation, scoped evidence views and service lifetime with the terminal. | artifact:pi-desktop |
+| `pi-phone` | `work` | `planned` | agent: SIM-ONE integration maintainer | Enroll, continue, disconnect and revoke a real phone in the selected mode. Recheck decisions across devices. | artifact:pi-phone |
+| `pi-alerts` | `work` | `planned` | agent: SIM-ONE integration maintainer | Evaluate only the selected delivery path. For disabled alerts prove no registration or delivery. | artifact:pi-alerts |
+| `pi-package` | `work` | `planned` | agent: SIM-ONE integration maintainer | Prepare isolated install, update and rollback evidence for each approved desktop target. | artifact:pi-package |
+| `pi-verify` | `verification` | `planned` | agent: SIM-ONE integration reviewer | Audit the complete required matrix against independent traces, scope and failure records before any release proposal. | artifact:pi-verify |
+| `resolve-d17-client-binding` | `decision` | `needs_human` | human: SIM-ONE owner | Which Pi Kit surface and maintenance location should SIM-ONE adopt? | decision:d17-client-binding |
+| `resolve-d18-identity-migration` | `decision` | `needs_human` | human: SIM-ONE owner | How should an existing TUI owner grant access to a project, session and knowledge collection? | decision:d18-identity-migration |
+| `resolve-d19-turn-control` | `decision` | `needs_human` | human: SIM-ONE owner | What happens to competing sends and who may stop an active conversation? | decision:d19-turn-control |
+| `resolve-d20-remote-access` | `decision` | `needs_human` | human: SIM-ONE owner | Which client, host topology and authenticated transport may a paired phone use? | decision:d20-remote-access |
+| `resolve-d21-alerts` | `decision` | `needs_human` | human: SIM-ONE owner | Should the paired client receive native notifications and through which approved service? | decision:d21-alerts |
+| `resolve-d22-distribution` | `decision` | `needs_human` | human: SIM-ONE owner | Which targets, upstream rights and release responsibilities are approved for distribution? | decision:d22-distribution |
 
 ## Edges
 
@@ -2061,6 +2261,162 @@ flowchart TD
 | `plan-invalidates-qa-agent-integration` | `plan-implementation` | `invalidates` | `implement-qa-agent-integration` | A material implementation-plan change invalidates the QA-agent integration change. | artifact:qa-agent-integration-change | — |
 | `beta-contract-to-qa-agent-integration-consumes` | `approve-beta-release-contract` | `consumes` | `implement-qa-agent-integration` | The QA-agent integration requires the current owner-approved beta contract. | artifact:beta-release-contract | — |
 | `beta-contract-approves-qa-agent-integration` | `approve-beta-release-contract` | `approves` | `implement-qa-agent-integration` | The owner-approved beta contract authorizes the QA-agent integration. | artifact:beta-release-contract | — |
+| `pi-kit-001-consumes` | `baseline-context` | `consumes` | `pi-discovery` | Current, accepted evidence matches this scope and revision. | artifact:baseline-context | — |
+| `pi-kit-002-consumes` | `verify-release-reconciliation-specifications` | `consumes` | `pi-authorize-probe` | Current, accepted evidence matches this scope and revision. | artifact:release-reconciliation-specification-verification | — |
+| `pi-kit-003-validates` | `verify-release-reconciliation-specifications` | `validates` | `pi-authorize-probe` | Current, accepted evidence matches this scope and revision. | artifact:release-reconciliation-specification-verification | — |
+| `pi-kit-004-consumes` | `verify-release-reconciliation-specifications` | `consumes` | `pi-authorize-build` | Current, accepted evidence matches this scope and revision. | artifact:release-reconciliation-specification-verification | — |
+| `pi-kit-005-validates` | `verify-release-reconciliation-specifications` | `validates` | `pi-authorize-build` | Current, accepted evidence matches this scope and revision. | artifact:release-reconciliation-specification-verification | — |
+| `pi-kit-006-consumes` | `pi-authorize-probe` | `consumes` | `pi-probe` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-probe | — |
+| `pi-kit-007-approves` | `pi-authorize-probe` | `approves` | `pi-probe` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-probe | — |
+| `pi-kit-008-consumes` | `pi-probe` | `consumes` | `pi-identity` | Current, accepted evidence matches this scope and revision. | artifact:pi-probe | — |
+| `pi-kit-009-consumes` | `pi-authorize-build` | `consumes` | `pi-identity` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-010-approves` | `pi-authorize-build` | `approves` | `pi-identity` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-011-consumes` | `plan-implementation` | `consumes` | `pi-identity` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-012-consumes` | `pi-identity` | `consumes` | `pi-knowledge` | Current, accepted evidence matches this scope and revision. | artifact:pi-identity | — |
+| `pi-kit-013-consumes` | `pi-authorize-build` | `consumes` | `pi-knowledge` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-014-approves` | `pi-authorize-build` | `approves` | `pi-knowledge` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-015-consumes` | `plan-implementation` | `consumes` | `pi-knowledge` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-016-consumes` | `pi-identity` | `consumes` | `pi-gateway` | Current, accepted evidence matches this scope and revision. | artifact:pi-identity | — |
+| `pi-kit-017-consumes` | `pi-authorize-build` | `consumes` | `pi-gateway` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-018-approves` | `pi-authorize-build` | `approves` | `pi-gateway` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-019-consumes` | `plan-implementation` | `consumes` | `pi-gateway` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-020-consumes` | `pi-gateway` | `consumes` | `pi-runner` | Current, accepted evidence matches this scope and revision. | artifact:pi-gateway | — |
+| `pi-kit-021-consumes` | `pi-authorize-build` | `consumes` | `pi-runner` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-022-approves` | `pi-authorize-build` | `approves` | `pi-runner` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-023-consumes` | `plan-implementation` | `consumes` | `pi-runner` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-024-consumes` | `pi-knowledge` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | artifact:pi-knowledge | — |
+| `pi-kit-025-consumes` | `pi-runner` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | artifact:pi-runner | — |
+| `pi-kit-026-consumes` | `pi-authorize-build` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-027-approves` | `pi-authorize-build` | `approves` | `pi-send` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-028-consumes` | `plan-implementation` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-029-consumes` | `pi-send` | `consumes` | `pi-controls` | Current, accepted evidence matches this scope and revision. | artifact:pi-send | — |
+| `pi-kit-030-consumes` | `pi-authorize-build` | `consumes` | `pi-controls` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-031-approves` | `pi-authorize-build` | `approves` | `pi-controls` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-032-consumes` | `plan-implementation` | `consumes` | `pi-controls` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-033-consumes` | `pi-controls` | `consumes` | `pi-desktop` | Current, accepted evidence matches this scope and revision. | artifact:pi-controls | — |
+| `pi-kit-034-consumes` | `pi-authorize-build` | `consumes` | `pi-desktop` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-035-approves` | `pi-authorize-build` | `approves` | `pi-desktop` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-036-consumes` | `plan-implementation` | `consumes` | `pi-desktop` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-037-consumes` | `pi-desktop` | `consumes` | `pi-phone` | Current, accepted evidence matches this scope and revision. | artifact:pi-desktop | — |
+| `pi-kit-038-consumes` | `pi-authorize-build` | `consumes` | `pi-phone` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-039-approves` | `pi-authorize-build` | `approves` | `pi-phone` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-040-consumes` | `plan-implementation` | `consumes` | `pi-phone` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-041-consumes` | `pi-phone` | `consumes` | `pi-alerts` | Current, accepted evidence matches this scope and revision. | artifact:pi-phone | — |
+| `pi-kit-042-consumes` | `pi-authorize-build` | `consumes` | `pi-alerts` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-043-approves` | `pi-authorize-build` | `approves` | `pi-alerts` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-044-consumes` | `plan-implementation` | `consumes` | `pi-alerts` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-045-consumes` | `pi-desktop` | `consumes` | `pi-package` | Current, accepted evidence matches this scope and revision. | artifact:pi-desktop | — |
+| `pi-kit-046-consumes` | `pi-authorize-build` | `consumes` | `pi-package` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-047-approves` | `pi-authorize-build` | `approves` | `pi-package` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-048-consumes` | `plan-implementation` | `consumes` | `pi-package` | Current, accepted evidence matches this scope and revision. | artifact:implementation-plan | — |
+| `pi-kit-049-consumes` | `pi-phone` | `consumes` | `pi-verify` | Current, accepted evidence matches this scope and revision. | artifact:pi-phone | — |
+| `pi-kit-050-consumes` | `pi-package` | `consumes` | `pi-verify` | Current, accepted evidence matches this scope and revision. | artifact:pi-package | — |
+| `pi-kit-051-consumes` | `pi-authorize-build` | `consumes` | `pi-verify` | Current, accepted evidence matches this scope and revision. | artifact:pi-authorize-build | — |
+| `pi-kit-052-approves` | `pi-authorize-build` | `approves` | `pi-verify` | Owner explicitly approved the bound scope and current definition. | artifact:pi-authorize-build | — |
+| `pi-kit-053-consumes` | `pi-probe` | `consumes` | `pi-authorize-build` | Current, accepted evidence matches this scope and revision. | artifact:pi-probe | — |
+| `pi-kit-054-consumes` | `pi-probe` | `consumes` | `resolve-d17-client-binding` | Current, accepted evidence matches this scope and revision. | artifact:pi-probe | — |
+| `pi-kit-055-consumes` | `resolve-d17-client-binding` | `consumes` | `pi-runner` | Current, accepted evidence matches this scope and revision. | decision:d17-client-binding | — |
+| `pi-kit-056-consumes` | `resolve-d18-identity-migration` | `consumes` | `pi-identity` | Current, accepted evidence matches this scope and revision. | decision:d18-identity-migration | — |
+| `pi-kit-057-consumes` | `resolve-d18-identity-migration` | `consumes` | `pi-knowledge` | Current, accepted evidence matches this scope and revision. | decision:d18-identity-migration | — |
+| `pi-kit-058-consumes` | `resolve-d19-turn-control` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | decision:d19-turn-control | — |
+| `pi-kit-059-consumes` | `resolve-d20-remote-access` | `consumes` | `pi-phone` | Current, accepted evidence matches this scope and revision. | decision:d20-remote-access | — |
+| `pi-kit-060-consumes` | `resolve-d21-alerts` | `consumes` | `pi-alerts` | Current, accepted evidence matches this scope and revision. | decision:d21-alerts | — |
+| `pi-kit-061-consumes` | `resolve-d22-distribution` | `consumes` | `pi-package` | Current, accepted evidence matches this scope and revision. | decision:d22-distribution | — |
+| `pi-kit-062-consumes` | `pi-discovery` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-stack | — |
+| `pi-kit-063-consumes` | `pi-discovery` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-stack | — |
+| `pi-kit-064-consumes` | `pi-discovery` | `consumes` | `pi-spec` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-stack | — |
+| `pi-kit-065-consumes` | `pi-discovery` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-readme | — |
+| `pi-kit-066-consumes` | `pi-discovery` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-readme | — |
+| `pi-kit-067-consumes` | `pi-discovery` | `consumes` | `pi-spec` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-readme | — |
+| `pi-kit-068-consumes` | `pi-discovery` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-evidence | — |
+| `pi-kit-069-consumes` | `pi-discovery` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-evidence | — |
+| `pi-kit-070-consumes` | `pi-discovery` | `consumes` | `pi-spec` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-evidence | — |
+| `pi-kit-071-consumes` | `pi-discovery` | `consumes` | `pi-probe` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-evidence | — |
+| `pi-kit-072-consumes` | `pi-spec` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-product | — |
+| `pi-kit-073-consumes` | `pi-spec` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-product | — |
+| `pi-kit-074-consumes` | `pi-spec` | `consumes` | `pi-probe` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-product | — |
+| `pi-kit-075-consumes` | `pi-spec` | `consumes` | `pi-desktop` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-product | — |
+| `pi-kit-076-consumes` | `pi-spec` | `consumes` | `pi-verify` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-product | — |
+| `pi-kit-077-consumes` | `pi-spec` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-078-consumes` | `pi-spec` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-079-consumes` | `pi-spec` | `consumes` | `pi-identity` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-080-consumes` | `pi-spec` | `consumes` | `pi-knowledge` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-081-consumes` | `pi-spec` | `consumes` | `pi-gateway` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-082-consumes` | `pi-spec` | `consumes` | `pi-runner` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-083-consumes` | `pi-spec` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-084-consumes` | `pi-spec` | `consumes` | `pi-controls` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-085-consumes` | `pi-spec` | `consumes` | `pi-desktop` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-086-consumes` | `pi-spec` | `consumes` | `pi-verify` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-session | — |
+| `pi-kit-087-consumes` | `pi-spec` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-client | — |
+| `pi-kit-088-consumes` | `pi-spec` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-client | — |
+| `pi-kit-089-consumes` | `pi-spec` | `consumes` | `pi-probe` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-client | — |
+| `pi-kit-090-consumes` | `pi-spec` | `consumes` | `pi-runner` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-client | — |
+| `pi-kit-091-consumes` | `pi-spec` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-client | — |
+| `pi-kit-092-consumes` | `pi-spec` | `consumes` | `pi-desktop` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-client | — |
+| `pi-kit-093-consumes` | `pi-spec` | `consumes` | `pi-phone` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-client | — |
+| `pi-kit-094-consumes` | `pi-spec` | `consumes` | `pi-package` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-client | — |
+| `pi-kit-095-consumes` | `pi-spec` | `consumes` | `pi-verify` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-client | — |
+| `pi-kit-096-consumes` | `pi-spec` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-097-consumes` | `pi-spec` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-098-consumes` | `pi-spec` | `consumes` | `pi-identity` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-099-consumes` | `pi-spec` | `consumes` | `pi-gateway` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-100-consumes` | `pi-spec` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-101-consumes` | `pi-spec` | `consumes` | `pi-controls` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-102-consumes` | `pi-spec` | `consumes` | `pi-desktop` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-103-consumes` | `pi-spec` | `consumes` | `pi-phone` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-104-consumes` | `pi-spec` | `consumes` | `pi-alerts` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-105-consumes` | `pi-spec` | `consumes` | `pi-package` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-106-consumes` | `pi-spec` | `consumes` | `pi-verify` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-access | — |
+| `pi-kit-107-consumes` | `pi-spec` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-decisions | — |
+| `pi-kit-108-consumes` | `pi-spec` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-decisions | — |
+| `pi-kit-109-consumes` | `pi-spec` | `consumes` | `resolve-d17-client-binding` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-decisions | — |
+| `pi-kit-110-consumes` | `pi-spec` | `consumes` | `resolve-d18-identity-migration` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-decisions | — |
+| `pi-kit-111-consumes` | `pi-spec` | `consumes` | `resolve-d19-turn-control` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-decisions | — |
+| `pi-kit-112-consumes` | `pi-spec` | `consumes` | `resolve-d20-remote-access` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-decisions | — |
+| `pi-kit-113-consumes` | `pi-spec` | `consumes` | `resolve-d21-alerts` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-decisions | — |
+| `pi-kit-114-consumes` | `pi-spec` | `consumes` | `resolve-d22-distribution` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-decisions | — |
+| `pi-kit-115-consumes` | `pi-spec` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-116-consumes` | `pi-spec` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-117-consumes` | `pi-spec` | `consumes` | `pi-authorize-probe` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-118-consumes` | `pi-spec` | `consumes` | `pi-authorize-build` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-119-consumes` | `pi-spec` | `consumes` | `pi-probe` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-120-consumes` | `pi-spec` | `consumes` | `pi-identity` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-121-consumes` | `pi-spec` | `consumes` | `pi-knowledge` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-122-consumes` | `pi-spec` | `consumes` | `pi-gateway` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-123-consumes` | `pi-spec` | `consumes` | `pi-runner` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-124-consumes` | `pi-spec` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-125-consumes` | `pi-spec` | `consumes` | `pi-controls` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-126-consumes` | `pi-spec` | `consumes` | `pi-desktop` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-127-consumes` | `pi-spec` | `consumes` | `pi-phone` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-128-consumes` | `pi-spec` | `consumes` | `pi-alerts` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-129-consumes` | `pi-spec` | `consumes` | `pi-package` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-130-consumes` | `pi-spec` | `consumes` | `pi-verify` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-plan | — |
+| `pi-kit-131-consumes` | `pi-spec` | `consumes` | `verify-release-reconciliation-specifications` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-132-consumes` | `pi-spec` | `consumes` | `plan-implementation` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-133-consumes` | `pi-spec` | `consumes` | `pi-probe` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-134-consumes` | `pi-spec` | `consumes` | `pi-identity` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-135-consumes` | `pi-spec` | `consumes` | `pi-knowledge` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-136-consumes` | `pi-spec` | `consumes` | `pi-gateway` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-137-consumes` | `pi-spec` | `consumes` | `pi-runner` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-138-consumes` | `pi-spec` | `consumes` | `pi-send` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-139-consumes` | `pi-spec` | `consumes` | `pi-controls` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-140-consumes` | `pi-spec` | `consumes` | `pi-desktop` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-141-consumes` | `pi-spec` | `consumes` | `pi-phone` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-142-consumes` | `pi-spec` | `consumes` | `pi-alerts` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-143-consumes` | `pi-spec` | `consumes` | `pi-package` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-144-consumes` | `pi-spec` | `consumes` | `pi-verify` | Current, accepted evidence matches this scope and revision. | artifact:pi-kit-acceptance | — |
+| `pi-kit-145-feedback` | `pi-verify` | `feedback` | `pi-runner` | Native execution or a duplicate answer appears during replay. | artifact:pi-verify | max 2; Pass with three new independent traces or stop for owner review after two repairs. |
+| `pi-kit-146-feedback` | `pi-verify` | `feedback` | `pi-identity` | Ownership or scope isolation fails. | artifact:pi-verify | max 2; Pass with three new independent traces or stop for owner review after two repairs. |
+| `pi-kit-147-feedback` | `pi-verify` | `feedback` | `pi-send` | A distinct intent or reply is lost or duplicated. | artifact:pi-verify | max 2; Pass with three new independent traces or stop for owner review after two repairs. |
+| `pi-kit-148-feedback` | `pi-verify` | `feedback` | `pi-phone` | Revocation or physical handoff fails. | artifact:pi-verify | max 2; Pass with three new independent traces or stop for owner review after two repairs. |
+| `pi-kit-149-feedback` | `pi-verify` | `feedback` | `pi-package` | Install or rollback evidence fails. | artifact:pi-verify | max 2; Pass with three new independent traces or stop for owner review after two repairs. |
+| `pi-kit-150-invalidates` | `resolve-d17-client-binding` | `invalidates` | `pi-runner` | An owner decision or the evidence it relies on changed. | artifact:pi-runner | — |
+| `pi-kit-151-invalidates` | `resolve-d18-identity-migration` | `invalidates` | `pi-identity` | An owner decision or the evidence it relies on changed. | artifact:pi-identity | — |
+| `pi-kit-152-invalidates` | `resolve-d18-identity-migration` | `invalidates` | `pi-knowledge` | An owner decision or the evidence it relies on changed. | artifact:pi-knowledge | — |
+| `pi-kit-153-invalidates` | `resolve-d19-turn-control` | `invalidates` | `pi-send` | An owner decision or the evidence it relies on changed. | artifact:pi-send | — |
+| `pi-kit-154-invalidates` | `resolve-d20-remote-access` | `invalidates` | `pi-phone` | An owner decision or the evidence it relies on changed. | artifact:pi-phone | — |
+| `pi-kit-155-invalidates` | `resolve-d21-alerts` | `invalidates` | `pi-alerts` | An owner decision or the evidence it relies on changed. | artifact:pi-alerts | — |
+| `pi-kit-156-invalidates` | `resolve-d22-distribution` | `invalidates` | `pi-package` | An owner decision or the evidence it relies on changed. | artifact:pi-package | — |
 
 ## Node contracts
 
@@ -2180,9 +2536,9 @@ flowchart TD
 
 - Goal: Produce the repository-owned executable implementation lineage for every required 0.1.0 member, with exact file ownership, decision boundaries, evidence, approval scopes, and rollback under the development graph.
 - Executor instructions: Verify the current graph, manifest, decision catalog, repository specifications, implementation lineage, and release ledger against artifact:baseline-context and artifact:beta-release-contract; stop on any missing, added, or changed planning artifact. Then map the decision to bounded workstreams. Keep shared types and contracts ahead of dependent implementation, name the exact scripts from package.json, classify every workspace-related change by instruction/persona/runtime-root ownership, and assign every changed file and focused test file to exactly one workstream before parallel execution. Update doc/implementation-lineage.md; do not create an external plan.
-- Inputs: artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Inputs: artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:pi-kit-stack, artifact:pi-kit-readme, artifact:pi-kit-evidence, artifact:pi-kit-product, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-decisions, artifact:pi-kit-plan, artifact:pi-kit-acceptance
 - Resources: project:implementation-lineage
-- Permissions: read [artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, decision:d1-github-auth-strategy, docs/getting-started/pre-release-status.md, package.json, .github/workflows/ci.yml, src/AGENTS.md, src/workspace-loader.ts, src/agents/orchestrator.ts, src/engine/workers/, docs/architecture/flue-architecture.md, docs/architecture/gorombo-flue-map.md, src/tests/architecture-contract.test.ts, src/tests/workspace-loader.test.ts, specification-manifest.json, decisions.json, doc/decisions/d1-github-auth-strategy.md, doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, development-graph.json, doc/implementation-lineage.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, docs/architecture/flue-v2-migration.md]; write [doc/implementation-lineage.md]; external [—]; destructive `false`
+- Permissions: read [artifact:change-contract, artifact:architecture-decision, artifact:beta-release-contract, decision:d1-github-auth-strategy, docs/getting-started/pre-release-status.md, package.json, .github/workflows/ci.yml, src/AGENTS.md, src/workspace-loader.ts, src/agents/orchestrator.ts, src/engine/workers/, docs/architecture/flue-architecture.md, docs/architecture/gorombo-flue-map.md, src/tests/architecture-contract.test.ts, src/tests/workspace-loader.test.ts, specification-manifest.json, decisions.json, doc/decisions/d1-github-auth-strategy.md, doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, development-graph.json, doc/implementation-lineage.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, docs/architecture/flue-v2-migration.md, artifact:pi-kit-stack, artifact:pi-kit-readme, artifact:pi-kit-evidence, artifact:pi-kit-product, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-decisions, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [doc/implementation-lineage.md]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `60` minute(s); Every acceptance criterion has durable, independently inspectable evidence.
 - Side effects: `reversible` — Updates the repository-owned implementation lineage consumed by the development graph.
 - Rollback: Restore the prior implementation-lineage revision and invalidate downstream work that consumed it.
@@ -2953,9 +3309,9 @@ flowchart TD
 
 - Goal: Verify graph/schema/manifest lineage, document containment, resolved-decision coverage, open-decision isolation, and release-ledger completeness.
 - Executor instructions: Run the graph and specification validators and retain their bounded JSON result.
-- Inputs: artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets
+- Inputs: artifact:product-spec, artifact:constraints-and-risks, artifact:architecture-spec, artifact:acceptance-spec, artifact:open-questions, artifact:product-spec-workspace, artifact:architecture-spec-workspace, artifact:acceptance-spec-workspace, artifact:open-questions-workspace, artifact:product-spec-file-access, artifact:architecture-spec-file-access, artifact:acceptance-spec-file-access, artifact:open-questions-file-access, decision:d1-github-auth-strategy, decision:d2-workspace-root-isolation, decision:d3-file-access-gate, artifact:product-spec-runtime-configuration, artifact:architecture-spec-runtime-configuration, artifact:acceptance-spec-runtime-configuration, artifact:open-questions-runtime-configuration, artifact:runtime-configuration-inventory, decision:d5-canonical-runtime-configuration, decision:d6-tui-approval-surface-placement, artifact:task-lifecycle-architecture-spec, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, artifact:flue-v2-migration-spec, decision:d12-flue-v2-persistence-and-compaction, artifact:goal-graph-coding-core-spec, decision:d13-gorombo-connect-model-card, decision:d14-internal-subagent-disposition, decision:d15-goal-graph-durable-state, decision:d16-bounded-loop-budgets, artifact:pi-kit-stack, artifact:pi-kit-readme, artifact:pi-kit-evidence, artifact:pi-kit-product, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-decisions, artifact:pi-kit-plan, artifact:pi-kit-acceptance
 - Resources: —
-- Permissions: read [doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, doc/decisions/d1-github-auth-strategy.md, development-graph.json, development-graph.md, specification-manifest.json, decisions.json, docs/getting-started/pre-release-status.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, decision:d9-flue-native-task-graph-runtime, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, decision:d11-shared-task-graph-engine, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md]; write [—]; external [—]; destructive `false`
+- Permissions: read [doc/product-spec.md, doc/constraints-and-risks.md, doc/architecture-spec.md, doc/acceptance-spec.md, doc/open-questions.md, doc/product-spec-workspace.md, doc/architecture-spec-workspace.md, doc/acceptance-spec-workspace.md, doc/open-questions-workspace.md, doc/product-spec-file-access-history.md, doc/architecture-spec-file-access-history.md, doc/acceptance-spec-file-access-history.md, doc/open-questions-file-access-history.md, doc/decisions/d1-github-auth-strategy.md, development-graph.json, development-graph.md, specification-manifest.json, decisions.json, docs/getting-started/pre-release-status.md, doc/product-spec-runtime-configuration.md, doc/architecture-spec-runtime-configuration.md, doc/acceptance-spec-runtime-configuration.md, doc/open-questions-runtime-configuration.md, doc/runtime-configuration-inventory.md, doc/decisions/d5-canonical-runtime-configuration.md, decision:d6-tui-approval-surface-placement, doc/decisions/d6-tui-approval-surface-placement.md, artifact:task-lifecycle-architecture-spec, docs/architecture/task-lifecycle-graphs.md, decision:d7-separate-project-and-task-graphs, doc/decisions/d7-separate-project-and-task-graphs.md, decision:d8-memory-helper-task-runs, doc/decisions/d8-memory-helper-task-runs.md, decision:d9-flue-native-task-graph-runtime, doc/decisions/d9-flue-native-task-graph-runtime.md, decision:d10-sealed-node-context, doc/decisions/d10-sealed-node-context.md, decision:d11-shared-task-graph-engine, doc/decisions/d11-shared-task-graph-engine.md, docs/architecture/flue-v2-migration.md, artifact:pi-kit-stack, artifact:pi-kit-readme, artifact:pi-kit-evidence, artifact:pi-kit-product, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-decisions, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [—]; external [—]; destructive `false`
 - Execution: max `2` attempt(s), `30` minute(s); Graph and specification validation pass with no errors or warnings.
 - Side effects: `none` — Produces deterministic verification evidence without project mutation.
 - Rollback: none
@@ -3902,6 +4258,314 @@ flowchart TD
   - `research-routed-through-qa` (policy): Research outputs are routed through the QA agent as the first consumer before they become a response: claims versus sources and evidence-chain consistency are checked. Evidence: `runtime:evidence/implement-qa-agent-integration/research-routed-through-qa.json`
   - `no-standalone-qa-service` (policy): The QA gate stays inside the unchanged governance shell as an internal subagent; no standalone QA service or HTTP bridge is added, and the orchestrator keeps admitting, evaluating, and synthesizing. Evidence: `runtime:evidence/implement-qa-agent-integration/no-standalone-qa-service.json`
   - `focused-verification` (test): Typecheck and focused unit suites pass; any pre-existing suite failures are identified as pre-existing with base-tree evidence. Evidence: `runtime:evidence/implement-qa-agent-integration/focused-verification.json`
+
+### `pi-discovery` — Reconcile Pi Kit sources
+
+- Goal: Refresh the technology register, Phase Zero brief and pinned evidence from both proposals and the released runtime.
+- Executor instructions: Refresh the technology register, Phase Zero brief and pinned evidence from both proposals and the released runtime.
+- Inputs: artifact:baseline-context
+- Resources: project:pi-discovery
+- Permissions: read [AGENTS.md, docs/architecture, src, tui/ratatui, package.json, decisions.json, artifact:baseline-context]; write [docs/TOOL_STACK.md, doc/pi-kit/README.md, doc/pi-kit/evidence.md]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Every claim has a version and boundary. Separate tested terminal facts from untested client proposals.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `false`
+- Acceptance:
+  - `verify-pi-discovery` (review): Every claim has a version and boundary. Separate tested terminal facts from untested client proposals. Evidence: `runtime:evidence/pi-discovery/result.json`
+
+### `pi-spec` — Specify shared desktop and mobile sessions
+
+- Goal: Specify public behavior, access, continuity, decisions, assignment dependencies and acceptance without changing runtime code.
+- Executor instructions: Specify public behavior, access, continuity, decisions, assignment dependencies and acceptance without changing runtime code.
+- Inputs: artifact:pi-kit-stack, artifact:pi-kit-readme, artifact:pi-kit-evidence
+- Resources: project:pi-spec
+- Permissions: read [AGENTS.md, docs/architecture, src, tui/ratatui, package.json, decisions.json, artifact:pi-kit-stack, artifact:pi-kit-readme, artifact:pi-kit-evidence]; write [doc/pi-kit/product.md, doc/pi-kit/session.md, doc/pi-kit/client.md, doc/pi-kit/access.md, doc/pi-kit/decisions.md, doc/pi-kit/plan.md, doc/pi-kit/acceptance.md]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Trace A0 through A6, B1 through B5 and every decision to concrete consumers and falsifiable tests.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `false`
+- Acceptance:
+  - `verify-pi-spec` (review): Trace A0 through A6, B1 through B5 and every decision to concrete consumers and falsifiable tests. Evidence: `runtime:evidence/pi-spec/result.json`
+
+### `pi-authorize-probe` — Review offline Pi Kit experiment
+
+- Goal: Obtain owner authorization for only A0 in isolated fixtures with no live credentials, runtime changes or distribution.
+- Executor instructions: Obtain owner authorization for only A0 in isolated fixtures with no live credentials, runtime changes or distribution.
+- Inputs: artifact:release-reconciliation-specification-verification, artifact:pi-kit-plan
+- Resources: —
+- Permissions: read [artifact:release-reconciliation-specification-verification, artifact:pi-kit-plan]; write [—]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); Owner records a scope-specific decision tied to the current graph and evidence. No implementation or release authority is inferred from planning.
+- Side effects: `none` — Records review evidence only.
+- Rollback: none
+- Approval required: `false`
+- Acceptance:
+  - `verify-pi-authorize-probe` (policy): Owner records a scope-specific decision tied to the current graph and evidence. No implementation or release authority is inferred from planning. Evidence: `runtime:evidence/pi-authorize-probe/result.json`
+
+### `pi-authorize-build` — Review proposed Pi Kit implementation
+
+- Goal: Obtain owner authorization for the explicitly named implementation slices, checkouts, test hosts and evidence channels after reviewing A0.
+- Executor instructions: Obtain owner authorization for the explicitly named implementation slices, checkouts, test hosts and evidence channels after reviewing A0.
+- Inputs: artifact:release-reconciliation-specification-verification, artifact:pi-probe, artifact:pi-kit-plan
+- Resources: —
+- Permissions: read [artifact:release-reconciliation-specification-verification, artifact:pi-probe, artifact:pi-kit-plan]; write [—]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); Owner records a scope-specific decision tied to the current graph and evidence. No implementation or release authority is inferred from planning.
+- Side effects: `none` — Records review evidence only.
+- Rollback: none
+- Approval required: `false`
+- Acceptance:
+  - `verify-pi-authorize-build` (policy): Owner records a scope-specific decision tied to the current graph and evidence. No implementation or release authority is inferred from planning. Evidence: `runtime:evidence/pi-authorize-build/result.json`
+
+### `pi-probe` — A0 | Reproduce baseline and test isolated replay
+
+- Goal: Count native launches and compare host runner and component rendering with the pinned offline fixture.
+- Executor instructions: Count native launches and compare host runner and component rendering with the pinned offline fixture. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V0 in the acceptance matrix.
+- Inputs: artifact:pi-authorize-probe, artifact:pi-kit-evidence, artifact:pi-kit-product, artifact:pi-kit-client, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-probe
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-authorize-probe, artifact:pi-kit-evidence, artifact:pi-kit-product, artifact:pi-kit-client, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [doc/pi-kit/experiments]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Three clean runs each render haha exactly once from two equal fragments, ignore redelivery and launch zero engines. Record the independent HTTP baseline.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-probe` (test): Three clean runs each render haha exactly once from two equal fragments, ignore redelivery and launch zero engines. Record the independent HTTP baseline. Evidence: `runtime:evidence/pi-probe/result.json`
+
+### `pi-identity` — G1 · A1 | Bind session ownership
+
+- Goal: Extend the product session resolver, gateway authorization and additive identity migration.
+- Executor instructions: Extend the product session resolver, gateway authorization and additive identity migration. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 in the acceptance matrix.
+- Inputs: artifact:pi-probe, artifact:pi-authorize-build, artifact:implementation-plan, decision:d18-identity-migration, artifact:pi-kit-session, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-identity
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-probe, artifact:pi-authorize-build, artifact:implementation-plan, decision:d18-identity-migration, artifact:pi-kit-session, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [src/engine/session, src/api/routes/chat-sessions.ts, tests]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Legacy TUI access survives. Invalid grants, missing IDs and other owners disclose no data and create no sessions.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-identity` (test): Legacy TUI access survives. Invalid grants, missing IDs and other owners disclose no data and create no sessions. Evidence: `runtime:evidence/pi-identity/result.json`
+
+### `pi-knowledge` — G2 · A1 | Preserve authorized retrieval
+
+- Goal: Map trusted session scope into protocol loading, Doc Index and worker context.
+- Executor instructions: Map trusted session scope into protocol loading, Doc Index and worker context. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V10 V11 in the acceptance matrix.
+- Inputs: artifact:pi-identity, artifact:pi-authorize-build, artifact:implementation-plan, decision:d18-identity-migration, artifact:pi-kit-session, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-knowledge
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-identity, artifact:pi-authorize-build, artifact:implementation-plan, decision:d18-identity-migration, artifact:pi-kit-session, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [src/engine/rag, src/engine/tools/protocol-tool.ts, tests]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Offline recall works across granted surfaces only. Duplicate retention and removed evidence stay absent.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-knowledge` (test): Offline recall works across granted surfaces only. Duplicate retention and removed evidence stay absent. Evidence: `runtime:evidence/pi-knowledge/result.json`
+
+### `pi-gateway` — G3 · A2 | Expose recoverable reads
+
+- Goal: Implement shared snapshot, history and observation after grant validation.
+- Executor instructions: Implement shared snapshot, history and observation after grant validation. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 V5 V6 in the acceptance matrix.
+- Inputs: artifact:pi-identity, artifact:pi-authorize-build, artifact:implementation-plan, artifact:pi-kit-session, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-gateway
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-identity, artifact:pi-authorize-build, artifact:implementation-plan, artifact:pi-kit-session, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [src/api/routes, src/engine/session, tests]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Gaps, rotation, stale selections and access revocation recover without resubmitting or leaking worker internals.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-gateway` (test): Gaps, rotation, stale selections and access revocation recover without resubmitting or leaking worker internals. Evidence: `runtime:evidence/pi-gateway/result.json`
+
+### `pi-runner` — G4 · A3 | Render one real authorized session
+
+- Goal: Route explicit SIM-ONE bindings before native Pi Kit behavior using the D17 selection.
+- Executor instructions: Route explicit SIM-ONE bindings before native Pi Kit behavior using the D17 selection. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V0 V2 V4 V6 in the acceptance matrix.
+- Inputs: artifact:pi-gateway, artifact:pi-authorize-build, artifact:implementation-plan, decision:d17-client-binding, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-runner
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-gateway, artifact:pi-authorize-build, artifact:implementation-plan, decision:d17-client-binding, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [doc/pi-kit/experiments]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); A new display cache restores identical public rows at both sizes after host restart with zero native launches.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-runner` (test): A new display cache restores identical public rows at both sizes after host restart with zero native launches. Evidence: `runtime:evidence/pi-runner/result.json`
+
+### `pi-send` — G5 · A4 | Admit and reconcile turns
+
+- Goal: Implement durable intent, receipt recovery, authorized controls and client submit through the gateway.
+- Executor instructions: Implement durable intent, receipt recovery, authorized controls and client submit through the gateway. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V3 V4 V5 V6 V10 V11 in the acceptance matrix.
+- Inputs: artifact:pi-knowledge, artifact:pi-runner, artifact:pi-authorize-build, artifact:implementation-plan, decision:d19-turn-control, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-send
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-knowledge, artifact:pi-runner, artifact:pi-authorize-build, artifact:implementation-plan, decision:d19-turn-control, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [src/api/routes, src/engine/session, tests, doc/pi-kit/experiments]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Crash and redelivery produce one admission and one canonical final per independent intent. Stale stop cannot cancel fresh work.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-send` (test): Crash and redelivery produce one admission and one canonical final per independent intent. Stale stop cannot cancel fresh work. Evidence: `runtime:evidence/pi-send/result.json`
+
+### `pi-controls` — G5b · B5 | Enforce action decisions
+
+- Goal: Bind permission checks to the exact pending action and its revision. Publish authoritative settlement.
+- Executor instructions: Bind permission checks to the exact pending action and its revision. Publish authoritative settlement. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V9 in the acceptance matrix.
+- Inputs: artifact:pi-send, artifact:pi-authorize-build, artifact:implementation-plan, artifact:pi-kit-session, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-controls
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-send, artifact:pi-authorize-build, artifact:implementation-plan, artifact:pi-kit-session, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [src/api/routes, src/engine, tests, doc/pi-kit/experiments]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Conflicting decisions create one audit outcome with at most one effect, including restart.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-controls` (test): Conflicting decisions create one audit outcome with at most one effect, including restart. Evidence: `runtime:evidence/pi-controls/result.json`
+
+### `pi-desktop` — G6 · A5–A6 | Complete the local browser flow
+
+- Goal: Integrate responsive presentation, scoped evidence views and service lifetime with the terminal.
+- Executor instructions: Integrate responsive presentation, scoped evidence views and service lifetime with the terminal. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 V3 V4 V5 V6 V9 V10 V11 V12 in the acceptance matrix.
+- Inputs: artifact:pi-controls, artifact:pi-authorize-build, artifact:implementation-plan, artifact:pi-kit-product, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-desktop
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-controls, artifact:pi-authorize-build, artifact:implementation-plan, artifact:pi-kit-product, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [tui/ratatui/src/gateway.rs, scripts, tests, doc/pi-kit/experiments]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); A packaged local web client and TUI converge after close, restart and a backend change. No additional agent starts.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-desktop` (test): A packaged local web client and TUI converge after close, restart and a backend change. No additional agent starts. Evidence: `runtime:evidence/pi-desktop/result.json`
+
+### `pi-phone` — G7 · B1–B2 | Prove physical handoff
+
+- Goal: Enroll, continue, disconnect and revoke a real phone in the selected mode. Recheck decisions across devices.
+- Executor instructions: Enroll, continue, disconnect and revoke a real phone in the selected mode. Recheck decisions across devices. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 V3 V4 V5 V6 V7 V9 V10 V11 in the acceptance matrix.
+- Inputs: artifact:pi-desktop, artifact:pi-authorize-build, artifact:implementation-plan, decision:d20-remote-access, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-phone
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-desktop, artifact:pi-authorize-build, artifact:implementation-plan, decision:d20-remote-access, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [src/api/routes, tests, doc/pi-kit/experiments]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Reconnect restores two independent turns and their evidence. Revocation cuts all future access while desktop works.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-phone` (test): Reconnect restores two independent turns and their evidence. Revocation cuts all future access while desktop works. Evidence: `runtime:evidence/pi-phone/result.json`
+
+### `pi-alerts` — G7a · B4 | Qualify optional notifications
+
+- Goal: Evaluate only the selected delivery path. For disabled alerts prove no registration or delivery.
+- Executor instructions: Evaluate only the selected delivery path. For disabled alerts prove no registration or delivery. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V8 in the acceptance matrix.
+- Inputs: artifact:pi-phone, artifact:pi-authorize-build, artifact:implementation-plan, decision:d21-alerts, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-alerts
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-phone, artifact:pi-authorize-build, artifact:implementation-plan, decision:d21-alerts, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [tests, doc/pi-kit/experiments]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Generic alerts restore authorized live state or a disabled configuration emits nothing. No unauthorized delivery.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-alerts` (test): Generic alerts restore authorized live state or a disabled configuration emits nothing. No unauthorized delivery. Evidence: `runtime:evidence/pi-alerts/result.json`
+
+### `pi-package` — G8 · B3 | Qualify desktop packaging
+
+- Goal: Prepare isolated install, update and rollback evidence for each approved desktop target.
+- Executor instructions: Prepare isolated install, update and rollback evidence for each approved desktop target. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V12 in the acceptance matrix.
+- Inputs: artifact:pi-desktop, artifact:pi-authorize-build, artifact:implementation-plan, decision:d22-distribution, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: project:pi-package
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-desktop, artifact:pi-authorize-build, artifact:implementation-plan, decision:d22-distribution, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [scripts, tests, doc/pi-kit/experiments]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Clean installation, upgrade and rollback preserve TUI continuity. Verify provenance, signing policy and notices.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `true`
+- Acceptance:
+  - `verify-pi-package` (test): Clean installation, upgrade and rollback preserve TUI continuity. Verify provenance, signing policy and notices. Evidence: `runtime:evidence/pi-package/result.json`
+
+### `pi-verify` — G9 | Review cross-device continuity
+
+- Goal: Audit the complete required matrix against independent traces, scope and failure records before any release proposal.
+- Executor instructions: Audit the complete required matrix against independent traces, scope and failure records before any release proposal. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V0–V12 except optional V8 in the acceptance matrix.
+- Inputs: artifact:pi-phone, artifact:pi-package, artifact:pi-authorize-build, artifact:pi-kit-product, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance
+- Resources: —
+- Permissions: read [AGENTS.md, src, tui/ratatui, tests, scripts, package.json, docs/architecture, artifact:pi-phone, artifact:pi-package, artifact:pi-authorize-build, artifact:pi-kit-product, artifact:pi-kit-session, artifact:pi-kit-client, artifact:pi-kit-access, artifact:pi-kit-plan, artifact:pi-kit-acceptance]; write [—]; external [—]; destructive `false`
+- Execution: max `2` attempt(s), `180` minute(s); Each claimed surface has three independent passing records for every applicable scenario. Push is excluded without separate evidence.
+- Side effects: `none` — Records review evidence only.
+- Rollback: none
+- Approval required: `false`
+- Acceptance:
+  - `verify-pi-verify` (test): Each claimed surface has three independent passing records for every applicable scenario. Push is excluded without separate evidence. Evidence: `runtime:evidence/pi-verify/result.json`
+
+### `resolve-d17-client-binding` — Resolve D17 Client integration
+
+- Goal: Which Pi Kit surface and maintenance location should SIM-ONE adopt?
+- Executor instructions: Keep open until the owner chooses. Choose a dedicated host runner with explicit bindings, a presentation-only integration, or stop. A provider alone leaves storage and restart behavior ambiguous. Record the owner, date and evidence. No automatic default.
+- Inputs: artifact:pi-probe, artifact:pi-kit-decisions
+- Resources: project:resolve-d17-client-binding
+- Permissions: read [doc/decisions/d17-client-binding.md, decisions.json, specification-manifest.json, artifact:pi-probe, artifact:pi-kit-decisions]; write [doc/decisions/d17-client-binding.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Three probe traces, compared change inventory, license review and rebase cost at both pinned revisions.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `false`
+- Acceptance:
+  - `verify-resolve-d17-client-binding` (policy): Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Three probe traces, compared change inventory, license review and rebase cost at both pinned revisions. Evidence: `runtime:evidence/resolve-d17-client-binding/result.json`
+
+### `resolve-d18-identity-migration` — Resolve D18 Session ownership and migration
+
+- Goal: How should an existing TUI owner grant access to a project, session and knowledge collection?
+- Executor instructions: Keep open until the owner chooses. Choose explicit per-session adoption with mapped legacy scope, or limit sharing to newly created sessions. Broad connector equivalence risks exposing unrelated history. Record the owner, date and evidence. No automatic default.
+- Inputs: artifact:pi-kit-decisions
+- Resources: project:resolve-d18-identity-migration
+- Permissions: read [doc/decisions/d18-identity-migration.md, decisions.json, specification-manifest.json, artifact:pi-kit-decisions]; write [doc/decisions/d18-identity-migration.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Redacted dry-run inventory, grant matrix, migration and recovery example, deletion and offline recall expectations.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `false`
+- Acceptance:
+  - `verify-resolve-d18-identity-migration` (policy): Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Redacted dry-run inventory, grant matrix, migration and recovery example, deletion and offline recall expectations. Evidence: `runtime:evidence/resolve-d18-identity-migration/result.json`
+
+### `resolve-d19-turn-control` — Resolve D19 Concurrency and stop
+
+- Goal: What happens to competing sends and who may stop an active conversation?
+- Executor instructions: Keep open until the owner chooses. Choose explicit busy responses, a bounded queue, or joined turns with one canonical answer. Define expiry, fairness, stop scope and handling of joined callers. Record the owner, date and evidence. No automatic default.
+- Inputs: artifact:pi-kit-decisions
+- Resources: project:resolve-d19-turn-control
+- Permissions: read [doc/decisions/d19-turn-control.md, decisions.json, specification-manifest.json, artifact:pi-kit-decisions]; write [doc/decisions/d19-turn-control.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. State transitions for two senders, duplicate retries, stop during rotation and an already joined Flue reply.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `false`
+- Acceptance:
+  - `verify-resolve-d19-turn-control` (policy): Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. State transitions for two senders, duplicate retries, stop during rotation and an already joined Flue reply. Evidence: `runtime:evidence/resolve-d19-turn-control/result.json`
+
+### `resolve-d20-remote-access` — Resolve D20 Remote device access
+
+- Goal: Which client, host topology and authenticated transport may a paired phone use?
+- Executor instructions: Keep open until the owner chooses. Compare private direct HTTPS in a browser or native shell, an approved relay deployment, or local-only deferral. Specify grant lifetime, origin policy, service owner and revocation behavior. Record the owner, date and evidence. No automatic default.
+- Inputs: artifact:pi-kit-decisions
+- Resources: project:resolve-d20-remote-access
+- Permissions: read [doc/decisions/d20-remote-access.md, decisions.json, specification-manifest.json, artifact:pi-kit-decisions]; write [doc/decisions/d20-remote-access.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Trust diagram, selected OS and client, service startup plan, transport and credential review, cost and abuse controls.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `false`
+- Acceptance:
+  - `verify-resolve-d20-remote-access` (policy): Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Trust diagram, selected OS and client, service startup plan, transport and credential review, cost and abuse controls. Evidence: `runtime:evidence/resolve-d20-remote-access/result.json`
+
+### `resolve-d21-alerts` — Resolve D21 Optional alerts
+
+- Goal: Should the paired client receive native notifications and through which approved service?
+- Executor instructions: Keep open until the owner chooses. Choose disabled, a supported upstream path or a separately reviewed delivery service. Determine vendor exposure, cost, token handling and supported OS. Record the owner, date and evidence. No automatic default.
+- Inputs: artifact:pi-kit-decisions
+- Resources: project:resolve-d21-alerts
+- Permissions: read [doc/decisions/d21-alerts.md, decisions.json, specification-manifest.json, artifact:pi-kit-decisions]; write [doc/decisions/d21-alerts.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Explicit disabled selection or approved provider, permission model, deletion lifecycle, costs and physical notification test plan.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `false`
+- Acceptance:
+  - `verify-resolve-d21-alerts` (policy): Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Explicit disabled selection or approved provider, permission model, deletion lifecycle, costs and physical notification test plan. Evidence: `runtime:evidence/resolve-d21-alerts/result.json`
+
+### `resolve-d22-distribution` — Resolve D22 Packaging and distribution
+
+- Goal: Which targets, upstream rights and release responsibilities are approved for distribution?
+- Executor instructions: Keep open until the owner chooses. Choose a local web-only demonstration, named desktop packages and, separately, any native mobile distribution. Identify branding rights, patch ownership, signing authority and update channel. Record the owner, date and evidence. No automatic default.
+- Inputs: artifact:pi-kit-decisions
+- Resources: project:resolve-d22-distribution
+- Permissions: read [doc/decisions/d22-distribution.md, decisions.json, specification-manifest.json, artifact:pi-kit-decisions]; write [doc/decisions/d22-distribution.md]; external [—]; destructive `false`
+- Execution: max `1` attempt(s), `60` minute(s); Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Named platform matrix, source acquisition method, license inventory, signing owner, update compatibility and rollback policy.
+- Side effects: `reversible` — Updates only the authorized worktree slice and its review evidence.
+- Rollback: Restore only this slice from its pre-change worktree revision and invalidate dependent evidence.
+- Approval required: `false`
+- Acceptance:
+  - `verify-resolve-d22-distribution` (policy): Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Named platform matrix, source acquisition method, license inventory, signing owner, update compatibility and rollback policy. Evidence: `runtime:evidence/resolve-d22-distribution/result.json`
 
 ## Assumptions
 
