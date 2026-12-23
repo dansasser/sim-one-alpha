@@ -69,7 +69,7 @@ test('Coding Worker connects through Flue and exposes only read-only GitHub MCP 
   assert.ok(integration.client);
 });
 
-test('missing GitHub PAT leaves MCP disconnected without falling back to gh', async () => {
+test('no CLI environment or PAT leaves GitHub disconnected', async () => {
   let connected = false;
   const integration = await connectCodingWorkerGithubMcp({
     env: {},

@@ -4,7 +4,7 @@
     {
       "id": "d1-github-auth-strategy",
       "title": "D1 GitHub Auth Strategy",
-      "question": "Should the SIM-ONE Alpha coding worker use the managed GitHub device-flow auth system or switch to the official GitHub MCP server with a PAT (Personal Access Token)?",
+      "question": "How does the SIM-ONE gateway use the local GitHub CLI identity consistently across clients while retaining optional PAT support and action approvals?",
       "status": "resolved",
       "source_path": "doc/decisions/d1-github-auth-strategy.md",
       "affected_nodes": [
@@ -245,17 +245,18 @@
       "id": "d17-client-binding",
       "title": "D17 Client integration",
       "question": "Which Pi Kit surface and maintenance location should SIM-ONE adopt?",
-      "status": "open",
+      "status": "resolved",
       "source_path": "doc/decisions/d17-client-binding.md",
       "affected_nodes": [
-        "pi-runner"
+        "pi-runner",
+        "pi-desktop"
       ]
     },
     {
       "id": "d18-identity-migration",
       "title": "D18 Session ownership and migration",
       "question": "How should an existing TUI owner grant access to a project, session and knowledge collection?",
-      "status": "open",
+      "status": "resolved",
       "source_path": "doc/decisions/d18-identity-migration.md",
       "affected_nodes": [
         "pi-identity",
@@ -266,7 +267,7 @@
       "id": "d19-turn-control",
       "title": "D19 Concurrency and stop",
       "question": "What happens to competing sends and who may stop an active conversation?",
-      "status": "open",
+      "status": "resolved",
       "source_path": "doc/decisions/d19-turn-control.md",
       "affected_nodes": [
         "pi-send"
@@ -276,7 +277,7 @@
       "id": "d20-remote-access",
       "title": "D20 Remote device access",
       "question": "Which client, host topology and authenticated transport may a paired phone use?",
-      "status": "open",
+      "status": "resolved",
       "source_path": "doc/decisions/d20-remote-access.md",
       "affected_nodes": [
         "pi-phone"

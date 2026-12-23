@@ -25,6 +25,26 @@ import type {
   GithubPullRequestSummary,
 } from '../../../../engine/workers/coding-worker/github/github-client.js';
 
+export function githubAccountStatus(binding: { account?: () => Promise<string>; source?: 'gh' | 'mcp' }) {
+  return defineTool({
+    name: 'github_account_status',
+    description: 'Check the SIM-ONE gateway GitHub login using the configured local gh account. Read only. No repository required. Does not test repository permissions.',
+    input: v.object({}),
+    run: async () => {
+      if (binding.account) {
+        try {
+          return JSON.stringify({ source: 'gh', authenticated: true, login: await binding.account() });
+        } catch {
+          return JSON.stringify({ source: 'gh', authenticated: null, reason: 'GitHub account check failed.' });
+        }
+      }
+      return JSON.stringify({ source: binding.source ?? 'none', authenticated: null,
+        reason: binding.source === 'mcp' ? 'Local gh is unavailable. The optional GitHub MCP is configured.'
+          : 'Sign in with gh on the gateway host and restart SIM-ONE.' });
+    },
+  });
+}
+
 export interface CodingGitHubToolsOptions extends CodingWorkspaceTargetInput {
   client?: GitHubClient;
   unavailableReason?: string;
@@ -273,7 +293,7 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
     defineTool({
       name: 'coding_github_branch_from_pr',
       description:
-        'Approval-gated local branch creation from a GitHub pull request head through gh CLI. Requires approval for `${taskId}:repo.branch.create`.',
+        'Approval-gated local branch creation from a GitHub pull request head through SIM-ONE. Requires approval for `${taskId}:repo.branch.create`.',
       input: v.object({
         taskId: v.optional(v.string()),
         owner: v.string(),

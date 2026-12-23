@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 89,
-  "context_version": "pi-kit-integration:2026-12-22",
+  "graph_version": 98,
+  "context_version": "embedded-android:scope",
   "specification_root": "doc",
   "documents": [
     {
@@ -690,17 +690,18 @@
     },
     {
       "id": "d17-client-binding",
-      "status": "open",
+      "status": "resolved",
       "source_path": "doc/decisions/d17-client-binding.md",
       "decision_node": "resolve-d17-client-binding",
       "artifact": "decision:d17-client-binding",
       "affected_nodes": [
-        "pi-runner"
+        "pi-runner",
+        "pi-desktop"
       ]
     },
     {
       "id": "d18-identity-migration",
-      "status": "open",
+      "status": "resolved",
       "source_path": "doc/decisions/d18-identity-migration.md",
       "decision_node": "resolve-d18-identity-migration",
       "artifact": "decision:d18-identity-migration",
@@ -711,7 +712,7 @@
     },
     {
       "id": "d19-turn-control",
-      "status": "open",
+      "status": "resolved",
       "source_path": "doc/decisions/d19-turn-control.md",
       "decision_node": "resolve-d19-turn-control",
       "artifact": "decision:d19-turn-control",
@@ -721,7 +722,7 @@
     },
     {
       "id": "d20-remote-access",
-      "status": "open",
+      "status": "resolved",
       "source_path": "doc/decisions/d20-remote-access.md",
       "decision_node": "resolve-d20-remote-access",
       "artifact": "decision:d20-remote-access",

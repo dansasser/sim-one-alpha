@@ -16,7 +16,7 @@ Proposed contracts below describe the behavior to verify. Route names are illust
 
 ### G1 · Identity and lifecycle
 
-D18 must define the local owner binding and explicit sharing grant. Preserve current connector isolation for all unrelated sessions, including Telegram. Keep the original TUI origin valid. Use one server-side resolver for list, read, create, resume, send, observe, cancel, rename, archive and approval checks. Include only active grants in discovery. Return indistinguishable missing and inaccessible responses on object lookup.
+[D18](../decisions/d18-identity-migration.md) selects [explicit host-issued grants](shared-sessions.md) for existing and new TUI sessions and their original knowledge collections. Preserve current connector isolation for all unrelated sessions, including Telegram. Keep the original TUI origin valid. Use one server-side resolver for list, read, create, resume, send, observe, cancel, rename, archive and approval checks. Include only active grants in discovery. Return indistinguishable missing and inaccessible responses on object lookup.
 
 Create allocates a new ID once per create intent. Resume requires an existing accessible ID. Never auto-create on a shared-client miss. Rename uses a revision precondition. Archive removes a session from active selection and rejects new writes. Require explicit disposition of pending work before archive. Deletion, export and sharing stay unavailable to a client without a dedicated policy. Existing sessions remain private by default.
 

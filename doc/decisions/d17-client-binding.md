@@ -2,24 +2,12 @@
 
 ## Status
 
-Open
+Resolved
 
-## Owner question
+## Decision
 
-Which Pi Kit surface and maintenance location should SIM-ONE adopt?
+On 23 December 2026 UTC Daniel T Sasser II reversed the browser interface decision. Use Pi Kit 1.1.0's Electron main process, original Angular application, NestJS backend and AG-UI runner path. Maintain a version-pinned integration under `clients/pi-kit`. Keep SIM-ONE in charge of grants, sessions, knowledge, tools, execution and transcript recovery. A missing grant or offline gateway must never start a Pi or ACP session for a bound conversation.
 
-Choose a dedicated host runner with explicit bindings, a presentation-only integration, or stop. A provider alone leaves storage and restart behavior ambiguous.
+## Evidence and rollback
 
-## Recommendation for review
-
-Prefer the runner only if the isolated probe proves replay, cache replacement and zero native execution. Identify who maintains the patch and how updates are reviewed.
-
-## Evidence required
-
-Three probe traces, compared change inventory, license review and rebase cost at both pinned revisions.
-
-## Affected nodes
-
-`pi-runner`. Keep these nodes blocked until Daniel T Sasser II records the selection. If the owner declines a feature, revise its scope and downstream claims before scheduling it. A choice of technology grants no release authority.
-
-Record the decision, owner, date, evidence, alternatives, consequences and rollback in this file. Reconcile the [catalog](../../decisions.json), manifest and graph in one reviewed change. See the [assignment map](../pi-kit/plan.md) and [source audit](../pi-kit/evidence.md).
+The [A0 probe](../pi-kit/experiments/pi-probe/README.md) demonstrated read-only replay. It and the earlier browser trials are historical evidence only. G6 requires three independent live Astra tests from Pi Kit's own desktop composer. Record actual app identity, submission count, replies and cold reopen. Distribution and mobile remain separate. On rollback close the isolated desktop, revoke its grant, and retain SIM-ONE history. Reapply or remove the maintained patch only in the staged upstream copy.

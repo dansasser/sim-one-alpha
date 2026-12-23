@@ -1,3 +1,5 @@
+import { SessionTurns } from './turns.js';
+import { SessionGrants } from './session-grants.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -170,6 +172,8 @@ export interface RecordSessionMemoryChunkInput {
 
 export class GoromboSessionDatabase {
   private readonly database: DatabaseSync;
+  readonly turns: SessionTurns;
+  readonly grants: SessionGrants;
   private readonly vectorStore?: VectorStore;
   private readonly embeddingClient?: EmbeddingClient;
   private pendingStorageOps = new Map<string, Promise<unknown>>();
@@ -184,8 +188,25 @@ export class GoromboSessionDatabase {
     this.embeddingClient = options.embeddingClient;
     mkdirSync(dirname(resolved), { recursive: true });
     this.database = new DatabaseSync(resolved, { timeout: 5_000 });
-    this.database.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
+    this.database.exec('PRAGMA busy_timeout = 5000;');
+    // Two first-open connections upgrading the same file can receive SQLITE_BUSY
+    // immediately during the journal transition, before the busy handler runs.
+    const deadline = Date.now() + 5000;
+    for (;;) {
+      try {
+        this.database.exec('PRAGMA journal_mode = WAL;');
+        break;
+      } catch (error) {
+        if ((error as { errcode?: number }).errcode !== 5 || Date.now() >= deadline) {
+          this.database.close();
+          throw error;
+        }
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+      }
+    }
     this.migrate();
+    this.turns = new SessionTurns(this.database);
+    this.grants = new SessionGrants(this.database, id => this.getChatSession(id));
   }
 
   close(): void {

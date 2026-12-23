@@ -1,0 +1,570 @@
+{
+  "schema_version": 1,
+  "mutation_id": "local-gh-portability",
+  "rationale": "Owner selected local gh through SIM-ONE across clients and requested a credential and portability audit.",
+  "evidence": [
+    "doc/decisions/d1-github-auth-strategy.md",
+    "owner-direction:local-gh"
+  ],
+  "expected_graph_version": 95,
+  "expected_graph_checksum": "2c2893f862d6c7e4fb37678d9322152e6f09c9b9048c1f57e83047cf35f1765e",
+  "new_context_version": "local-gh:2026-12-23",
+  "operations": [
+    {
+      "op": "replace-node",
+      "id": "resolve-d1-github-auth-strategy",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "doc/decisions/d1-github-auth-strategy.md, decisions.json, specification-manifest.json, and runtime evidence all record Resolved without an implicit alternate selection.",
+            "evidence": "runtime:evidence/resolve-d1-github-auth-strategy/decision-status.json",
+            "id": "decision-status-consistent",
+            "kind": "policy"
+          }
+        ],
+        "execution": {
+          "completion_condition": "The recorded owner decision and all status surfaces agree.",
+          "max_attempts": 1,
+          "timeout_minutes": 60
+        },
+        "executor": {
+          "instructions": "Record and verify the owner-established official GitHub MCP, fine-grained PAT, anonymous-first public clone, command-scoped private clone, and separate mutation-approval decision in doc/decisions/d1-github-auth-strategy.md.",
+          "kind": "agent",
+          "name": "SIM-ONE architecture adapter"
+        },
+        "goal": "How does the SIM-ONE gateway use the local GitHub CLI identity consistently across clients while retaining optional PAT support and action approvals?",
+        "id": "resolve-d1-github-auth-strategy",
+        "inputs": [
+          {
+            "artifact": "artifact:baseline-context",
+            "name": "grounded project context",
+            "required": true
+          },
+          {
+            "artifact": "artifact:product-spec",
+            "name": "GitHub access product specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:constraints-and-risks",
+            "name": "constraints and risks",
+            "required": true
+          },
+          {
+            "artifact": "artifact:architecture-spec",
+            "name": "GitHub access architecture specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:acceptance-spec",
+            "name": "GitHub access acceptance specification",
+            "required": true
+          },
+          {
+            "artifact": "artifact:open-questions",
+            "name": "GitHub access open questions",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "decision:d1-github-auth-strategy",
+            "format": "decision-record",
+            "name": "Resolve D1 GitHub Auth Strategy decision"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:baseline-context",
+            "artifact:product-spec",
+            "artifact:constraints-and-risks",
+            "artifact:architecture-spec",
+            "artifact:acceptance-spec",
+            "artifact:open-questions",
+            "doc/decisions/d1-github-auth-strategy.md",
+            "decisions.json",
+            "specification-manifest.json"
+          ],
+          "write": [
+            "doc/decisions/d1-github-auth-strategy.md"
+          ]
+        },
+        "resources": [
+          "project:resolve-d1-github-auth-strategy"
+        ],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Produces or updates one owner-visible decision record.",
+          "level": "reversible",
+          "rollback": "Restore the prior decision record and invalidate only its declared affected nodes."
+        },
+        "state": "planned",
+        "tags": [
+          "decision",
+          "d1"
+        ],
+        "title": "Resolve D1 GitHub Auth Strategy",
+        "type": "decision"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "implement-coding-worker-github-flow",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The change stays inside this member's implementation-plan file ownership; shared files are serialized and no parallel member edits the same file.",
+            "evidence": "runtime:evidence/implement-coding-worker-github-flow/scope-and-file-ownership.json",
+            "id": "scope-and-file-ownership",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every repository write has a current fail-closed approval-service decision bound to the exact path, mutation or command digest, run, scope, approver, and time.",
+            "evidence": "runtime:evidence/implement-coding-worker-github-flow/repository-mutations-approved.json",
+            "id": "repository-mutations-approved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Durable typed progress covers work admission, handoffs, tool execution, approval, verification, blockers, and completion.",
+            "evidence": "runtime:evidence/implement-coding-worker-github-flow/progress-visible.json",
+            "id": "progress-visible",
+            "kind": "artifact"
+          },
+          {
+            "criterion": "Focused automated tests and output-level product evidence pass for every changed behavior.",
+            "evidence": "runtime:evidence/implement-coding-worker-github-flow/focused-verification.json",
+            "id": "focused-verification",
+            "kind": "test"
+          },
+          {
+            "criterion": "REL-CW-004: the packaged TUI clones a public repository anonymously with local mutation approval and verifies canonical path, remote, branch, and status.",
+            "evidence": "runtime:evidence/implement-coding-worker-github-flow/rel-cw-004-public-clone.json",
+            "id": "rel-cw-004-public-clone",
+            "kind": "test"
+          },
+          {
+            "criterion": "Private access uses the selected trusted credential path without serializing secrets into workspace, progress, transcript, evidence, or graph state.",
+            "evidence": "runtime:evidence/implement-coding-worker-github-flow/private-auth-secret-safe.json",
+            "id": "private-auth-secret-safe",
+            "kind": "test"
+          },
+          {
+            "criterion": "Authentication does not bypass action-specific approval for clone/register, push, PR, issue, comment, or review mutations.",
+            "evidence": "runtime:evidence/implement-coding-worker-github-flow/github-mutations-separately-approved.json",
+            "id": "github-mutations-separately-approved",
+            "kind": "test"
+          },
+          {
+            "criterion": "The official GitHub MCP PAT resolves only through the canonical runtime configuration and is never serialized into workspace, command argv, progress, transcript, logs, graph state, or evidence.",
+            "evidence": "runtime:evidence/implement-coding-worker-github-flow/canonical-github-pat.json",
+            "id": "canonical-github-pat",
+            "kind": "test"
+          },
+          {
+            "id": "local-gh-portability",
+            "kind": "test",
+            "evidence": "runtime:evidence/implement-coding-worker-github-flow/local-gh-portability.json",
+            "criterion": "Three independent checks cover host gh selection, client parity, fallback, and relocation. Audit repository history and local candidate files for credentials and host-specific dependencies."
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 3,
+          "timeout_minutes": 240
+        },
+        "executor": {
+          "instructions": "Do not begin until D1 is resolved. Preserve Flue profile ownership and separate authentication from mutation approval. Follow artifact:implementation-plan exactly, use only worker-local internal specialists, emit durable typed progress, and stop before any unassigned file or unapproved mutation. Apply updated D1. Audit tracked history and candidate files with values withheld. Resolve portable paths at runtime.",
+          "kind": "agent",
+          "name": "SIM-ONE Coding Worker lead"
+        },
+        "goal": "Use the signed-in local gh account through the trusted Coding Worker, with optional MCP PAT fallback. Keep public clones anonymous and all approvals intact.",
+        "id": "implement-coding-worker-github-flow",
+        "inputs": [
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-root-layout-change",
+            "name": "runtime-root layout change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:agent-runtime-change",
+            "name": "agent runtime change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:capabilities-security-change",
+            "name": "capabilities security change",
+            "required": true
+          },
+          {
+            "artifact": "decision:d1-github-auth-strategy",
+            "name": "resolved GitHub auth strategy",
+            "required": true
+          },
+          {
+            "artifact": "decision:d2-workspace-root-isolation",
+            "name": "resolved runtime-root decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d5-canonical-runtime-configuration",
+            "name": "resolved canonical runtime configuration decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-configuration-consolidation-change",
+            "name": "canonical runtime configuration change",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:coding-worker-github-flow-change",
+            "format": "git-diff-or-no-change-record",
+            "name": "Coding Worker GitHub flow change"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:implementation-plan",
+            "artifact:beta-release-contract",
+            "decision:d1-github-auth-strategy",
+            "decision:d2-workspace-root-isolation",
+            "doc/architecture-spec.md",
+            "src/engine/workers/coding-worker/github/",
+            "src/engine/workers/coding-worker/repo/",
+            "decision:d5-canonical-runtime-configuration",
+            "doc/decisions/d5-canonical-runtime-configuration.md",
+            "artifact:runtime-configuration-consolidation-change"
+          ],
+          "write": [
+            "Coding Worker Git/GitHub files assigned to this member",
+            "GitHub capability/MCP configuration assigned to this member",
+            "focused GitHub and packaged clone tests assigned to this member",
+            "src/engine/workers/coding-worker",
+            "src/tests",
+            "scripts",
+            "clients/pi-kit",
+            "docs",
+            "doc/pi-kit",
+            "README.md",
+            "sim-one.config.example",
+            "sim-one-cli",
+            "tui/ratatui"
+          ]
+        },
+        "resources": [
+          "project:coding-worker-github-flow"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Changes approval-service-authorized files for Implement Owner-Selected GitHub Flow.",
+          "level": "reversible",
+          "rollback": "Restore this member's exclusively owned files from the pre-change Git commit while preserving unrelated members."
+        },
+        "state": "planned",
+        "tags": [
+          "implementation",
+          "coding",
+          "worker",
+          "github",
+          "flow"
+        ],
+        "title": "Implement Owner-Selected GitHub Flow",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "pi-runner",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The actual Pi Kit host routes explicitly bound sessions to SIM-ONE. Restore authorized history without a second native agent or transcript.",
+            "evidence": "runtime:evidence/pi-runner/result.json",
+            "id": "verify-pi-runner",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "The actual Pi Kit host routes explicitly bound sessions to SIM-ONE. Restore authorized history without a second native agent or transcript.",
+          "max_attempts": 2,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Route Pi Kit AG-UI commands and replay through SIM-ONE inside the NestJS host. The actual Pi Kit host routes explicitly bound sessions to SIM-ONE. Restore authorized history without a second native agent or transcript. Use pinned Pi Kit 1.1.0 under MIT in isolated WSL staging. Keep the patch, tests and launch instructions in clients/pi-kit. Do not publish, install, or enable mobile. Bound clients use SIM-ONE for GitHub. Disable direct host GitHub operations. Use project-relative or discovered user paths.",
+          "kind": "agent",
+          "name": "SIM-ONE integration maintainer"
+        },
+        "goal": "Route Pi Kit AG-UI commands and replay through SIM-ONE inside the NestJS host.",
+        "id": "pi-runner",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-gateway",
+            "name": "G3 · A2 | Expose recoverable reads",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-authorize-build",
+            "name": "Review proposed Pi Kit implementation",
+            "required": true
+          },
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "decision:d17-client-binding",
+            "name": "D17 Client integration",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-session",
+            "name": "Pi Kit session",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-client",
+            "name": "Pi Kit client",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-plan",
+            "name": "Pi Kit plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-acceptance",
+            "name": "Pi Kit acceptance",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:pi-runner",
+            "format": "application/json",
+            "name": "G4 · A3 | Render one real authorized session"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "AGENTS.md",
+            "src",
+            "tui/ratatui",
+            "tests",
+            "scripts",
+            "package.json",
+            "docs/architecture",
+            "artifact:pi-gateway",
+            "artifact:pi-authorize-build",
+            "artifact:implementation-plan",
+            "decision:d17-client-binding",
+            "artifact:pi-kit-session",
+            "artifact:pi-kit-client",
+            "artifact:pi-kit-plan",
+            "artifact:pi-kit-acceptance",
+            "doc/decisions/d17-client-binding.md",
+            "doc/pi-kit/experiments/pi-probe/result.json",
+            "clients/pi-kit"
+          ],
+          "write": [
+            "clients/pi-kit",
+            "doc/pi-kit/client.md",
+            "docs/TOOL_STACK.md",
+            "scripts/test-shared-observation.mjs",
+            "doc/pi-kit/plan.md",
+            "doc/pi-kit/decisions.md",
+            "doc/pi-kit/shared-sessions.md",
+            "scripts/test-desktop.mjs"
+          ]
+        },
+        "resources": [
+          "project:pi-runner"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "integration"
+        ],
+        "title": "G4 · A3 | Render one real authorized session",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "pi-desktop",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "Three independent Pi Kit Electron app launches submit through the stock composer, receive verified live Astra replies, and recover history on reopen. A browser alone cannot pass.",
+            "evidence": "runtime:evidence/pi-desktop/result.json",
+            "id": "verify-pi-desktop",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Three independent Pi Kit Electron app launches submit through the stock composer, receive verified live Astra replies, and recover history on reopen. A browser alone cannot pass.",
+          "max_attempts": 2,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Operate SIM-ONE using the existing Pi Kit desktop application, sidebar, composer and transcript. Three independent Pi Kit Electron app launches submit through the stock composer, receive verified live Astra replies, and recover history on reopen. A browser alone cannot pass. Use pinned Pi Kit 1.1.0 under MIT in isolated WSL staging. Keep the patch, tests and launch instructions in clients/pi-kit. Do not publish, install, or enable mobile. Bound clients use SIM-ONE for GitHub. Disable direct host GitHub operations. Use project-relative or discovered user paths.",
+          "kind": "agent",
+          "name": "SIM-ONE integration maintainer"
+        },
+        "goal": "Operate SIM-ONE using the existing Pi Kit desktop application, sidebar, composer and transcript.",
+        "id": "pi-desktop",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-controls",
+            "name": "G5b · B5 | Enforce action decisions",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-authorize-build",
+            "name": "Review proposed Pi Kit implementation",
+            "required": true
+          },
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-product",
+            "name": "Pi Kit product",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-session",
+            "name": "Pi Kit session",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-client",
+            "name": "Pi Kit client",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-access",
+            "name": "Pi Kit access",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-plan",
+            "name": "Pi Kit plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-acceptance",
+            "name": "Pi Kit acceptance",
+            "required": true
+          },
+          {
+            "artifact": "decision:d17-client-binding",
+            "name": "D17 Client integration",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:pi-desktop",
+            "format": "application/json",
+            "name": "G6 · A5–A6 | Verify Pi Kit Electron with Astra"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "AGENTS.md",
+            "src",
+            "tui/ratatui",
+            "tests",
+            "scripts",
+            "package.json",
+            "docs/architecture",
+            "artifact:pi-controls",
+            "artifact:pi-authorize-build",
+            "artifact:implementation-plan",
+            "artifact:pi-kit-product",
+            "artifact:pi-kit-session",
+            "artifact:pi-kit-client",
+            "artifact:pi-kit-access",
+            "artifact:pi-kit-plan",
+            "artifact:pi-kit-acceptance",
+            "clients/pi-kit",
+            "doc/decisions/d19-turn-control.md",
+            "src/tests",
+            "doc/pi-kit/shared-sessions.md"
+          ],
+          "write": [
+            "tui/ratatui/src/gateway.rs",
+            "src/api/routes",
+            "clients/pi-kit",
+            "scripts",
+            "docs/TOOL_STACK.md",
+            "doc/pi-kit/shared-sessions.md",
+            "scripts/test-desktop.mjs",
+            "doc/pi-kit/plan.md",
+            "doc/pi-kit/decisions.md",
+            "doc/pi-kit/client.md"
+          ]
+        },
+        "resources": [
+          "project:pi-desktop"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "integration"
+        ],
+        "title": "G6 · A5–A6 | Verify Pi Kit Electron with Astra",
+        "type": "work"
+      }
+    }
+  ],
+  "invalidate": {
+    "nodes": [
+      "resolve-d1-github-auth-strategy",
+      "implement-coding-worker-github-flow",
+      "pi-runner",
+      "pi-desktop"
+    ],
+    "artifacts": [
+      "decision:d1-github-auth-strategy",
+      "artifact:coding-worker-github-flow-change",
+      "artifact:pi-runner",
+      "artifact:pi-desktop"
+    ]
+  },
+  "approval": null
+}

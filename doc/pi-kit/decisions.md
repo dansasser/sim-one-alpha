@@ -2,7 +2,7 @@
 
 [Phase Zero](README.md) · [Assignments](plan.md) · [Machine-readable catalog](../../decisions.json)
 
-All statuses are recorded at graph revision 89. Daniel T Sasser II owns the six new selections. A recommendation has no effect until the owner chooses and the graph records the outcome. A0 needs its own explicit authorization. D17 follows A0. Other decisions may be reviewed independently. Existing D4 limits new history access. The public progress projection can use the existing typed events.
+Revision 95 supersedes the browser binding with Pi Kit Electron. Per-session concurrency was delegated to the maintainer. Remote transport and release decisions remain separate.
 
 | Record | Status | Directly affected graph nodes |
 |---|---|---|
@@ -22,9 +22,9 @@ All statuses are recorded at graph revision 89. Daniel T Sasser II owns the six 
 | `d14-internal-subagent-disposition` · [D14 Internal Subagent Disposition](../decisions/d14-internal-subagent-disposition.md) | resolved | `specify-goal-graph-coding-core`, `verify-release-reconciliation-specifications`, `plan-implementation`, `review-architecture-security`, `integrate-and-repair` |
 | `d15-goal-graph-durable-state` · [D15 Goal-Graph Durable State](../decisions/d15-goal-graph-durable-state.md) | resolved | `specify-goal-graph-coding-core`, `verify-release-reconciliation-specifications`, `plan-implementation`, `review-architecture-security`, `integrate-and-repair` |
 | `d16-bounded-loop-budgets` · [D16 Bounded Loop Budgets](../decisions/d16-bounded-loop-budgets.md) | resolved | `specify-goal-graph-coding-core`, `verify-release-reconciliation-specifications`, `plan-implementation`, `review-architecture-security`, `integrate-and-repair` |
-| `d17-client-binding` · [D17 Client integration](../decisions/d17-client-binding.md) | open | `pi-runner` |
-| `d18-identity-migration` · [D18 Session ownership and migration](../decisions/d18-identity-migration.md) | open | `pi-identity`, `pi-knowledge` |
-| `d19-turn-control` · [D19 Concurrency and stop](../decisions/d19-turn-control.md) | open | `pi-send` |
-| `d20-remote-access` · [D20 Remote device access](../decisions/d20-remote-access.md) | open | `pi-phone` |
+| `d17-client-binding` · [D17 Client integration](../decisions/d17-client-binding.md) | resolved | `pi-runner`, `pi-desktop` |
+| `d18-identity-migration` · [D18 Session ownership and migration](../decisions/d18-identity-migration.md) | resolved | `pi-identity`, `pi-knowledge` |
+| `d19-turn-control` · [D19 Concurrency and stop](../decisions/d19-turn-control.md) | resolved | `pi-send` |
+| `d20-remote-access` · [D20 Remote device access](../decisions/d20-remote-access.md) | resolved | `pi-phone` |
 | `d21-alerts` · [D21 Optional alerts](../decisions/d21-alerts.md) | open | `pi-alerts` |
 | `d22-distribution` · [D22 Packaging and distribution](../decisions/d22-distribution.md) | open | `pi-package` |

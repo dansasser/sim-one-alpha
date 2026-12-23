@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { runToolForText as runTool } from '../engine/tools/direct-tool-runner.js';
 /**
  * Scope-enforcement test for coding-worker schedule tools (plan §9, AGENTS.md
@@ -18,7 +20,7 @@ import { createCodingScheduleTools } from '../engine/workers/coding-worker/tools
 import type { ToolDefinition } from '@flue/runtime';
 
 function tempDbPath(): string {
-  return `/tmp/sim-one-coding-sched-${Date.now()}-${Math.floor(Math.random() * 1e6)}.sqlite`;
+  return join(tmpdir(), `sim-one-coding-sched-${Date.now()}-${Math.floor(Math.random() * 1e6)}.sqlite`);
 }
 
 function makeManager(path: string): ScheduleManager {

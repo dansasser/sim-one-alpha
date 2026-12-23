@@ -1,0 +1,616 @@
+{
+  "schema_version": 1,
+  "mutation_id": "pi-kit-electron-host",
+  "rationale": "Owner reversed the browser delivery decision and requested Pi Kit Electron with three independent real Astra tests.",
+  "evidence": [
+    "doc/decisions/d17-client-binding.md",
+    "owner-direction:pi-kit-electron"
+  ],
+  "expected_graph_version": 94,
+  "expected_graph_checksum": "a9df7c644744378bb262aec061dca2759897ed235155a6e7bd60f41ed3c52d5c",
+  "new_context_version": "pi-kit-electron:2026-12-23",
+  "operations": [
+    {
+      "op": "replace-node",
+      "id": "pi-runner",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The actual Pi Kit host routes explicitly bound sessions to SIM-ONE. Restore authorized history without a second native agent or transcript.",
+            "evidence": "runtime:evidence/pi-runner/result.json",
+            "id": "verify-pi-runner",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "The actual Pi Kit host routes explicitly bound sessions to SIM-ONE. Restore authorized history without a second native agent or transcript.",
+          "max_attempts": 2,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Route Pi Kit AG-UI commands and replay through SIM-ONE inside the NestJS host. The actual Pi Kit host routes explicitly bound sessions to SIM-ONE. Restore authorized history without a second native agent or transcript. Use pinned Pi Kit 1.1.0 under MIT in isolated WSL staging. Keep the patch, tests and launch instructions in clients/pi-kit. Do not publish, install, or enable mobile.",
+          "kind": "agent",
+          "name": "SIM-ONE integration maintainer"
+        },
+        "goal": "Route Pi Kit AG-UI commands and replay through SIM-ONE inside the NestJS host.",
+        "id": "pi-runner",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-gateway",
+            "name": "G3 · A2 | Expose recoverable reads",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-authorize-build",
+            "name": "Review proposed Pi Kit implementation",
+            "required": true
+          },
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "decision:d17-client-binding",
+            "name": "D17 Client integration",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-session",
+            "name": "Pi Kit session",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-client",
+            "name": "Pi Kit client",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-plan",
+            "name": "Pi Kit plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-acceptance",
+            "name": "Pi Kit acceptance",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:pi-runner",
+            "format": "application/json",
+            "name": "G4 · A3 | Render one real authorized session"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "AGENTS.md",
+            "src",
+            "tui/ratatui",
+            "tests",
+            "scripts",
+            "package.json",
+            "docs/architecture",
+            "artifact:pi-gateway",
+            "artifact:pi-authorize-build",
+            "artifact:implementation-plan",
+            "decision:d17-client-binding",
+            "artifact:pi-kit-session",
+            "artifact:pi-kit-client",
+            "artifact:pi-kit-plan",
+            "artifact:pi-kit-acceptance",
+            "doc/decisions/d17-client-binding.md",
+            "doc/pi-kit/experiments/pi-probe/result.json",
+            "clients/pi-kit"
+          ],
+          "write": [
+            "clients/pi-kit",
+            "doc/pi-kit/client.md",
+            "docs/TOOL_STACK.md",
+            "scripts/test-shared-observation.mjs",
+            "doc/pi-kit/plan.md",
+            "doc/pi-kit/decisions.md",
+            "doc/pi-kit/shared-sessions.md",
+            "scripts/test-desktop.mjs"
+          ]
+        },
+        "resources": [
+          "project:pi-runner"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "integration"
+        ],
+        "title": "G4 · A3 | Render one real authorized session",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "pi-desktop",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "Three independent Pi Kit Electron app launches submit through the stock composer, receive verified live Astra replies, and recover history on reopen. A browser alone cannot pass.",
+            "evidence": "runtime:evidence/pi-desktop/result.json",
+            "id": "verify-pi-desktop",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Three independent Pi Kit Electron app launches submit through the stock composer, receive verified live Astra replies, and recover history on reopen. A browser alone cannot pass.",
+          "max_attempts": 2,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Operate SIM-ONE using the existing Pi Kit desktop application, sidebar, composer and transcript. Three independent Pi Kit Electron app launches submit through the stock composer, receive verified live Astra replies, and recover history on reopen. A browser alone cannot pass. Use pinned Pi Kit 1.1.0 under MIT in isolated WSL staging. Keep the patch, tests and launch instructions in clients/pi-kit. Do not publish, install, or enable mobile.",
+          "kind": "agent",
+          "name": "SIM-ONE integration maintainer"
+        },
+        "goal": "Operate SIM-ONE using the existing Pi Kit desktop application, sidebar, composer and transcript.",
+        "id": "pi-desktop",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-controls",
+            "name": "G5b · B5 | Enforce action decisions",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-authorize-build",
+            "name": "Review proposed Pi Kit implementation",
+            "required": true
+          },
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-product",
+            "name": "Pi Kit product",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-session",
+            "name": "Pi Kit session",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-client",
+            "name": "Pi Kit client",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-access",
+            "name": "Pi Kit access",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-plan",
+            "name": "Pi Kit plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-acceptance",
+            "name": "Pi Kit acceptance",
+            "required": true
+          },
+          {
+            "artifact": "decision:d17-client-binding",
+            "name": "D17 Client integration",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:pi-desktop",
+            "format": "application/json",
+            "name": "G6 · A5–A6 | Verify Pi Kit Electron with Astra"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "AGENTS.md",
+            "src",
+            "tui/ratatui",
+            "tests",
+            "scripts",
+            "package.json",
+            "docs/architecture",
+            "artifact:pi-controls",
+            "artifact:pi-authorize-build",
+            "artifact:implementation-plan",
+            "artifact:pi-kit-product",
+            "artifact:pi-kit-session",
+            "artifact:pi-kit-client",
+            "artifact:pi-kit-access",
+            "artifact:pi-kit-plan",
+            "artifact:pi-kit-acceptance",
+            "clients/pi-kit",
+            "doc/decisions/d19-turn-control.md",
+            "src/tests",
+            "doc/pi-kit/shared-sessions.md"
+          ],
+          "write": [
+            "tui/ratatui/src/gateway.rs",
+            "src/api/routes",
+            "clients/pi-kit",
+            "scripts",
+            "docs/TOOL_STACK.md",
+            "doc/pi-kit/shared-sessions.md",
+            "scripts/test-desktop.mjs",
+            "doc/pi-kit/plan.md",
+            "doc/pi-kit/decisions.md",
+            "doc/pi-kit/client.md"
+          ]
+        },
+        "resources": [
+          "project:pi-desktop"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "integration"
+        ],
+        "title": "G6 · A5–A6 | Verify Pi Kit Electron with Astra",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "pi-phone",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "Reconnect restores two independent turns and their evidence. Revocation cuts all future access while desktop works.",
+            "evidence": "runtime:evidence/pi-phone/result.json",
+            "id": "verify-pi-phone",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Reconnect restores two independent turns and their evidence. Revocation cuts all future access while desktop works.",
+          "max_attempts": 2,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Enroll, continue, disconnect and revoke a real phone in the selected mode. Recheck decisions across devices. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 V3 V4 V5 V6 V7 V9 V10 V11 in the acceptance matrix. Use existing worktree and private Linux staging. Qualify with deterministic fixtures and three independent Astra sessions. Preserve read-only grants. D20 governs physical access. No public deployment. Deferred by owner. Future dedicated phone application over remote HTTPS. No browser or deployment decision inferred.",
+          "kind": "agent",
+          "name": "SIM-ONE integration maintainer"
+        },
+        "goal": "Enroll, continue, disconnect and revoke a real phone in the selected mode. Recheck decisions across devices.",
+        "id": "pi-phone",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-desktop",
+            "name": "G6 · A5–A6 | Verify Pi Kit Electron with Astra",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-authorize-build",
+            "name": "Review proposed Pi Kit implementation",
+            "required": true
+          },
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "decision:d20-remote-access",
+            "name": "D20 Remote device access",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-client",
+            "name": "Pi Kit client",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-access",
+            "name": "Pi Kit access",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-plan",
+            "name": "Pi Kit plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-acceptance",
+            "name": "Pi Kit acceptance",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:pi-phone",
+            "format": "application/json",
+            "name": "G7 · B1–B2 | Prove physical handoff"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "AGENTS.md",
+            "src",
+            "tui/ratatui",
+            "tests",
+            "scripts",
+            "package.json",
+            "docs/architecture",
+            "artifact:pi-desktop",
+            "artifact:pi-authorize-build",
+            "artifact:implementation-plan",
+            "decision:d20-remote-access",
+            "artifact:pi-kit-client",
+            "artifact:pi-kit-access",
+            "artifact:pi-kit-plan",
+            "artifact:pi-kit-acceptance",
+            "clients/pi-kit",
+            "doc/decisions/d19-turn-control.md",
+            "src/tests",
+            "doc/pi-kit/shared-sessions.md"
+          ],
+          "write": [
+            "clients/pi-kit",
+            "src/api/routes",
+            "scripts",
+            "src/tests"
+          ]
+        },
+        "resources": [
+          "project:pi-phone"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "integration"
+        ],
+        "title": "G7 · B1–B2 | Prove physical handoff",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "pi-package",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "Clean installation, upgrade and rollback preserve TUI continuity. Verify provenance, signing policy and notices.",
+            "evidence": "runtime:evidence/pi-package/result.json",
+            "id": "verify-pi-package",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Clean installation, upgrade and rollback preserve TUI continuity. Verify provenance, signing policy and notices.",
+          "max_attempts": 2,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Prepare isolated install, update and rollback evidence for each approved desktop target. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V12 in the acceptance matrix.",
+          "kind": "agent",
+          "name": "SIM-ONE integration maintainer"
+        },
+        "goal": "Prepare isolated install, update and rollback evidence for each approved desktop target.",
+        "id": "pi-package",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-desktop",
+            "name": "G6 · A5–A6 | Verify Pi Kit Electron with Astra",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-authorize-build",
+            "name": "Review proposed Pi Kit implementation",
+            "required": true
+          },
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "decision:d22-distribution",
+            "name": "D22 Packaging and distribution",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-client",
+            "name": "Pi Kit client",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-access",
+            "name": "Pi Kit access",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-plan",
+            "name": "Pi Kit plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-acceptance",
+            "name": "Pi Kit acceptance",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:pi-package",
+            "format": "application/json",
+            "name": "G8 · B3 | Qualify desktop packaging"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "AGENTS.md",
+            "src",
+            "tui/ratatui",
+            "tests",
+            "scripts",
+            "package.json",
+            "docs/architecture",
+            "artifact:pi-desktop",
+            "artifact:pi-authorize-build",
+            "artifact:implementation-plan",
+            "decision:d22-distribution",
+            "artifact:pi-kit-client",
+            "artifact:pi-kit-access",
+            "artifact:pi-kit-plan",
+            "artifact:pi-kit-acceptance"
+          ],
+          "write": [
+            "scripts",
+            "tests",
+            "doc/pi-kit/experiments"
+          ]
+        },
+        "resources": [
+          "project:pi-package"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "integration"
+        ],
+        "title": "G8 · B3 | Qualify desktop packaging",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "resolve-d17-client-binding",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "Use the pinned Pi Kit Electron desktop app with a SIM-ONE host adapter maintained in this worktree. Keep SIM-ONE authoritative.",
+            "evidence": "runtime:evidence/resolve-d17-client-binding/result.json",
+            "id": "verify-resolve-d17-client-binding",
+            "kind": "policy"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Use the pinned Pi Kit Electron desktop app with a SIM-ONE host adapter maintained in this worktree. Keep SIM-ONE authoritative.",
+          "max_attempts": 1,
+          "timeout_minutes": 60
+        },
+        "executor": {
+          "instructions": "Verify D17 against the owner selection and the pinned A0 result. Revisit this choice if the upstream execution boundary changes.",
+          "kind": "human",
+          "name": "SIM-ONE owner"
+        },
+        "goal": "Which Pi Kit surface and maintenance location should SIM-ONE adopt?",
+        "id": "resolve-d17-client-binding",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-kit-decisions",
+            "name": "Pi Kit decisions",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "decision:d17-client-binding",
+            "format": "decision-record",
+            "name": "D17 Client integration"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "doc/decisions/d17-client-binding.md",
+            "decisions.json",
+            "specification-manifest.json",
+            "artifact:pi-kit-decisions",
+            "doc/pi-kit/experiments/pi-probe/result.json"
+          ],
+          "write": [
+            "doc/decisions/d17-client-binding.md"
+          ]
+        },
+        "resources": [
+          "project:resolve-d17-client-binding"
+        ],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "planning"
+        ],
+        "title": "Resolve D17 Client integration",
+        "type": "decision"
+      }
+    },
+    {
+      "op": "add-edge",
+      "id": "pi-kit-d17-electron-consumes",
+      "value": {
+        "artifacts": [
+          "decision:d17-client-binding"
+        ],
+        "condition": "Current, accepted evidence matches this scope and revision.",
+        "exit_condition": null,
+        "from": "resolve-d17-client-binding",
+        "id": "pi-kit-d17-electron-consumes",
+        "max_traversals": null,
+        "to": "pi-desktop",
+        "type": "consumes"
+      }
+    }
+  ],
+  "invalidate": {
+    "nodes": [
+      "resolve-d17-client-binding",
+      "pi-runner",
+      "pi-desktop"
+    ],
+    "artifacts": [
+      "decision:d17-client-binding",
+      "artifact:pi-runner",
+      "artifact:pi-desktop"
+    ]
+  },
+  "approval": null
+}

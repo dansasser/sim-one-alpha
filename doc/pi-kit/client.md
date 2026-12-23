@@ -4,6 +4,8 @@
 
 ## Reuse decision
 
+[D17](../decisions/d17-client-binding.md) selects the existing Pi Kit Electron application, its Angular workbench and NestJS host. A SIM-ONE binding is scoped to a grant. The gateway owns session IDs, execution and history. Browser-only evidence is superseded. See the [desktop guide](../../clients/pi-kit/README.md) for the supported subset.
+
 | Route | Keep | Cost and stopping condition |
 |---|---|---|
 | Dedicated SIM-ONE runner in the existing host, preferred experiment | Shell, thread layout, composer, message rendering, AG-UI transport, connection and replay patterns, background service and eligible pairing components | Requires explicit binding, durable routing, a host adapter and a projection of authorized data. Stop if the host must own a second transcript or can terminate the underlying task on detach. |
@@ -11,7 +13,7 @@
 | Provider registration alone | Existing engine registry conventions | Does not determine restart, thread hydration or storage failure behavior. Insufficient as a sole integration. |
 | ACP or direct model proxy | Existing protocol elsewhere | Does not prove product ownership or permitted remote send. Preserve remote restrictions. No such fallback for a SIM-ONE binding. |
 
-### G4 · Host integration boundary
+### Full-host design and qualification backlog
 
 Use a separate, versioned Pi Kit checkout for the experiment. Keep its toolchain and dependencies separate. Annotate exact changed upstream paths in a patch inventory. D17 determines where any maintained change will live. Recheck the pins on every rebase.
 
