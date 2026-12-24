@@ -91,3 +91,10 @@ Product users should begin with the guides and references above. Detailed
 source maps, implementation plans, generated research snapshots, agent process
 instructions, and archived documents are maintained for engineering history;
 they are not the installed-product contract.
+
+## Engineering Proposals
+
+[Desktop and mobile agent handoff](desktop-mobile/README.md) contains the
+first gateway verification task, a client implementation plan, an offline
+viewer and the supporting research. The [release ledger](getting-started/pre-release-status.md)
+tracks which capabilities ship with SIM-ONE Alpha.
