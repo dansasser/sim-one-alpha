@@ -49,6 +49,10 @@ SIM-ONE Alpha is a protocol-governed AI employee from [Gorombo](https://gorombo.
 
 SIM-ONE Alpha is the base architecture behind [Gorombo](https://gorombo.com)'s AI Employees. The pre-release source provides the `sim-one` CLI, SIM-ONE terminal UI, gateway API, Telegram connector, scheduled jobs, runtime capability management, memory/RAG, worker delegation, protocol loading, and approval-gated Git and GitHub actions. The Linux prerelease and beta release gates are tracked in [Pre-Release Status](docs/getting-started/pre-release-status.md).
 
+**Gorombo Connect is coming soon to the public.** You can use SIM-ONE Alpha
+today with any model that offers an OpenAI-compatible API. Choose an included
+[model card](#select-models) or add your own.
+
 ## What Is SIM-ONE Alpha?
 
 SIM-ONE Alpha is an AI employee system: an agent runtime that can receive work, load operating rules, remember context, retrieve knowledge, delegate specialized tasks, use tools, and report back through connected interfaces.
@@ -176,12 +180,18 @@ as your normal user in a fresh directory.
 )
 ```
 
-The installer verifies the archive before extracting it. Open
-`~/.gorombo/sim-one.config` in your editor and fill in the existing
-`GOROMBO_BRAIN_API_KEY=` line with your Connect Brain key. Keep this file
-private. For a different provider, change `models.primary` in
-`~/.gorombo/gorombo.config.json` and supply the matching
-[model credentials](#select-models). Only the selected model needs a key.
+The installer verifies the archive before extracting it. The Linux package
+defaults to Astra through Gorombo Connect. While Gorombo Connect is private,
+choose another [model card](#select-models) before you launch SIM-ONE Alpha.
+
+For example, to use MiniMax M3 through Ollama Cloud with your own API key:
+
+1. Open `~/.gorombo/gorombo.config.json` and change `models.primary` from
+   `connect-brain-astra` to `minimax-m3-cloud`. Leave the other settings intact.
+2. Open `~/.gorombo/sim-one.config` and paste your Ollama Cloud API key after
+   `OLLAMA_API_KEY=` on the existing line. Keep this file private.
+
+Save both files, then start SIM-ONE Alpha.
 
 ```bash
 export PATH="$HOME/.gorombo:$PATH"
@@ -232,7 +242,11 @@ cd sim-one-alpha
 install -m 600 sim-one.config.example sim-one.config
 ```
 
-Set the [model card](#select-models) in `src/core/config/gorombo.config.json` and its key in `sim-one.config` before building. The source seed selects MiniMax with a Codex Brain backup. For Astra alone, set `models` to `{"primary":"connect-brain-astra"}`.
+Before building, choose a [model card](#select-models) in
+`src/core/config/gorombo.config.json`. To use MiniMax M3 with only an Ollama
+Cloud key, replace the entire `models` value with
+`{"primary":"minimax-m3-cloud"}`. This removes the default Codex Brain backup.
+Set `OLLAMA_API_KEY` in the repository's private `sim-one.config` file.
 
 Choose either npm or pnpm for the build.
 
@@ -340,32 +354,33 @@ A returned task alone does not establish that the checks passed.
 
 ### Select Models
 
-`models.primary` selects the active project model card. `models.backup` is optional and must select a different card.
+SIM-ONE Alpha supports any model with an OpenAI-compatible API. Choose an
+included model card below or [add your own](docs/architecture/model-system.md#adding-models)
+in a source build. If you add a new provider, register it before using the card.
+
+Set `models.primary` to the card key. For example, the [Quick Start](#quick-start)
+uses MiniMax M3 through Ollama Cloud. Replace only the value of `models`
+in `gorombo.config.json` with this object, keeping the other settings intact.
 
 ```json
 {
-  "version": 1,
-  "models": {
-    "primary": "minimax-m3-cloud",
-    "backup": "codex-brain"
-  },
-  "gateway": {
-    "port": 3940
-  }
+  "primary": "minimax-m3-cloud"
 }
 ```
 
-Available agentic-chat card keys:
+A backup is optional. If you set `models.backup`, choose a different card and
+supply credentials for both cards. The source build includes a Codex Brain
+backup by default. The Linux package ships with Astra alone.
 
 | Model card | Provider credentials |
 | --- | --- |
-| `connect-brain-astra` (Linux package default) | `GOROMBO_BRAIN_API_KEY` |
-| `qwen4-35b-a3b-512k-gorombo-connect` | `GOROMBO_CONNECT_API_KEY` |
 | `minimax-m3-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `deepseek-v4-pro-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `qwen3-5-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `kimi-k2.7-code-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `codex-brain` | `CODEX_BRAIN_LOCAL_API_URL` and `CODEX_BRAIN_LOCAL_API_KEY` |
+| `connect-brain-astra` (Linux package default) | Gorombo Connect — **Coming Soon** (`GOROMBO_BRAIN_API_KEY`) |
+| `qwen4-35b-a3b-512k-gorombo-connect` | Gorombo Connect — **Coming Soon** (`GOROMBO_CONNECT_API_KEY`) |
 
 Ollama Cloud uses `https://ollama.com/v1` unless `OLLAMA_CLOUD_BASE_URL` is set. A Codex Brain URL must include the OpenAI-compatible `/v1` base path.
 
@@ -375,8 +390,8 @@ Configure credentials for the providers you plan to use in the owner's
 `sim-one.config`. Restart the gateway if you changed its environment.
 Once the current task settles, change `models.primary` in the active
 `gorombo.config.json` and save the file. Send the next message in the same
-session. For example, switch from `connect-brain-astra` to
-`qwen4-35b-a3b-512k-gorombo-connect` and back. The TUI shows the configured
+session. For example, switch from `minimax-m3-cloud` to
+`deepseek-v4-pro-cloud` and back using the same Ollama Cloud key. The TUI shows the configured
 model next to the session after a reply. A tilde marks a context estimate.
 
 SIM-ONE keeps the session ID, generation, protocol state, transcript, tool
