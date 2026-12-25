@@ -9,7 +9,8 @@ import { dirname, resolve, join } from 'node:path';
 
 const includeTscOutput = process.argv.includes('--tsc');
 const sourceDir = resolve('crates', 'gorombo-memory', 'pkg');
-const files = ['gorombo_memory_bg.wasm', 'gorombo_memory.js', 'gorombo_memory.d.ts'];
+// Retain wasm-pack's nodejs package boundary inside the ESM server bundle.
+const files = ['package.json', 'gorombo_memory_bg.wasm', 'gorombo_memory.js', 'gorombo_memory.d.ts'];
 const targets = includeTscOutput
   ? [resolve('.tmp/tsc/memory')]
   : [resolve('.gorombo/sim-one-alpha/memory')];

@@ -423,7 +423,7 @@ Add only the integrations you enable:
 | Telegram | Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET_TOKEN`; approved/admin user IDs and group mention settings are optional |
 | Web research | Uses Ollama Search and the configured Ollama key by default; `OLLAMA_WEB_SEARCH_BASE_URL` and `OLLAMA_WEB_SEARCH_TIMEOUT_MS` are optional |
 | Runpod image generation | Set `RUNPOD_API_KEY`; endpoint, model-catalog, and output-directory overrides are optional |
-| GitHub Coding Worker access | Set `GITHUB_PERSONAL_ACCESS_TOKEN` for the official GitHub MCP and private HTTPS access; public clone attempts anonymous access first |
+| GitHub Coding Worker access | Sign in with `gh auth login --hostname github.com` on the gateway host, then start SIM-ONE. The desktop and TUI share this account. [Optional token setup](docs/reference/configuration.md#approvals-and-github) |
 
 Telegram remains disabled when `TELEGRAM_BOT_TOKEN` is omitted. Telegram access
 is paired and governed through trusted connector and local administration

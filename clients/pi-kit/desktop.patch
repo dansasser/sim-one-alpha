@@ -1,0 +1,655 @@
+diff --git a/apps/backend/src/agui/engines/engine-registry.ts b/apps/backend/src/agui/engines/engine-registry.ts
+index f4ae920..147b65b 100644
+--- a/apps/backend/src/agui/engines/engine-registry.ts
++++ b/apps/backend/src/agui/engines/engine-registry.ts
+@@ -1,3 +1,4 @@
++import { simOne } from './sim-one-engine';
+ import type { Observable } from 'rxjs';
+ import type { AbstractAgent, BaseEvent, RunAgentInput } from '@ag-ui/client';
+ import { threadEnginePresets, type ThreadHarness } from '@pi-kit/protocol';
+@@ -69,6 +70,7 @@ export class PiKitEngine implements EngineProvider {
+ 
+ /** Constructed once by the host. A stored engine kind can only resolve to an explicitly registered provider. */
+ export class EngineRegistry {
++    readonly desktop = simOne;
+   private readonly providers = new Map<ThreadHarness['kind'], EngineProvider>();
+ 
+   constructor(providers: readonly EngineProvider[]) {
+@@ -119,12 +121,13 @@ export class EngineRegistry {
+ 
+ /** Fail at host startup if the picker advertises a kind with no implementation. */
+ export function createEngineRegistry(
+-  status: Pick<ThreadStatusService, 'setEngineState'>,
++  status: Pick<ThreadStatusService, 'setEngineState'> & Partial<Pick<ThreadStatusService, 'listChanged'>>,
+   pi: PiSessionService,
+   ...local: EngineProvider[]
+ ): EngineRegistry {
+   const engines = new EngineRegistry([new PiKitEngine(pi), ...local]);
+   for (const { harness } of threadEnginePresets) engines.resolve(harness);
+-  status.setEngineState(({ id, harness }) => engines.resolve(harness).state(id));
++  if (engines.desktop) engines.desktop.onListChange = () => status.listChanged?.();
++  status.setEngineState(({ id, harness }) => engines.desktop?.state(id) ?? engines.resolve(harness).state(id));
+   return engines;
+ }
+diff --git a/apps/backend/src/agui/pi-agent-runner.ts b/apps/backend/src/agui/pi-agent-runner.ts
+index 71abe2e..7f628db 100644
+--- a/apps/backend/src/agui/pi-agent-runner.ts
++++ b/apps/backend/src/agui/pi-agent-runner.ts
+@@ -297,6 +297,7 @@ export class PiAgentRunner extends AgentRunner implements OnModuleInit, OnModule
+   }
+ 
+   run(request: AgentRunnerRunRequest): Observable<BaseEvent> {
++    if (this.engines.desktop) return this.engines.desktop.run(request);
+     if (this.destroyed) throw new Error('The backend is shutting down.');
+     const backgroundRunner = this.background;
+     if (!backgroundRunner) return this.selectAgent(request);
+@@ -567,6 +568,7 @@ export class PiAgentRunner extends AgentRunner implements OnModuleInit, OnModule
+   }
+ 
+   connect(request: AgentRunnerConnectRequest): Observable<BaseEvent> {
++    if (this.engines.desktop) return this.engines.desktop.connect(request);
+     const backgroundRunner = this.background;
+     if (!backgroundRunner) return this.connectForeground(request);
+     return defer(() => this.isBackground(request)).pipe(
+@@ -713,6 +715,7 @@ export class PiAgentRunner extends AgentRunner implements OnModuleInit, OnModule
+   }
+ 
+   async isRunning(request: AgentRunnerIsRunningRequest): Promise<boolean> {
++    if (this.engines.desktop) return this.engines.desktop.state(request.threadId).running;
+     if (await this.isBackground(request))
+       return Promise.resolve((this.background as NonNullable<typeof this.background>).isRunning(request.threadId));
+     return this.active.has(request.threadId) || this.engines.isRunning(request.threadId);
+@@ -725,6 +728,7 @@ export class PiAgentRunner extends AgentRunner implements OnModuleInit, OnModule
+    * the dialog and aborts pi, and the client's answer to the interrupt then ends as a stopped run.
+    */
+   async stop(request: AgentRunnerStopRequest): Promise<boolean> {
++    if (this.engines.desktop) return this.engines.desktop.stop(request);
+     if (await this.isBackground(request)) return (this.background as NonNullable<typeof this.background>).stop(request);
+     const { threadId } = request;
+     const provider = this.engines.resolve((await this.threads.get(threadId))?.harness);
+diff --git a/apps/backend/src/db/threads.repository.ts b/apps/backend/src/db/threads.repository.ts
+index 19ea184..0add48e 100644
+--- a/apps/backend/src/db/threads.repository.ts
++++ b/apps/backend/src/db/threads.repository.ts
+@@ -1,3 +1,4 @@
++import { simOne } from '../agui/engines/sim-one-engine';
+ import type { Message } from '@ag-ui/core';
+ import { Injectable } from '@nestjs/common';
+ import { redact, type ThreadHarness } from '@pi-kit/protocol';
+@@ -218,6 +219,7 @@ export class ThreadsRepository {
+   }
+ 
+   async get(id: string, visibleOnly = false): Promise<ThreadRow | undefined> {
++    if (simOne) return (await simOne.rows()).find(row => row.id === id);
+     const row = (await this.db
+       .prepare(
+         `SELECT *, EXISTS (SELECT 1 FROM copy_publications WHERE thread_id = threads.id AND session_path IS NOT NULL) AS publishing_copy FROM threads WHERE id = ?${visibleOnly ? ' AND ' + NOT_A_ROOM_THREAD : ''}`,
+@@ -233,6 +235,7 @@ export class ThreadsRepository {
+   }
+ 
+   async list(options: { cwd?: string; includeArchived?: boolean } = {}): Promise<ThreadRow[]> {
++    if (simOne) return simOne.rows(options.cwd);
+     const where: string[] = [];
+     const args: unknown[] = [];
+     if (options.cwd) {
+diff --git a/apps/backend/src/threads/threads.service.ts b/apps/backend/src/threads/threads.service.ts
+index d740e0d..d2e0b7b 100644
+--- a/apps/backend/src/threads/threads.service.ts
++++ b/apps/backend/src/threads/threads.service.ts
+@@ -1,3 +1,4 @@
++import { simOne } from '../agui/engines/sim-one-engine';
+ import { CloudAcpSession } from '../cloud-host/cloud-acp-session';
+ import { AsyncLocalStorage } from 'node:async_hooks';
+ import { randomUUID } from 'node:crypto';
+@@ -134,6 +135,7 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
+     for (const row of await this.threads.deletingThreads()) await this.retryDeletion(row);
+     // The folder the backend was started in is always offered, even before it has a session.
+     await this.meta.touchWorkspace(this.config.defaultCwd, 0);
++    if (simOne) return;
+     // Not awaited: listening must not wait for a scan of every session file.
+     void this.reconcile();
+     // PI_KIT_RECONCILE_MS shortens the pass for the end-to-end tests, which write session files behind the app's back.
+@@ -263,7 +265,14 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
+       id?: string;
+     } = {},
+   ): Promise<ThreadDetail> {
++    if (simOne) {
++      if (local || worktree || options.internal || options.id) throw new ConflictException('Use a regular SIM-ONE conversation.');
++      const row = await simOne.create(cwd, title);
++      this.status.listChanged();
++      return this.detail(row);
++    }
+     const harness = options.harness ?? { kind: 'pi' };
++    if (harness.kind === 'sim-one') throw new ConflictException('A dedicated SIM-ONE host is required.');
+     if (harness.kind === 'acp' && options.id && !worktree && !local && RunPolicyScope.current()?.cloudAgent) {
+       CloudAcpSession.require(this.config.dataDir, options.id, cwd, harness.agentId);
+     } else if (harness.kind !== 'pi') this.requireLocalEngine(harness);
+@@ -320,6 +329,7 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
+    * a session under its folder), and the row moves there. A thread that has begun cannot move this way: that is a hand off.
+    */
+   async place(id: string, placement: ThreadPlacement): Promise<ThreadDetail> {
++    if (simOne) throw new ConflictException('SIM-ONE owns the workspace.');
+     return this.changeSession(id, 'folder', () => this.placeDraft(id, placement));
+   }
+ 
+@@ -501,6 +511,14 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
+   }
+ 
+   async patch(id: string, patch: PatchThread): Promise<ThreadDetail> {
++    if (simOne) {
++      if (Object.keys(patch).length !== 1 || typeof patch.title !== 'string')
++        throw new ConflictException('Only renaming is available in SIM-ONE.');
++      await simOne.rename(id, patch.title);
++      this.status.listChanged();
++      return this.detail(await this.require(id));
++    }
++    if (patch.harness?.kind === 'sim-one') throw new ConflictException('Manage this session in SIM-ONE.');
+     const row = await this.require(id);
+     if (patch.harness) {
+       if (Object.keys(patch).length !== 1) throw new BadRequestException('Change the engine separately.');
+@@ -527,6 +545,7 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
+ 
+   /** Deletes the thread and its session file. A thread's worktree stays unless asked (`remove`, only when clean; `force`, whatever it holds). */
+   async remove(id: string, worktree: WorktreeKeep | 'force' = 'keep'): Promise<void> {
++    if (simOne) throw new ConflictException('Manage this session in SIM-ONE.');
+     await this.deleteThread(id, worktree, false);
+   }
+ 
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 4dce045..5806672 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -128,7 +128,13 @@ const browserRequests = new Map<string, AbortController>();
+ const splashState = { loaded: false, shown: false };
+ 
+ // Fixes the userData folder (and with it the database) to .../pi-kit however Electron is launched.
+-app.setName('pi-kit');
++app.setName('SIM-ONE Alpha');
++const desktopData = process.env['PI_KIT_DATA_DIR'];
++if (process.env['SIM_ONE_DESKTOP_BINDING'] && desktopData) {
++  app.setPath('userData', desktopData);
++  app.setPath('sessionData', desktopData);
++}
++if (process.platform === 'win32') app.setAppUserModelId('com.gorombo.simone.alpha');
+ configureLoopbackConnections(app.commandLine);
+ 
+ // Smoke mode (scripts/release-smoke.mjs): data and logs in the scratch folder the script names, a SIGTERM quits like Cmd+Q.
+@@ -166,7 +167,7 @@ function fromRenderer(event: IpcMainInvokeEvent): boolean {
+ }
+ 
+ /** Where pi-kit comes from, for the About panel and the splash. */
+-const PUBLISHER = 'Soverius.AI GmbH';
++const PUBLISHER = 'Gorombo';
+ /**
+  * The app icon next to the bundle (apps/desktop/build/icon.png, copied by the desktop build). A packaged app carries the
+  * .icns/.ico electron-builder made from it; in development Electron would show its own icon, so the Dock (macOS) and the
+@@ -246,7 +247,7 @@ function updateTray(): void {
+   if (!tray) return;
+   const labels = trayLabels;
+   if (!labels) {
+-    tray.setToolTip('pi-kit');
++    tray.setToolTip('SIM-ONE Alpha');
+     tray.setContextMenu(Menu.buildFromTemplate([{ role: 'quit' }]));
+     return;
+   }
+@@ -354,7 +355,7 @@ function createSplash(): BrowserWindow {
+     skipTaskbar: true,
+     show: false,
+     backgroundColor: windowBackground(),
+-    title: 'pi-kit',
++    title: 'SIM-ONE Alpha',
+     icon: APP_ICON,
+     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+   });
+@@ -386,7 +387,7 @@ function createWindow(): BrowserWindow {
+     height: 900,
+     minWidth: 375,
+     minHeight: 480,
+-    title: 'pi-kit',
++    title: 'SIM-ONE Alpha',
+     show: false,
+     backgroundColor: windowBackground(),
+     icon: APP_ICON,
+@@ -457,8 +458,8 @@ function relaunch(): void {
+ async function offerRetry(status: WatchdogStatus): Promise<void> {
+   const { response } = await dialog.showMessageBox({
+     type: 'error',
+-    title: 'pi-kit',
+-    message: host?.connected ? 'The pi-kit backend keeps stopping.' : 'The pi-kit backend stopped.',
++    title: 'SIM-ONE Alpha',
++    message: host?.connected ? 'The SIM-ONE Alpha backend keeps stopping.' : 'The SIM-ONE Alpha backend stopped.',
+     detail: `${status.reason ?? ''}\n\nThe log is in ${app.getPath('logs')}.`,
+     buttons: ['Try again', 'Quit'],
+     defaultId: 0,
+@@ -565,9 +566,9 @@ async function firstLaunch(host: HostClient, splash: BrowserWindow): Promise<{ b
+       if (failure?.reason === 'database-version') {
+         await dialog.showMessageBox({
+           type: 'error',
+-          title: 'pi-kit',
+-          message: 'This profile needs a compatible pi-kit version.',
+-          detail: `It was last opened by a newer or different pi-kit. Install that version to open it; nothing was changed.\n\nDetails: ${failure.message}`,
++          title: 'SIM-ONE Alpha',
++          message: 'This profile needs a compatible SIM-ONE Alpha version.',
++          detail: `It was last opened by a newer or different SIM-ONE Alpha. Install that version to open it; nothing was changed.\n\nDetails: ${failure.message}`,
+           buttons: ['Quit'],
+           defaultId: 0,
+           cancelId: 0,
+@@ -821,10 +822,10 @@ async function boot(): Promise<void> {
+     `pi-kit ${app.getVersion()} starting (${app.isPackaged ? 'packaged' : 'development'}, electron ${process.versions.electron}, ${process.platform}-${process.arch})`,
+   );
+   app.setAboutPanelOptions({
+-    applicationName: 'pi-kit',
++    applicationName: 'SIM-ONE Alpha',
+     applicationVersion: app.getVersion(),
+     version: `Electron ${process.versions.electron}`,
+-    credits: `Built by ${PUBLISHER}.\nA desktop UI for the pi coding agent.`,
++    credits: `Built by ${PUBLISHER}.\nIncludes Pi Kit by Soverius.AI GmbH (MIT).`,
+     copyright: `© ${new Date().getFullYear()} ${PUBLISHER}`,
+     iconPath: APP_ICON,
+   });
+@@ -1121,10 +1122,10 @@ async function boot(): Promise<void> {
+     return requestMicrophone(process.platform, systemPreferences, async () => {
+       const { response } = await dialog.showMessageBox({
+         type: 'info',
+-        title: 'pi-kit',
+-        message: 'pi-kit needs the microphone for voice input.',
++        title: 'SIM-ONE Alpha',
++        message: 'SIM-ONE Alpha needs the microphone for voice input.',
+         detail:
+-          'Whistle runs on this Mac and the audio is not sent anywhere. Turn the microphone on for pi-kit in System Settings › Privacy & Security › Microphone.',
++          'Whistle runs on this Mac and the audio is not sent anywhere. Turn the microphone on for SIM-ONE Alpha in System Settings › Privacy & Security › Microphone.',
+         buttons: ['Open System Settings', 'Not now'],
+         defaultId: 0,
+         cancelId: 1,
+@@ -1216,7 +1217,7 @@ app
+       return;
+     }
+     mainLog?.line(`could not start: ${err.message}`);
+-    dialog.showErrorBox('pi-kit could not start', `${err.message}\n\nThe log is in ${app.getPath('logs')}.`);
++    dialog.showErrorBox('SIM-ONE Alpha could not start', `${err.message}\n\nThe log is in ${app.getPath('logs')}.`);
+     app.quit();
+   });
+ 
+diff --git a/apps/desktop/src/splash.html b/apps/desktop/src/splash.html
+index 31264cb..25807c9 100644
+--- a/apps/desktop/src/splash.html
++++ b/apps/desktop/src/splash.html
+@@ -4,9 +4,9 @@
+     <meta charset="utf-8" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'"
++      content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src 'unsafe-inline'"
+     />
+-    <title>pi-kit</title>
++    <title>SIM-ONE Alpha</title>
+     <style>
+       /* The splash window (apps/desktop/src/main.ts): shown while the backend and pi start, closed when the main window is ready.
+      Self-contained on purpose: no fonts or stylesheets to load, so it is on screen within the first frame. */
+@@ -128,36 +128,11 @@
+     </style>
+   </head>
+   <body>
+-    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+-      <defs>
+-        <filter id="emboss" x="-30%" y="-30%" width="160%" height="160%">
+-          <feDropShadow dx="0" dy="1.2" stdDeviation=".7" flood-color="#000" flood-opacity=".45" />
+-          <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#e3b457" flood-opacity=".32" />
+-        </filter>
+-      </defs>
+-      <g stroke="rgb(255 255 255 / .22)" stroke-width=".45" stroke-linejoin="round" filter="url(#emboss)">
+-        <polygon points="12,30 40,30 22,41.5" fill="#f6d98c" />
+-        <polygon points="12,30 22,41.5 12,41.5" fill="#e6a94a" />
+-        <polygon points="22,41.5 40,30 52,41.5" fill="#c58f3a" />
+-        <polygon points="40,30 68,30 52,41.5" fill="#fbe3a0" />
+-        <polygon points="52,41.5 68,30 68,41.5" fill="#b4772e" />
+-        <polygon points="23,41.5 34.5,41.5 23,60" fill="#edbf63" />
+-        <polygon points="34.5,41.5 34.5,76.5 23,60" fill="#b98332" />
+-        <polygon points="23,60 34.5,76.5 23,76.5" fill="#e2a94c" />
+-        <polygon points="52,20 63.5,20 52,45" fill="#f9dd93" />
+-        <polygon points="63.5,20 63.5,50 52,45" fill="#d19a3c" />
+-        <polygon points="52,45 63.5,50 52,82" fill="#e9b85a" />
+-        <polygon points="63.5,50 63.5,82 52,82" fill="#a06f28" />
+-        <polygon points="63.5,58 80,40 88,48" fill="#f4c96e" />
+-        <polygon points="63.5,58 88,48 71.5,64" fill="#e2893f" />
+-        <polygon points="63.5,68 71.5,63 88,81" fill="#dfa84a" />
+-        <polygon points="63.5,68 88,81 80,89" fill="#c46b3a" />
+-      </g>
+-    </svg>
+-    <div class="name">pi-kit</div>
++    <img class="mark" src="icon.png" alt="" />
++    <div class="name">SIM-ONE Alpha</div>
+     <div class="version" id="version"></div>
+     <div class="status" id="status" role="status" aria-live="polite">Starting…</div>
+-    <div class="credit">Built by Soverius.AI GmbH</div>
++    <div class="credit">Gorombo</div>
+     <div class="bar"><i></i></div>
+     <script>
+       // main.ts calls this through executeJavaScript as the boot moves on.
+diff --git a/apps/renderer/public/manifest.webmanifest b/apps/renderer/public/manifest.webmanifest
+index 56c1a33..0b05550 100644
+--- a/apps/renderer/public/manifest.webmanifest
++++ b/apps/renderer/public/manifest.webmanifest
+@@ -1,8 +1,8 @@
+ {
+   "id": "/",
+-  "name": "pi-kit",
+-  "short_name": "pi-kit",
+-  "description": "Your private pi-kit workspace, securely connected to your computer.",
++  "name": "SIM-ONE Alpha",
++  "short_name": "SIM-ONE Alpha",
++  "description": "SIM-ONE Alpha desktop by Gorombo.",
+   "start_url": "/",
+   "scope": "/",
+   "display": "standalone",
+diff --git a/apps/renderer/src/index.html b/apps/renderer/src/index.html
+index 9f86472..1dcc1cd 100644
+--- a/apps/renderer/src/index.html
++++ b/apps/renderer/src/index.html
+@@ -2,15 +2,15 @@
+ <html lang="en" data-theme="pi-dark">
+   <head>
+     <meta charset="utf-8" />
+-    <title>pi-kit</title>
++    <title>SIM-ONE Alpha</title>
+     <base href="/" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
++    <link rel="icon" type="image/png" href="gorombo.png" />
+     <link rel="manifest" href="/manifest.webmanifest" />
+     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+     <meta name="theme-color" content="#14171e" />
+     <meta name="apple-mobile-web-app-capable" content="yes" />
+-    <meta name="apple-mobile-web-app-title" content="pi-kit" />
++    <meta name="apple-mobile-web-app-title" content="SIM-ONE Alpha" />
+     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+     <script src="theme.js"></script>
+   </head>
+diff --git a/doc/api/openapi.yaml b/doc/api/openapi.yaml
+index 75a17b9..3f4514d 100644
+--- a/doc/api/openapi.yaml
++++ b/doc/api/openapi.yaml
+@@ -28073,6 +28073,17 @@ components:
+       additionalProperties: false
+     ThreadHarness:
+       oneOf:
++        - type: object
++          properties:
++            kind:
++              type: string
++              enum:
++                - sim-one
++            model:
++              type: string
++          required:
++            - kind
++          additionalProperties: false
+         - type: object
+           properties:
+             kind:
+diff --git a/libs/chat/data/src/lib/chat/with-chat-composer-view.ts b/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
+index 732caa5..2d85e87 100644
+--- a/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
++++ b/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
+@@ -201,6 +201,8 @@ export function withChatComposerView<_>() {
+         ),
+         /** The first line of the hint row: what pi is doing and what a change of model or effort waits for. */
+         hint: computed(() => {
++          const bound = localAgentThread()?.harness;
++          if (bound?.kind === 'sim-one') return ['SIM-ONE', bound.model].filter(Boolean).join(' · ');
+           if (remoteAgent() && !store.waitingForAnswer())
+             return translate('chat.composerToolbar.remoteAcp', { name: agentName() });
+           if (localAgentThread())
+diff --git a/libs/chat/data/src/lib/chat/with-chat-events.ts b/libs/chat/data/src/lib/chat/with-chat-events.ts
+index 3d9aaa0..78ab061 100644
+--- a/libs/chat/data/src/lib/chat/with-chat-events.ts
++++ b/libs/chat/data/src/lib/chat/with-chat-events.ts
+@@ -174,7 +174,7 @@ export function withChatEvents<_>() {
+                 store._extensions.forgetPi();
+                 for (const registration of snapshot.composers) store._applyRegistration(registration);
+                 if (snapshot.title !== undefined)
+-                  document.title = snapshot.title ? `${snapshot.title} · pi-kit` : 'pi-kit';
++                  document.title = snapshot.title ? `${snapshot.title} · SIM-ONE Alpha` : 'SIM-ONE Alpha';
+                 return;
+               }
+               const parsed = parsePiCustomEvent({ name: event.name, value: event.value });
+@@ -230,7 +230,7 @@ export function withChatEvents<_>() {
+                   store.say(parsed.value.level, parsed.value.text);
+                   break;
+                 case 'pi.title':
+-                  document.title = parsed.value.title ? `${parsed.value.title} · pi-kit` : 'pi-kit';
++                  document.title = parsed.value.title ? `${parsed.value.title} · SIM-ONE Alpha` : 'SIM-ONE Alpha';
+                   break;
+                 case 'pi.tree':
+                   bus.markTreeStale();
+diff --git a/libs/shared/api/src/generated/types.gen.ts b/libs/shared/api/src/generated/types.gen.ts
+index 3931f1f..8855ac1 100644
+--- a/libs/shared/api/src/generated/types.gen.ts
++++ b/libs/shared/api/src/generated/types.gen.ts
+@@ -3554,6 +3554,9 @@ export type ThreadDraftBadge = {
+ };
+ 
+ export type ThreadHarness = {
++    kind: 'sim-one';
++    model?: string;
++} | {
+     kind: 'pi';
+ } | {
+     kind: 'acp';
+diff --git a/libs/shared/design-system/src/lib/logo.ts b/libs/shared/design-system/src/lib/logo.ts
+index ff11230..b03cf18 100644
+--- a/libs/shared/design-system/src/lib/logo.ts
++++ b/libs/shared/design-system/src/lib/logo.ts
+@@ -1,63 +1,18 @@
+-import { TranslocoPipe } from '@pi-kit/i18n';
+ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+ 
+-/**
+- * The pi-kit mark (doc/docs/design-system.md "Brand"): the πk ligature cut into sixteen facets. `tone="mono"` draws it in
+- * `currentColor` with the facets kept by opacity (chrome: set `color`, usually `--color-primary`); `tone="gold"` draws the
+- * brand colours (about, onboarding). With `wordmark`, the name follows the mark. Same geometry as
+- * `libs/shared/design-system/src/brand/*.svg`.
+- */
+ @Component({
+-  imports: [TranslocoPipe],
+   selector: 'pk-logo',
+   changeDetection: ChangeDetectionStrategy.OnPush,
+   host: { class: 'pk-logo', '[class.wordmark]': 'wordmark()', '[style.--pk-logo-size.px]': 'size()' },
+   template: `
+-    <svg
+-      viewBox="0 0 100 100"
+-      [attr.width]="size()"
+-      [attr.height]="size()"
+-      aria-hidden="true"
+-      [attr.fill]="tone() === 'mono' ? 'currentColor' : null"
+-    >
+-      @for (f of facets; track $index) {
+-        <polygon
+-          [attr.points]="f.p"
+-          [attr.fill]="tone() === 'gold' ? f.c : null"
+-          [attr.fill-opacity]="tone() === 'mono' ? f.o : null"
+-          [attr.stroke]="tone() === 'gold' ? 'rgb(255 255 255 / .22)' : null"
+-          stroke-width=".45"
+-          stroke-linejoin="round"
+-        />
+-      }
+-    </svg>
++    <img src="/gorombo.png" [attr.width]="size()" [attr.height]="size()" alt="Gorombo" />
+     @if (wordmark()) {
+-      <span class="name">{{ 'shared.logo.pi' | transloco }}<b>-</b>{{ 'shared.logo.kit' | transloco }}</span>
++      <span class="name">SIM-ONE Alpha</span>
+     }
+   `,
+ })
+ export class PkLogo {
+-  /** Mark size in px (the wordmark text scales with it). */
+   readonly size = input(20);
+   readonly tone = input<'mono' | 'gold'>('mono');
+   readonly wordmark = input(false);
+-
+-  protected readonly facets: readonly { p: string; c: string; o: number }[] = [
+-    { p: '12,30 40,30 22,41.5', c: '#f6d98c', o: 1 },
+-    { p: '12,30 22,41.5 12,41.5', c: '#e6a94a', o: 0.8 },
+-    { p: '22,41.5 40,30 52,41.5', c: '#c58f3a', o: 0.62 },
+-    { p: '40,30 68,30 52,41.5', c: '#fbe3a0', o: 1 },
+-    { p: '52,41.5 68,30 68,41.5', c: '#b4772e', o: 0.55 },
+-    { p: '23,41.5 34.5,41.5 23,60', c: '#edbf63', o: 0.9 },
+-    { p: '34.5,41.5 34.5,76.5 23,60', c: '#b98332', o: 0.58 },
+-    { p: '23,60 34.5,76.5 23,76.5', c: '#e2a94c', o: 0.78 },
+-    { p: '52,20 63.5,20 52,45', c: '#f9dd93', o: 1 },
+-    { p: '63.5,20 63.5,50 52,45', c: '#d19a3c', o: 0.7 },
+-    { p: '52,45 63.5,50 52,82', c: '#e9b85a', o: 0.88 },
+-    { p: '63.5,50 63.5,82 52,82', c: '#a06f28', o: 0.5 },
+-    { p: '63.5,58 80,40 88,48', c: '#f4c96e', o: 0.95 },
+-    { p: '63.5,58 88,48 71.5,64', c: '#e2893f', o: 0.66 },
+-    { p: '63.5,68 71.5,63 88,81', c: '#dfa84a', o: 0.82 },
+-    { p: '63.5,68 88,81 80,89', c: '#c46b3a', o: 0.52 },
+-  ];
+ }
+diff --git a/libs/shared/protocol/src/threads.ts b/libs/shared/protocol/src/threads.ts
+index 3e1fe21..4e3f555 100644
+--- a/libs/shared/protocol/src/threads.ts
++++ b/libs/shared/protocol/src/threads.ts
+@@ -114,6 +114,7 @@ export type AcpProviderStatus = z.infer<typeof AcpProviderStatusSchema>;
+ 
+ export const ThreadHarnessSchema = z
+   .discriminatedUnion('kind', [
++    z.object({ kind: z.literal('sim-one'), model: z.string().optional() }).strict(),
+     z.object({ kind: z.literal('pi') }).strict(),
+     z.object({ kind: z.literal('acp'), agentId: z.string().min(1) }).strict(),
+   ])
+@@ -122,6 +123,7 @@ export type ThreadHarness = z.infer<typeof ThreadHarnessSchema>;
+ /** Stable keys shared by saved preferences and engine-switch comparisons. */
+ export function harnessKey(harness: ThreadHarness = { kind: 'pi' }): string {
+   switch (harness.kind) {
++    case 'sim-one': return 'sim-one';
+     case 'pi':
+       return 'pi';
+     case 'acp':
+@@ -133,7 +135,7 @@ export function threadEnginePreset(harness: ThreadHarness, name: string) {
+   return Object.freeze({ key: harnessKey(harness), name, harness: Object.freeze(harness) });
+ }
+ 
+-export const defaultThreadEngine = threadEnginePreset({ kind: 'pi' }, 'pi-kit');
++export const defaultThreadEngine = threadEnginePreset({ kind: 'pi' }, 'SIM-ONE Alpha');
+ /** Host availability and menu visibility are evaluated separately from this ordered catalog. */
+ export const threadEnginePresets = Object.freeze([
+   defaultThreadEngine,
+@@ -141,6 +143,7 @@ export const threadEnginePresets = Object.freeze([
+ ]);
+ 
+ export function harnessName(harness?: ThreadHarness): string {
++    if (harness?.kind === 'sim-one') return 'SIM-ONE';
+   const key = harnessKey(harness);
+   return (
+     threadEnginePresets.find((engine) => engine.key === key)?.name ??
+diff --git a/apps/backend/src/worktree/worktree.service.ts b/apps/backend/src/worktree/worktree.service.ts
+--- a/apps/backend/src/worktree/worktree.service.ts
++++ b/apps/backend/src/worktree/worktree.service.ts
+@@ -76,6 +76,7 @@
+ /** Is the GitHub CLI installed? Looked up once; `PI_KIT_GH` overrides the command (the tests point it at a script, or at nothing). */
+ let ghChecked: boolean | undefined;
+ export function ghAvailable(env: NodeJS.ProcessEnv = process.env): boolean {
++  if (env['SIM_ONE_DESKTOP_BINDING']) return false;
+   if (env === process.env && ghChecked !== undefined) return ghChecked;
+   const command = env['PI_KIT_GH'] || 'gh';
+   const found = command !== 'none' && spawnSync(command, ['--version'], { stdio: 'ignore' }).status === 0;
+@@ -265,6 +266,8 @@
+       throw new BadRequestException(
+         'The project has no branch checked out (a detached HEAD). Check one out, or set the base branch in Settings › Projects.',
+       );
++    if (process.env['SIM_ONE_DESKTOP_BINDING'] && requested.startsWith('origin/'))
++      throw new ConflictException('Ask SIM-ONE to fetch remote branches.');
+     if (requested.startsWith('origin/') && (await wt.hasRemote(projectCwd)))
+       await wt.run(projectCwd, ['fetch', '--quiet', 'origin', requested.slice('origin/'.length)], {
+         timeoutMs: 30_000,
+@@ -482,6 +485,7 @@
+       throw new ConflictException(
+         'A merge or rebase is already waiting in this worktree. Finish it or abort it first.',
+       );
++    if (process.env['SIM_ONE_DESKTOP_BINDING']) throw new ConflictException('Ask SIM-ONE to sync the repository.');
+     const fetched = (await wt.hasRemote(path))
+       ? (await wt.run(path, ['fetch', '--quiet'], { timeoutMs: 30_000 })).ok
+       : false;
+@@ -535,6 +539,8 @@
+    * conflicts is undone in the main checkout, which never stays in conflict; the person syncs the base into the worktree and resolves there.
+    */
+   async merge(row: ThreadRow, request: WorktreeMergeRequest): Promise<WorktreeMergeResult> {
++    if (process.env['SIM_ONE_DESKTOP_BINDING'] && request.mode === 'pr')
++      throw new ConflictException('Ask SIM-ONE to open the pull request with your approval.');
+     const path = this.requireWorktree(row);
+     const base = this.requireBase(row);
+     // A detached worktree merges back from its HEAD: the commit stands in for the branch.
+diff --git a/apps/backend/src/skills/skill-installer.ts b/apps/backend/src/skills/skill-installer.ts
+--- a/apps/backend/src/skills/skill-installer.ts
++++ b/apps/backend/src/skills/skill-installer.ts
+@@ -179,6 +179,7 @@
+       if (!result.ok) throw new Error('Unable to fetch public GitHub skill repository');
+       return result.stdout;
+     };
++    if (process.env['SIM_ONE_DESKTOP_BINDING']) throw new Error('Use SIM-ONE for GitHub repository access.');
+     await git(temp, ['clone', '--depth=1', '--single-branch', '--no-tags', '--no-checkout', '--', source, repo]);
+     let commit = (await git(repo, ['rev-parse', 'HEAD'])).trim();
+     if (input.commit && commit !== input.commit) {
+diff --git a/libs/chat/feature-chat/src/lib/transcript.ts b/libs/chat/feature-chat/src/lib/transcript.ts
+--- a/libs/chat/feature-chat/src/lib/transcript.ts
++++ b/libs/chat/feature-chat/src/lib/transcript.ts
+@@ -322,6 +322,22 @@
+     paragraphs: string[];
+   } {
+     const text = typeof message.content === 'string' ? message.content : '';
++    if (message.id.startsWith('sim-activity:')) {
++      const started = Number(message.id.split(':')[1]);
++      const [phase, ...steps] = text.split(/\n\n/);
++      const active = phase === 'Working' && this.chat.running();
++      const paragraphs = steps.length ? steps : ['Request received.'];
++      if (active && this.lastId() === 'answer-' + message.id.split(':').slice(2).join(':')) {
++        paragraphs.push('Writing reply.');
++      }
++      return {
++        state: active ? 'streaming' : 'done',
++        label: active ? 'Working' : phase === 'Stopped' ? 'Stopped' : 'Activity',
++        live: paragraphs.at(-1) ?? '',
++        meta: active && started ? formatDuration(Math.max(0, this.clock.now() - started)) : '',
++        paragraphs,
++      };
++    }
+     const timing = this.chat.thinkTimes()[message.id];
+     const live = this.chat.running() && this.lastId() === message.id;
+     const streaming = this.chat.running() && (timing ? timing.start !== undefined && timing.end === undefined : live);
+diff --git a/libs/threads/data/src/lib/threads.store.ts b/libs/threads/data/src/lib/threads.store.ts
+index 06351cb..83b1e0d 100644
+--- a/libs/threads/data/src/lib/threads.store.ts
++++ b/libs/threads/data/src/lib/threads.store.ts
+@@ -271,6 +271,8 @@ export const ThreadsStore = signalStore(
+               if (restore?.token === selectToken) {
+                 if (restore.threadId && threads.some((thread) => thread.id === restore.threadId))
+                   methods.select(restore.threadId);
++                else if (threads[0]?.harness?.kind === 'sim-one')
++                  methods.select(threads[0].id);
+                 else if (store.workspace()) void trust.ensure(store.workspace() as string);
+               }
+               store.requestDone();
+@@ -415,4 +417,8 @@
+       async rename(id: string, title: string): Promise<void> {
+-        await send(() => unwrap(threadsPatch({ client: api.client, path: { id }, body: { title } })));
++        const detail = await send(() => unwrap(threadsPatch({ client: api.client, path: { id }, body: { title } })));
++        if (detail.harness?.kind === 'sim-one')
++          patchState(store, (state) => ({
++            threads: state.threads.map((t) => (t.id === id ? { ...t, title: detail.title } : t)),
++          }));
+         await methods.refresh();
+       },
+diff --git a/libs/threads/feature-sidebar/src/lib/thread-sidebar.ts b/libs/threads/feature-sidebar/src/lib/thread-sidebar.ts
+--- a/libs/threads/feature-sidebar/src/lib/thread-sidebar.ts
++++ b/libs/threads/feature-sidebar/src/lib/thread-sidebar.ts
+@@ -1284,5 +1284,8 @@
+     const title = input.value.trim();
+     if (!title || title === thread.title) return;
+     if (remote) return this.editRemote(remote, { title });
+-    await this.store.rename(thread.id, title).catch(() => undefined);
++    await this.store.rename(thread.id, title).catch(() => {
++      if (thread.harness?.kind === 'sim-one')
++        this.toasts.show('error', 'Could not rename this chat. Check access and use 1–80 characters.');
++    });
+   }

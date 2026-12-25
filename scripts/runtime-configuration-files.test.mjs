@@ -167,11 +167,11 @@ test('source scripts replace registered shell settings from sim-one.config', () 
 });
 
 test('CI preserves the Ratatui credential contract with canonical owner configuration', () => {
-  const workflow = readFileSync(resolve('.github/workflows/ci.yml'), 'utf8');
+  const workflow = readFileSync(resolve('.github/workflows/ci.yml'), 'utf8').replaceAll('\r\n', '\n');
   const productSmoke = readFileSync(
     resolve('scripts/test-ratatui-product.mjs'),
     'utf8',
-  );
+  ).replaceAll('\r\n', '\n');
   const ratatuiStep = workflow.match(
     /      - name: Ratatui TUI product smoke\n[\s\S]*?(?=\n      - name: )/,
   )?.[0];

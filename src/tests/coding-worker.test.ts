@@ -942,7 +942,7 @@ test('coding worker remains available when optional GitHub MCP connection fails'
     assert.equal(context.actions[0]?.payload.available, false);
     assert.match(
       context.actions[0]?.payload.summary ?? '',
-      /GitHub MCP connection is unavailable/,
+      /GitHub is unavailable for this worker run/,
     );
     assert.doesNotMatch(JSON.stringify(context), /secret-pat/);
   } finally {

@@ -1,0 +1,217 @@
+import type { Hono, Context } from 'hono';
+import { init } from '@flue/runtime';
+import * as v from 'valibot';
+import { goromboPersistenceRuntime } from '../../db.js';
+import { configureRuntimeModels } from '../../core/models/index.js';
+import type { NormalizedMessageEvent } from '../../core/types/index.js';
+import { fingerprint, type Turn } from '../../engine/session/turns.js';
+import type { ChatSessionResolution } from '../../engine/session/session-routing.js';
+import type { Access } from '../../engine/session/session-grants.js';
+import { createSharedCodingApprovalService } from '../../engine/approvals/shared-approval-service.js';
+import { normalizeWebApiMessage } from '../connectors/web-api.js';
+import { readApiSecret, runtimeEnvForRequest, apiSecretHeaderName } from '../middleware/api-secret.js';
+import type { ChatEventRouteOptions } from './chat-events.js';
+
+const db = goromboPersistenceRuntime.sessionDatabase;
+const intent = v.pipe(v.string(), v.uuid());
+const title = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80));
+const create = v.strictObject({ intent, title });
+const rename = v.strictObject({ title });
+const send = v.strictObject({ intent, text: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(32000)) });
+const stop = v.strictObject({ receipt: v.string(), generation: v.number(), confirm: v.literal(true) });
+const decision = v.strictObject({ request: v.string(), revision: v.string(), approved: v.boolean(), intent });
+const root = '/api/shared/sessions';
+type Run = (event: NormalizedMessageEvent, session: ChatSessionResolution, env: Record<string, unknown>,
+  headers: Headers, accepted: () => void) => Promise<{ result: { text: string } }>;
+
+export function makeTurn(event: NormalizedMessageEvent, session: string, intent: string, grantId: string, model: string): Turn {
+  const gen = db.ensureRuntimeGeneration(session);
+  return { event: event.id, session, generation: gen.generation, instance: gen.instanceId,
+    grantId, model, intent, digest: fingerprint(event.text), state: 'reserved', submission: null };
+}
+
+export function receiptState(error: unknown) {
+  return (error as { outcome?: string })?.outcome === 'aborted' ? 'stopped' : 'failed';
+}
+
+function visible(turn?: Turn) {
+  return turn && { receipt: turn.event, generation: turn.generation, state: turn.state, model: turn.model };
+}
+
+function resolve(c: Context, id?: string) {
+  const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
+  const key = c.req.header('authorization')?.match(/^Bearer ([\w-]+)$/i)?.[1];
+  if (!key || !readApiSecret(c.env) || c.req.header(apiSecretHeaderName) || c.req.header('origin')) return;
+  const project = String(env.GOROMBO_CODING_PROJECT_ID || 'default');
+  return db.grants.authorize(key, project, id);
+}
+
+function sessionOf(grant: Access): ChatSessionResolution {
+  return { sessionId: grant.sessionId, session: db.getChatSession(grant.sessionId)!, surface: 'tui', created: false };
+}
+
+async function instance(id: string) {
+  const { Orchestrator } = await import('../../agents/orchestrator.js');
+  return init(Orchestrator, { id });
+}
+
+export function registerDesktopRoutes(app: Hono, run: Run,
+  snapshot: NonNullable<ChatEventRouteOptions['loadConversationSnapshot']>) {
+  const turns = db.turns;
+  const stopping = new Set<string>();
+  const headers = (env: Record<string, unknown>) => new Headers({ [apiSecretHeaderName]: readApiSecret(env)! });
+
+  // No dependence on the caller's socket after admission. An unacknowledged
+  // reservation is never silently submitted again.
+  async function recover(turn: Turn, env: Record<string, unknown>) {
+    if (!turn.submission) {
+      turns.transition(turn.event, 'uncertain');
+      return;
+    }
+    try {
+      const result = await (await instance(turn.instance)).read(turn.submission);
+      const view = await snapshot({ instanceId: turn.instance, headers: headers(env), env });
+      if (view) await db.indexFlueConversationSnapshot(turn.session, view).catch(() => {});
+      turns.transition(turn.event, result.text.trim() ? 'completed' : 'failed');
+    } catch (error) {
+      const outcome = (error as { outcome?: string })?.outcome;
+      turns.transition(turn.event, outcome ? receiptState(error) : 'uncertain');
+    }
+  }
+  // Recover at gateway initialization, before accepting new turns.
+  let initialized = false;
+  app.use('/api/*', async (c, next) => {
+    if (!initialized) {
+      initialized = true;
+      for (const turn of turns.pending()) void recover(turn, runtimeEnvForRequest(c.env as Record<string, unknown> | undefined));
+    }
+    if (c.req.path.startsWith(root)) c.header('Cache-Control', 'no-store');
+    return next();
+  });
+
+  app.post(root, async c => {
+    const body = v.safeParse(create, await c.req.json().catch(() => null));
+    const grant = resolve(c);
+    if (!grant?.permissions.includes('create')) return c.json({ error: 'Creation unavailable.' }, 403);
+    if (!body.success) return c.json({ error: 'Expected title and intent.' }, 400);
+    const { actorId, conversationId, threadId } = sessionOf(grant).session;
+    const project = String(runtimeEnvForRequest(c.env as Record<string, unknown> | undefined).GOROMBO_CODING_PROJECT_ID || 'default');
+    const id = db.grants.create(grant, body.output.intent, body.output.title, project, () =>
+      db.createChatSession({ origin: 'tui', actorId, conversationId, threadId,
+        title: body.output.title, displayName: body.output.title }).sessionId);
+    return id && resolve(c, id) ? c.json({ id }, 201) : c.json({ error: 'Scope or intent changed.' }, 409);
+  });
+
+  app.post('/api/shared/sessions/:id/rename', async c => {
+    const body = v.safeParse(rename, await c.req.json().catch(() => null));
+    const grant = resolve(c, c.req.param('id'));
+    if (!grant?.permissions.includes('rename')) return c.json({ error: 'Rename unavailable.' }, 403);
+    if (!body.success) return c.json({ error: 'Expected a title of 1–80 characters.' }, 400);
+    db.renameChatSession(grant.sessionId, body.output.title);
+    return c.json({ id: grant.sessionId, title: body.output.title });
+  });
+
+  app.post('/api/shared/sessions/:id/turns', async c => {
+    const id = c.req.param('id');
+    const body = v.safeParse(send, await c.req.json().catch(() => null));
+    const grant = resolve(c, id);
+    if (!grant?.permissions.includes('send')) return c.json({ error: 'Sending unavailable.' }, 403);
+    if (!body.success || body.output.text.startsWith('/')) return c.json({ error: 'Send a message without terminal commands.' }, 400);
+    const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
+    const session = sessionOf(grant);
+    const { actorId, conversationId, threadId } = session.session;
+    const event = normalizeWebApiMessage({ connector: 'tui', actorId: actorId!, conversationId: conversationId!, threadId,
+      projectId: grant.projectId, text: body.output.text });
+    const { intent } = body.output;
+    const prior = turns.get(id, intent);
+    if (prior) {
+      if (prior.grantId !== grant.grantId || prior.digest !== fingerprint(event.text)) return c.json({ error: 'Intent conflict.' }, 409);
+      return c.json(visible(prior), prior.submission ? 200 : 409);
+    }
+    if (stopping.has(id)) return c.json({ error: 'Stopping.' }, 409);
+    const turn = makeTurn(event, id, intent, grant.grantId, configureRuntimeModels(env).selectedModelCard.displayName);
+    const claimed = turns.reserve(turn, () => db.recordNormalizedMessageEvent({ event, sessionId: id, deliveryKind: 'direct-agent' }));
+    if (typeof claimed === 'string') return c.json({ error: 'Session busy. Your draft is preserved.' }, 409);
+    if (claimed !== turn) return c.json(visible(claimed), claimed.submission ? 200 : 409);
+    const admitted = await new Promise<boolean>(done => {
+      void run(event, session, env, headers(env), () => done(true))
+        .then(value => turns.transition(event.id, value.result.text.trim() ? 'completed' : 'failed'))
+        .catch(error => turns.transition(event.id, receiptState(error)))
+        .finally(() => done(false));
+    });
+    if (!resolve(c, id)) return c.json({ error: 'Access ended.' }, 403);
+    return c.json(visible(turns.get(id, intent)), admitted ? 202 : 503);
+  });
+
+  app.get('/api/shared/sessions/:id/turns/:intent', c => {
+    const id = c.req.param('id');
+    const grant = resolve(c, id);
+    const turn = grant && turns.get(id, c.req.param('intent'));
+    return turn && turn.grantId === grant?.grantId ? c.json(visible(turn)) : c.json({ error: 'Receipt unavailable.' }, 404);
+  });
+  app.post('/api/shared/sessions/:id/stop', async c => {
+    const id = c.req.param('id');
+    const body = v.safeParse(stop, await c.req.json().catch(() => null));
+    if (!resolve(c, id)?.permissions.includes('stop')) return c.json({ error: 'Stop unavailable.' }, 403);
+    const turn = turns.pending(id)[0];
+    if (!body.success || !turn || turn.event !== body.output.receipt || turn.generation !== body.output.generation ||
+        db.getActiveRuntimeGeneration(id)?.instanceId !== turn.instance || turn.state !== 'running') {
+      return c.json({ error: 'Turn changed.' }, 409);
+    }
+    const handle = await instance(turn.instance);
+    if (!resolve(c, id)?.permissions.includes('stop')) return c.json({ error: 'Access ended.' }, 403);
+    if (!turns.transition(turn.event, 'stopping', 'running')) return c.json({ error: 'Turn changed.' }, 409);
+    stopping.add(id);
+    try {
+      await handle.abort();
+      return c.json({ state: 'stopping' }, 202);
+    } catch {
+      turns.transition(turn.event, 'running', 'stopping');
+      return c.json({ error: 'Stop not confirmed.' }, 503);
+    } finally { stopping.delete(id); }
+  });
+
+  app.get('/api/shared/sessions/:id/status', async c => {
+    const id = c.req.param('id');
+    const grant = resolve(c, id);
+    if (!grant) return c.json({ error: 'Access ended.' }, 404);
+    const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
+    const allowed = grant.permissions.includes('decide');
+    const records = allowed ? await createSharedCodingApprovalService(env).listRecords() : [];
+    if (!resolve(c, id)) return c.json({ error: 'Access ended.' }, 404);
+    const actions = records.flatMap(({ request, status }) => {
+      const eventId = request.metadata?.simOneEvent;
+      if (typeof eventId !== 'string' || !db.getSessionNormalizedMessageEvent({ sessionId: id, eventId })) return [];
+      return [{ id: request.id, revision: fingerprint(JSON.stringify(request)), status, type: request.actionType,
+        summary: request.summary, target: request.target, risk: request.risk, expires: request.expiresAt }];
+    });
+    return c.json({ permissions: grant.permissions, model: configureRuntimeModels(env).selectedModelCard.displayName,
+      active: visible(turns.pending(id)[0]), last: visible(turns.last(id)),
+      actions: [...actions.filter(a => a.status === 'pending'), ...actions.filter(a => a.status !== 'pending').slice(-5)] });
+  });
+
+  app.post('/api/shared/sessions/:id/decision', async c => {
+    const id = c.req.param('id');
+    const body = v.safeParse(decision, await c.req.json().catch(() => null));
+    const grant = resolve(c, id);
+    if (!grant?.permissions.includes('decide')) return c.json({ error: 'Decision unavailable.' }, 403);
+    if (!body.success) return c.json({ error: 'Invalid decision.' }, 400);
+    const { request, revision, approved, intent } = body.output;
+    const service = createSharedCodingApprovalService(runtimeEnvForRequest(c.env as Record<string, unknown> | undefined));
+    const prior = await service.getRecord(request);
+    const eventId = prior?.request.metadata?.simOneEvent;
+    const actor = 'desktop:' + grant.grantId;
+    if (!prior || typeof eventId !== 'string' || !db.getSessionNormalizedMessageEvent({ sessionId: id, eventId })
+        || fingerprint(JSON.stringify(prior.request)) !== revision || !resolve(c, id)) return c.json({ error: 'Action changed.' }, 409);
+    if (prior.decision?.decidedBy === actor && prior.decision.reason === intent && prior.decision.approved === approved)
+      return c.json({ approved });
+    try {
+      await service.recordDecision({ requestId: request, approved, decidedBy: actor, reason: intent,
+        principal: { id: actor, roles: ['operator'] },
+        authorize: current => !!resolve(c, id)?.permissions.includes('decide') &&
+          fingerprint(JSON.stringify(current)) === revision });
+      return c.json({ approved });
+    } catch { return c.json({ error: 'Action changed or already decided.' }, 409); }
+  });
+  return stopping;
+}

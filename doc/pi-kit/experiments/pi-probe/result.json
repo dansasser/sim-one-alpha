@@ -1,0 +1,425 @@
+{
+  "node": "pi-probe",
+  "criterion": "verify-pi-probe",
+  "scenario": "V0",
+  "date_utc": "2026-12-23",
+  "outcome": "PASS",
+  "scope": "read-only A0 fixture, no production or native-device qualification",
+  "authority": "Owner confirmed A0 in the existing worktree only. D17 remains open.",
+  "revision": "515d55f257137512008564dd169c9498e3c5ab44",
+  "graph_version": 89,
+  "graph_sha256": "9d59dbf458c2b7892235cff1cda93b358ce5de74803ae97742740c7371d357a3",
+  "flue": "129c6796fca8ea9b64fcfc86211b0dff5cfe05df",
+  "pi_kit": "3eca54c859bb0b4de4f381ce4ccb8cc271a1182d",
+  "separate_databases": true,
+  "runs": [
+    {
+      "trial": 1,
+      "http": {
+        "interfaces": [
+          "lo"
+        ],
+        "port": 34685,
+        "status": {
+          "health": 200,
+          "denied": 401,
+          "submit": 200,
+          "transcript": 200
+        },
+        "sessionId": "tui-2026-12-23T00-54-49-987Z-5a192790",
+        "submissionId": "sub_ik_68e1dbac64a03b47c5818b4adf574879",
+        "messageId": "entry_01MAG69K2DHH42ET62BES6D05E",
+        "text": "haha",
+        "fixtureCalls": 1,
+        "before": {
+          "events": 1,
+          "submissions": 1,
+          "attempts": 1,
+          "status": "settled"
+        },
+        "after": {
+          "events": 1,
+          "submissions": 1,
+          "attempts": 1,
+          "status": "settled"
+        },
+        "finalRows": 1
+      },
+      "replay": {
+        "clean": {
+          "streams": 1,
+          "histories": 1,
+          "sent": [
+            1,
+            1,
+            2
+          ],
+          "text": "haha"
+        },
+        "reconnect": {
+          "streams": 2,
+          "histories": 2,
+          "sent": [
+            1,
+            2,
+            2
+          ],
+          "text": "haha"
+        },
+        "nativeControl": "thread lookup intercepted",
+        "routed": 5,
+        "cursors": [
+          null,
+          "fixture:1",
+          "fixture:2",
+          null,
+          null
+        ],
+        "effects": {
+          "nativeSession": 0,
+          "nativeEngine": 0,
+          "nativeLog": 0,
+          "nativeThread": 0,
+          "run": 0,
+          "stop": 0
+        },
+        "cacheRebuilt": true,
+        "directReader": true
+      },
+      "display": {
+        "browser": "156.0.8078.4",
+        "results": [
+          {
+            "w": 1440,
+            "h": 900,
+            "box": {
+              "x": 344,
+              "y": 196,
+              "width": 1064,
+              "height": 24
+            },
+            "fullVisible": 1,
+            "componentVisible": 1,
+            "connects": 1,
+            "storage": {
+              "idbWrites": 0,
+              "answerWrites": 0
+            },
+            "attemptedWrites": [
+              [
+                "PUT",
+                "/api/settings/thread",
+                false
+              ]
+            ],
+            "uniqueApiRoutes": 27,
+            "modelControl": true,
+            "connecting": true,
+            "pageErrors": 0
+          },
+          {
+            "w": 390,
+            "h": 844,
+            "box": {
+              "x": 32,
+              "y": 188,
+              "width": 326,
+              "height": 24
+            },
+            "fullVisible": 1,
+            "componentVisible": 1,
+            "connects": 1,
+            "storage": {
+              "idbWrites": 0,
+              "answerWrites": 0
+            },
+            "attemptedWrites": [
+              [
+                "PUT",
+                "/api/settings/thread",
+                false
+              ]
+            ],
+            "uniqueApiRoutes": 27,
+            "modelControl": true,
+            "connecting": true,
+            "pageErrors": 0
+          }
+        ]
+      },
+      "onnx_loaded": true
+    },
+    {
+      "trial": 2,
+      "http": {
+        "interfaces": [
+          "lo"
+        ],
+        "port": 42833,
+        "status": {
+          "health": 200,
+          "denied": 401,
+          "submit": 200,
+          "transcript": 200
+        },
+        "sessionId": "tui-2026-12-23T00-54-49-991Z-a58b1573",
+        "submissionId": "sub_ik_488871ee7097614fb214ab221bf135b6",
+        "messageId": "entry_01MAG69K2V82VGX6RDWNYZM4P1",
+        "text": "haha",
+        "fixtureCalls": 1,
+        "before": {
+          "events": 1,
+          "submissions": 1,
+          "attempts": 1,
+          "status": "settled"
+        },
+        "after": {
+          "events": 1,
+          "submissions": 1,
+          "attempts": 1,
+          "status": "settled"
+        },
+        "finalRows": 1
+      },
+      "replay": {
+        "clean": {
+          "streams": 1,
+          "histories": 1,
+          "sent": [
+            1,
+            1,
+            2
+          ],
+          "text": "haha"
+        },
+        "reconnect": {
+          "streams": 2,
+          "histories": 2,
+          "sent": [
+            1,
+            2,
+            2
+          ],
+          "text": "haha"
+        },
+        "nativeControl": "thread lookup intercepted",
+        "routed": 5,
+        "cursors": [
+          null,
+          "fixture:1",
+          "fixture:2",
+          null,
+          null
+        ],
+        "effects": {
+          "nativeSession": 0,
+          "nativeEngine": 0,
+          "nativeLog": 0,
+          "nativeThread": 0,
+          "run": 0,
+          "stop": 0
+        },
+        "cacheRebuilt": true,
+        "directReader": true
+      },
+      "display": {
+        "browser": "156.0.8078.4",
+        "results": [
+          {
+            "w": 1440,
+            "h": 900,
+            "box": {
+              "x": 344,
+              "y": 196,
+              "width": 1064,
+              "height": 24
+            },
+            "fullVisible": 1,
+            "componentVisible": 1,
+            "connects": 1,
+            "storage": {
+              "idbWrites": 0,
+              "answerWrites": 0
+            },
+            "attemptedWrites": [
+              [
+                "PUT",
+                "/api/settings/thread",
+                false
+              ]
+            ],
+            "uniqueApiRoutes": 27,
+            "modelControl": true,
+            "connecting": true,
+            "pageErrors": 0
+          },
+          {
+            "w": 390,
+            "h": 844,
+            "box": {
+              "x": 32,
+              "y": 188,
+              "width": 326,
+              "height": 24
+            },
+            "fullVisible": 1,
+            "componentVisible": 1,
+            "connects": 1,
+            "storage": {
+              "idbWrites": 0,
+              "answerWrites": 0
+            },
+            "attemptedWrites": [
+              [
+                "PUT",
+                "/api/settings/thread",
+                false
+              ]
+            ],
+            "uniqueApiRoutes": 27,
+            "modelControl": true,
+            "connecting": true,
+            "pageErrors": 0
+          }
+        ]
+      },
+      "onnx_loaded": true
+    },
+    {
+      "trial": 3,
+      "http": {
+        "interfaces": [
+          "lo"
+        ],
+        "port": 32771,
+        "status": {
+          "health": 200,
+          "denied": 401,
+          "submit": 200,
+          "transcript": 200
+        },
+        "sessionId": "tui-2026-12-23T00-54-50-002Z-d593dfed",
+        "submissionId": "sub_ik_6772c9669221915cb46e561f0804f54c",
+        "messageId": "entry_01MAG69K2Y7K766V6GXQ9FVZZ8",
+        "text": "haha",
+        "fixtureCalls": 1,
+        "before": {
+          "events": 1,
+          "submissions": 1,
+          "attempts": 1,
+          "status": "settled"
+        },
+        "after": {
+          "events": 1,
+          "submissions": 1,
+          "attempts": 1,
+          "status": "settled"
+        },
+        "finalRows": 1
+      },
+      "replay": {
+        "clean": {
+          "streams": 1,
+          "histories": 1,
+          "sent": [
+            1,
+            1,
+            2
+          ],
+          "text": "haha"
+        },
+        "reconnect": {
+          "streams": 2,
+          "histories": 2,
+          "sent": [
+            1,
+            2,
+            2
+          ],
+          "text": "haha"
+        },
+        "nativeControl": "thread lookup intercepted",
+        "routed": 5,
+        "cursors": [
+          null,
+          "fixture:1",
+          "fixture:2",
+          null,
+          null
+        ],
+        "effects": {
+          "nativeSession": 0,
+          "nativeEngine": 0,
+          "nativeLog": 0,
+          "nativeThread": 0,
+          "run": 0,
+          "stop": 0
+        },
+        "cacheRebuilt": true,
+        "directReader": true
+      },
+      "display": {
+        "browser": "156.0.8078.4",
+        "results": [
+          {
+            "w": 1440,
+            "h": 900,
+            "box": {
+              "x": 344,
+              "y": 196,
+              "width": 1064,
+              "height": 24
+            },
+            "fullVisible": 1,
+            "componentVisible": 1,
+            "connects": 1,
+            "storage": {
+              "idbWrites": 0,
+              "answerWrites": 0
+            },
+            "attemptedWrites": [
+              [
+                "PUT",
+                "/api/settings/thread",
+                false
+              ]
+            ],
+            "uniqueApiRoutes": 27,
+            "modelControl": true,
+            "connecting": true,
+            "pageErrors": 0
+          },
+          {
+            "w": 390,
+            "h": 844,
+            "box": {
+              "x": 32,
+              "y": 188,
+              "width": 326,
+              "height": 24
+            },
+            "fullVisible": 1,
+            "componentVisible": 1,
+            "connects": 1,
+            "storage": {
+              "idbWrites": 0,
+              "answerWrites": 0
+            },
+            "attemptedWrites": [
+              [
+                "PUT",
+                "/api/settings/thread",
+                false
+              ]
+            ],
+            "uniqueApiRoutes": 27,
+            "modelControl": true,
+            "connecting": true,
+            "pageErrors": 0
+          }
+        ]
+      },
+      "onnx_loaded": true
+    }
+  ]
+}

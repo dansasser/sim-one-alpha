@@ -67,5 +67,7 @@ test('progress reports bounded public fields and verified counts, never file con
   for (const path of ['../owner', '/private', '.env', 'abc.key', 'escape\nsequence']) {
     assert.equal(projectProgress('t', 'coding_repo_read_file', { path })?.file, undefined);
   }
+  assert.deepEqual(projectProgress('t', 'coding_github_read_context', { body: 'private' }),
+    { taskId: 't', stage: 'github-read' });
   assert.equal(projectProgress('t', 'unknown', {}), undefined);
 });

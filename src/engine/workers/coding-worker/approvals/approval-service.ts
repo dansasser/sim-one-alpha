@@ -22,6 +22,7 @@ export interface RecordCodingApprovalDecisionInput {
   decidedBy: string;
   reason?: string;
   decidedAt?: string;
+  authorize?: (request: CodingApprovalRequest) => boolean;
   /**
    * Authenticated principal from the transport/auth layer. Must include an
    * operator/admin role and its id must match decidedBy.
@@ -47,6 +48,10 @@ export function createInMemoryCodingApprovalService(
 
 export function createFileCodingApprovalService(stateRoot: string): CodingApprovalService {
   return new DefaultCodingApprovalService(JsonFileCodingApprovalStore.atStateRoot(stateRoot));
+}
+
+function requirePending(current?: CodingApprovalRecord) {
+  if (current?.status !== 'pending') throw new Error('Approval request is not pending.');
 }
 
 class DefaultCodingApprovalService implements CodingApprovalService {
@@ -84,7 +89,7 @@ class DefaultCodingApprovalService implements CodingApprovalService {
         status: 'expired' as const,
         updatedAt: new Date().toISOString(),
       };
-      await this.store.upsertRecord(expired);
+      await this.store.upsertRecord(expired, requirePending);
       return expired;
     }
     return record;
@@ -97,7 +102,7 @@ class DefaultCodingApprovalService implements CodingApprovalService {
       records.map(async (record) => {
         if (record.status === 'pending' && isExpired(record.request)) {
           const expired = { ...record, status: 'expired' as const, updatedAt: now };
-          await this.store.upsertRecord(expired);
+          await this.store.upsertRecord(expired, requirePending);
           return expired;
         }
         return record;
@@ -144,6 +149,12 @@ class DefaultCodingApprovalService implements CodingApprovalService {
       status: decision.approved ? 'approved' : 'denied',
       decision,
       updatedAt: decision.decidedAt,
+    }, current => {
+      if (!current || current.status !== 'pending' || isExpired(current.request)
+          || JSON.stringify(current.request) !== JSON.stringify(record.request)
+          || (input.authorize && !input.authorize(current.request))) {
+        throw new Error('Approval request is not pending or changed.');
+      }
     });
     return decision;
   }
@@ -168,7 +179,7 @@ class DefaultCodingApprovalService implements CodingApprovalService {
       },
       updatedAt: new Date().toISOString(),
     };
-    await this.store.upsertRecord(cancelled);
+    await this.store.upsertRecord(cancelled, requirePending);
     return cancelled;
   }
 

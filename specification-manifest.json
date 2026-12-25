@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 88,
-  "context_version": "research-qa-orchestration:2026-12-11",
+  "graph_version": 98,
+  "context_version": "embedded-android:scope",
   "specification_root": "doc",
   "documents": [
     {
@@ -262,6 +262,189 @@
         "integrate-and-repair"
       ],
       "required": true
+    },
+    {
+      "id": "pi-kit-stack",
+      "kind": "constraints",
+      "path": "docs/TOOL_STACK.md",
+      "artifact": "artifact:pi-kit-stack",
+      "producer_node": "pi-discovery",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "pi-spec"
+      ],
+      "required": true
+    },
+    {
+      "id": "pi-kit-readme",
+      "kind": "research",
+      "path": "doc/pi-kit/README.md",
+      "artifact": "artifact:pi-kit-readme",
+      "producer_node": "pi-discovery",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "pi-spec"
+      ],
+      "required": true
+    },
+    {
+      "id": "pi-kit-evidence",
+      "kind": "research",
+      "path": "doc/pi-kit/evidence.md",
+      "artifact": "artifact:pi-kit-evidence",
+      "producer_node": "pi-discovery",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "pi-spec",
+        "pi-probe"
+      ],
+      "required": true
+    },
+    {
+      "id": "pi-kit-product",
+      "kind": "product",
+      "path": "doc/pi-kit/product.md",
+      "artifact": "artifact:pi-kit-product",
+      "producer_node": "pi-spec",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "pi-probe",
+        "pi-desktop",
+        "pi-verify"
+      ],
+      "required": true
+    },
+    {
+      "id": "pi-kit-session",
+      "kind": "architecture",
+      "path": "doc/pi-kit/session.md",
+      "artifact": "artifact:pi-kit-session",
+      "producer_node": "pi-spec",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "pi-identity",
+        "pi-knowledge",
+        "pi-gateway",
+        "pi-runner",
+        "pi-send",
+        "pi-controls",
+        "pi-desktop",
+        "pi-verify"
+      ],
+      "required": true
+    },
+    {
+      "id": "pi-kit-client",
+      "kind": "architecture",
+      "path": "doc/pi-kit/client.md",
+      "artifact": "artifact:pi-kit-client",
+      "producer_node": "pi-spec",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "pi-probe",
+        "pi-runner",
+        "pi-send",
+        "pi-desktop",
+        "pi-phone",
+        "pi-package",
+        "pi-verify"
+      ],
+      "required": true
+    },
+    {
+      "id": "pi-kit-access",
+      "kind": "constraints",
+      "path": "doc/pi-kit/access.md",
+      "artifact": "artifact:pi-kit-access",
+      "producer_node": "pi-spec",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "pi-identity",
+        "pi-gateway",
+        "pi-send",
+        "pi-controls",
+        "pi-desktop",
+        "pi-phone",
+        "pi-alerts",
+        "pi-package",
+        "pi-verify"
+      ],
+      "required": true
+    },
+    {
+      "id": "pi-kit-decisions",
+      "kind": "open-questions",
+      "path": "doc/pi-kit/decisions.md",
+      "artifact": "artifact:pi-kit-decisions",
+      "producer_node": "pi-spec",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "resolve-d17-client-binding",
+        "resolve-d18-identity-migration",
+        "resolve-d19-turn-control",
+        "resolve-d20-remote-access",
+        "resolve-d21-alerts",
+        "resolve-d22-distribution"
+      ],
+      "required": true
+    },
+    {
+      "id": "pi-kit-plan",
+      "kind": "architecture",
+      "path": "doc/pi-kit/plan.md",
+      "artifact": "artifact:pi-kit-plan",
+      "producer_node": "pi-spec",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "pi-authorize-probe",
+        "pi-authorize-build",
+        "pi-probe",
+        "pi-identity",
+        "pi-knowledge",
+        "pi-gateway",
+        "pi-runner",
+        "pi-send",
+        "pi-controls",
+        "pi-desktop",
+        "pi-phone",
+        "pi-alerts",
+        "pi-package",
+        "pi-verify"
+      ],
+      "required": true
+    },
+    {
+      "id": "pi-kit-acceptance",
+      "kind": "acceptance",
+      "path": "doc/pi-kit/acceptance.md",
+      "artifact": "artifact:pi-kit-acceptance",
+      "producer_node": "pi-spec",
+      "consumer_nodes": [
+        "verify-release-reconciliation-specifications",
+        "plan-implementation",
+        "pi-probe",
+        "pi-identity",
+        "pi-knowledge",
+        "pi-gateway",
+        "pi-runner",
+        "pi-send",
+        "pi-controls",
+        "pi-desktop",
+        "pi-phone",
+        "pi-alerts",
+        "pi-package",
+        "pi-verify"
+      ],
+      "required": true
     }
   ],
   "decisions": [
@@ -504,6 +687,68 @@
         "review-architecture-security",
         "integrate-and-repair"
       ]
+    },
+    {
+      "id": "d17-client-binding",
+      "status": "resolved",
+      "source_path": "doc/decisions/d17-client-binding.md",
+      "decision_node": "resolve-d17-client-binding",
+      "artifact": "decision:d17-client-binding",
+      "affected_nodes": [
+        "pi-runner",
+        "pi-desktop"
+      ]
+    },
+    {
+      "id": "d18-identity-migration",
+      "status": "resolved",
+      "source_path": "doc/decisions/d18-identity-migration.md",
+      "decision_node": "resolve-d18-identity-migration",
+      "artifact": "decision:d18-identity-migration",
+      "affected_nodes": [
+        "pi-identity",
+        "pi-knowledge"
+      ]
+    },
+    {
+      "id": "d19-turn-control",
+      "status": "resolved",
+      "source_path": "doc/decisions/d19-turn-control.md",
+      "decision_node": "resolve-d19-turn-control",
+      "artifact": "decision:d19-turn-control",
+      "affected_nodes": [
+        "pi-send"
+      ]
+    },
+    {
+      "id": "d20-remote-access",
+      "status": "resolved",
+      "source_path": "doc/decisions/d20-remote-access.md",
+      "decision_node": "resolve-d20-remote-access",
+      "artifact": "decision:d20-remote-access",
+      "affected_nodes": [
+        "pi-phone"
+      ]
+    },
+    {
+      "id": "d21-alerts",
+      "status": "open",
+      "source_path": "doc/decisions/d21-alerts.md",
+      "decision_node": "resolve-d21-alerts",
+      "artifact": "decision:d21-alerts",
+      "affected_nodes": [
+        "pi-alerts"
+      ]
+    },
+    {
+      "id": "d22-distribution",
+      "status": "open",
+      "source_path": "doc/decisions/d22-distribution.md",
+      "decision_node": "resolve-d22-distribution",
+      "artifact": "decision:d22-distribution",
+      "affected_nodes": [
+        "pi-package"
+      ]
     }
   ],
   "verification_node": "verify-release-reconciliation-specifications",
@@ -543,7 +788,17 @@
       "implement-protocol-scoring",
       "implement-sim-one-tui-work-pane",
       "implement-sim-one-onboarding-distribution",
-      "implement-product-delivery"
+      "implement-product-delivery",
+      "pi-identity",
+      "pi-knowledge",
+      "pi-gateway",
+      "pi-runner",
+      "pi-send",
+      "pi-controls",
+      "pi-desktop",
+      "pi-phone",
+      "pi-alerts",
+      "pi-package"
     ]
   }
 }

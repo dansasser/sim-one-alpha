@@ -1,3 +1,4 @@
+import { originalCollectionId } from './collection-scope.js';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -14,8 +15,8 @@ export const hash = (text: string) => createHash('sha256').update(text).digest('
 const shortId = (text: string) => hash(text).slice(0, 24);
 export function collectionId(event: NormalizedMessageEvent, env: Env) {
   if (!event.actor?.id || !event.connector || !event.conversation?.id) throw new Error('Missing Doc Index scope.');
-  return shortId(JSON.stringify([event.connector, event.actor.id, event.conversation.id,
-    event.context?.projectId || env.GOROMBO_CODING_PROJECT_ID || 'default']));
+  return originalCollectionId(event.connector, event.actor.id, event.conversation.id,
+    event.context?.projectId || env.GOROMBO_CODING_PROJECT_ID || 'default');
 }
 
 function setting(value: unknown, fallback: number, min: number, max: number) {

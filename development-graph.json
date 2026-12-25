@@ -10862,13 +10862,1993 @@
       "max_traversals": null,
       "to": "implement-qa-agent-integration",
       "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:baseline-context"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "baseline-context",
+      "id": "pi-kit-001-consumes",
+      "max_traversals": null,
+      "to": "pi-discovery",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:release-reconciliation-specification-verification"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "verify-release-reconciliation-specifications",
+      "id": "pi-kit-002-consumes",
+      "max_traversals": null,
+      "to": "pi-authorize-probe",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:release-reconciliation-specification-verification"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "verify-release-reconciliation-specifications",
+      "id": "pi-kit-003-validates",
+      "max_traversals": null,
+      "to": "pi-authorize-probe",
+      "type": "validates"
+    },
+    {
+      "artifacts": [
+        "artifact:release-reconciliation-specification-verification"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "verify-release-reconciliation-specifications",
+      "id": "pi-kit-004-consumes",
+      "max_traversals": null,
+      "to": "pi-authorize-build",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:release-reconciliation-specification-verification"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "verify-release-reconciliation-specifications",
+      "id": "pi-kit-005-validates",
+      "max_traversals": null,
+      "to": "pi-authorize-build",
+      "type": "validates"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-probe"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-probe",
+      "id": "pi-kit-006-consumes",
+      "max_traversals": null,
+      "to": "pi-probe",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-probe"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-probe",
+      "id": "pi-kit-007-approves",
+      "max_traversals": null,
+      "to": "pi-probe",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-probe"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-probe",
+      "id": "pi-kit-008-consumes",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-009-consumes",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-010-approves",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-011-consumes",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-identity"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-identity",
+      "id": "pi-kit-012-consumes",
+      "max_traversals": null,
+      "to": "pi-knowledge",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-013-consumes",
+      "max_traversals": null,
+      "to": "pi-knowledge",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-014-approves",
+      "max_traversals": null,
+      "to": "pi-knowledge",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-015-consumes",
+      "max_traversals": null,
+      "to": "pi-knowledge",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-identity"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-identity",
+      "id": "pi-kit-016-consumes",
+      "max_traversals": null,
+      "to": "pi-gateway",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-017-consumes",
+      "max_traversals": null,
+      "to": "pi-gateway",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-018-approves",
+      "max_traversals": null,
+      "to": "pi-gateway",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-019-consumes",
+      "max_traversals": null,
+      "to": "pi-gateway",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-gateway"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-gateway",
+      "id": "pi-kit-020-consumes",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-021-consumes",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-022-approves",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-023-consumes",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-knowledge"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-knowledge",
+      "id": "pi-kit-024-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-runner"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-runner",
+      "id": "pi-kit-025-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-026-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-027-approves",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-028-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-send"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-send",
+      "id": "pi-kit-029-consumes",
+      "max_traversals": null,
+      "to": "pi-controls",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-030-consumes",
+      "max_traversals": null,
+      "to": "pi-controls",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-031-approves",
+      "max_traversals": null,
+      "to": "pi-controls",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-032-consumes",
+      "max_traversals": null,
+      "to": "pi-controls",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-controls"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-controls",
+      "id": "pi-kit-033-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-034-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-035-approves",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-036-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-desktop"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-desktop",
+      "id": "pi-kit-037-consumes",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-038-consumes",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-039-approves",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-040-consumes",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-phone"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-phone",
+      "id": "pi-kit-041-consumes",
+      "max_traversals": null,
+      "to": "pi-alerts",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-042-consumes",
+      "max_traversals": null,
+      "to": "pi-alerts",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-043-approves",
+      "max_traversals": null,
+      "to": "pi-alerts",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-044-consumes",
+      "max_traversals": null,
+      "to": "pi-alerts",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-desktop"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-desktop",
+      "id": "pi-kit-045-consumes",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-046-consumes",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-047-approves",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:implementation-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "plan-implementation",
+      "id": "pi-kit-048-consumes",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-phone"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-phone",
+      "id": "pi-kit-049-consumes",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-package"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-package",
+      "id": "pi-kit-050-consumes",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-051-consumes",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-authorize-build"
+      ],
+      "condition": "Owner explicitly approved the bound scope and current definition.",
+      "exit_condition": null,
+      "from": "pi-authorize-build",
+      "id": "pi-kit-052-approves",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "approves"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-probe"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-probe",
+      "id": "pi-kit-053-consumes",
+      "max_traversals": null,
+      "to": "pi-authorize-build",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d17-client-binding"
+      ],
+      "condition": "Revisit the recorded choice if the A0 evidence changes.",
+      "exit_condition": null,
+      "from": "pi-probe",
+      "id": "pi-kit-054-consumes",
+      "max_traversals": null,
+      "to": "resolve-d17-client-binding",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "decision:d17-client-binding"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "resolve-d17-client-binding",
+      "id": "pi-kit-055-consumes",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d18-identity-migration"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "resolve-d18-identity-migration",
+      "id": "pi-kit-056-consumes",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d18-identity-migration"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "resolve-d18-identity-migration",
+      "id": "pi-kit-057-consumes",
+      "max_traversals": null,
+      "to": "pi-knowledge",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d19-turn-control"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "resolve-d19-turn-control",
+      "id": "pi-kit-058-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d20-remote-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "resolve-d20-remote-access",
+      "id": "pi-kit-059-consumes",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d21-alerts"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "resolve-d21-alerts",
+      "id": "pi-kit-060-consumes",
+      "max_traversals": null,
+      "to": "pi-alerts",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d22-distribution"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "resolve-d22-distribution",
+      "id": "pi-kit-061-consumes",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-stack"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-062-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-stack"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-063-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-stack"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-064-consumes",
+      "max_traversals": null,
+      "to": "pi-spec",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-readme"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-065-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-readme"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-066-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-readme"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-067-consumes",
+      "max_traversals": null,
+      "to": "pi-spec",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-evidence"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-068-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-evidence"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-069-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-evidence"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-070-consumes",
+      "max_traversals": null,
+      "to": "pi-spec",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-evidence"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-discovery",
+      "id": "pi-kit-071-consumes",
+      "max_traversals": null,
+      "to": "pi-probe",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-product"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-072-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-product"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-073-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-product"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-074-consumes",
+      "max_traversals": null,
+      "to": "pi-probe",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-product"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-075-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-product"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-076-consumes",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-077-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-078-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-079-consumes",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-080-consumes",
+      "max_traversals": null,
+      "to": "pi-knowledge",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-081-consumes",
+      "max_traversals": null,
+      "to": "pi-gateway",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-082-consumes",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-083-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-084-consumes",
+      "max_traversals": null,
+      "to": "pi-controls",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-085-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-session"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-086-consumes",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-client"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-087-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-client"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-088-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-client"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-089-consumes",
+      "max_traversals": null,
+      "to": "pi-probe",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-client"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-090-consumes",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-client"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-091-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-client"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-092-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-client"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-093-consumes",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-client"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-094-consumes",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-client"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-095-consumes",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-096-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-097-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-098-consumes",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-099-consumes",
+      "max_traversals": null,
+      "to": "pi-gateway",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-100-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-101-consumes",
+      "max_traversals": null,
+      "to": "pi-controls",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-102-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-103-consumes",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-104-consumes",
+      "max_traversals": null,
+      "to": "pi-alerts",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-105-consumes",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-access"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-106-consumes",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-decisions"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-107-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-decisions"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-108-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-decisions"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-109-consumes",
+      "max_traversals": null,
+      "to": "resolve-d17-client-binding",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-decisions"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-110-consumes",
+      "max_traversals": null,
+      "to": "resolve-d18-identity-migration",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-decisions"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-111-consumes",
+      "max_traversals": null,
+      "to": "resolve-d19-turn-control",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-decisions"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-112-consumes",
+      "max_traversals": null,
+      "to": "resolve-d20-remote-access",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-decisions"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-113-consumes",
+      "max_traversals": null,
+      "to": "resolve-d21-alerts",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-decisions"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-114-consumes",
+      "max_traversals": null,
+      "to": "resolve-d22-distribution",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-115-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-116-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-117-consumes",
+      "max_traversals": null,
+      "to": "pi-authorize-probe",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-118-consumes",
+      "max_traversals": null,
+      "to": "pi-authorize-build",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-119-consumes",
+      "max_traversals": null,
+      "to": "pi-probe",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-120-consumes",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-121-consumes",
+      "max_traversals": null,
+      "to": "pi-knowledge",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-122-consumes",
+      "max_traversals": null,
+      "to": "pi-gateway",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-123-consumes",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-124-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-125-consumes",
+      "max_traversals": null,
+      "to": "pi-controls",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-126-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-127-consumes",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-128-consumes",
+      "max_traversals": null,
+      "to": "pi-alerts",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-129-consumes",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-plan"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-130-consumes",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-131-consumes",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-132-consumes",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-133-consumes",
+      "max_traversals": null,
+      "to": "pi-probe",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-134-consumes",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-135-consumes",
+      "max_traversals": null,
+      "to": "pi-knowledge",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-136-consumes",
+      "max_traversals": null,
+      "to": "pi-gateway",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-137-consumes",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-138-consumes",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-139-consumes",
+      "max_traversals": null,
+      "to": "pi-controls",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-140-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-141-consumes",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-142-consumes",
+      "max_traversals": null,
+      "to": "pi-alerts",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-143-consumes",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-kit-acceptance"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "pi-spec",
+      "id": "pi-kit-144-consumes",
+      "max_traversals": null,
+      "to": "pi-verify",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-verify"
+      ],
+      "condition": "Native execution or a duplicate answer appears during replay.",
+      "exit_condition": "Pass with three new independent traces or stop for owner review after two repairs.",
+      "from": "pi-verify",
+      "id": "pi-kit-145-feedback",
+      "max_traversals": 2,
+      "to": "pi-runner",
+      "type": "feedback"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-verify"
+      ],
+      "condition": "Ownership or scope isolation fails.",
+      "exit_condition": "Pass with three new independent traces or stop for owner review after two repairs.",
+      "from": "pi-verify",
+      "id": "pi-kit-146-feedback",
+      "max_traversals": 2,
+      "to": "pi-identity",
+      "type": "feedback"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-verify"
+      ],
+      "condition": "A distinct intent or reply is lost or duplicated.",
+      "exit_condition": "Pass with three new independent traces or stop for owner review after two repairs.",
+      "from": "pi-verify",
+      "id": "pi-kit-147-feedback",
+      "max_traversals": 2,
+      "to": "pi-send",
+      "type": "feedback"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-verify"
+      ],
+      "condition": "Revocation or physical handoff fails.",
+      "exit_condition": "Pass with three new independent traces or stop for owner review after two repairs.",
+      "from": "pi-verify",
+      "id": "pi-kit-148-feedback",
+      "max_traversals": 2,
+      "to": "pi-phone",
+      "type": "feedback"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-verify"
+      ],
+      "condition": "Install or rollback evidence fails.",
+      "exit_condition": "Pass with three new independent traces or stop for owner review after two repairs.",
+      "from": "pi-verify",
+      "id": "pi-kit-149-feedback",
+      "max_traversals": 2,
+      "to": "pi-package",
+      "type": "feedback"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-runner"
+      ],
+      "condition": "An owner decision or the evidence it relies on changed.",
+      "exit_condition": null,
+      "from": "resolve-d17-client-binding",
+      "id": "pi-kit-150-invalidates",
+      "max_traversals": null,
+      "to": "pi-runner",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-identity"
+      ],
+      "condition": "An owner decision or the evidence it relies on changed.",
+      "exit_condition": null,
+      "from": "resolve-d18-identity-migration",
+      "id": "pi-kit-151-invalidates",
+      "max_traversals": null,
+      "to": "pi-identity",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-knowledge"
+      ],
+      "condition": "An owner decision or the evidence it relies on changed.",
+      "exit_condition": null,
+      "from": "resolve-d18-identity-migration",
+      "id": "pi-kit-152-invalidates",
+      "max_traversals": null,
+      "to": "pi-knowledge",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-send"
+      ],
+      "condition": "An owner decision or the evidence it relies on changed.",
+      "exit_condition": null,
+      "from": "resolve-d19-turn-control",
+      "id": "pi-kit-153-invalidates",
+      "max_traversals": null,
+      "to": "pi-send",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-phone"
+      ],
+      "condition": "An owner decision or the evidence it relies on changed.",
+      "exit_condition": null,
+      "from": "resolve-d20-remote-access",
+      "id": "pi-kit-154-invalidates",
+      "max_traversals": null,
+      "to": "pi-phone",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-alerts"
+      ],
+      "condition": "An owner decision or the evidence it relies on changed.",
+      "exit_condition": null,
+      "from": "resolve-d21-alerts",
+      "id": "pi-kit-155-invalidates",
+      "max_traversals": null,
+      "to": "pi-alerts",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "artifact:pi-package"
+      ],
+      "condition": "An owner decision or the evidence it relies on changed.",
+      "exit_condition": null,
+      "from": "resolve-d22-distribution",
+      "id": "pi-kit-156-invalidates",
+      "max_traversals": null,
+      "to": "pi-package",
+      "type": "invalidates"
+    },
+    {
+      "artifacts": [
+        "decision:d18-identity-migration"
+      ],
+      "condition": "Verify owner-approved explicit sharing scope against the current record.",
+      "exit_condition": null,
+      "from": "resolve-d18-identity-migration",
+      "id": "d18-to-verify-release-reconciliation-specifications",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d18-identity-migration"
+      ],
+      "condition": "Verify owner-approved explicit sharing scope against the current record.",
+      "exit_condition": null,
+      "from": "resolve-d18-identity-migration",
+      "id": "d18-to-plan-implementation",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d17-client-binding"
+      ],
+      "condition": "Check owner selection against the recorded A0 evidence.",
+      "exit_condition": null,
+      "from": "resolve-d17-client-binding",
+      "id": "d17-to-verify-release-reconciliation-specifications",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d17-client-binding"
+      ],
+      "condition": "Check owner selection against the recorded A0 evidence.",
+      "exit_condition": null,
+      "from": "resolve-d17-client-binding",
+      "id": "d17-to-plan-implementation",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d19-turn-control"
+      ],
+      "condition": "Check owner selection against the recorded session contract.",
+      "exit_condition": null,
+      "from": "resolve-d19-turn-control",
+      "id": "d19-to-verify-release-reconciliation-specifications",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d19-turn-control"
+      ],
+      "condition": "Check owner selection against the recorded session contract.",
+      "exit_condition": null,
+      "from": "resolve-d19-turn-control",
+      "id": "d19-to-plan-implementation",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d17-client-binding"
+      ],
+      "condition": "Current, accepted evidence matches this scope and revision.",
+      "exit_condition": null,
+      "from": "resolve-d17-client-binding",
+      "id": "pi-kit-d17-electron-consumes",
+      "max_traversals": null,
+      "to": "pi-desktop",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d20-remote-access"
+      ],
+      "condition": "Apply only the isolated Android pilot authorization.",
+      "exit_condition": null,
+      "from": "resolve-d20-remote-access",
+      "id": "d20-to-plan-implementation",
+      "max_traversals": null,
+      "to": "plan-implementation",
+      "type": "consumes"
+    },
+    {
+      "artifacts": [
+        "decision:d20-remote-access"
+      ],
+      "condition": "Apply only the isolated Android pilot authorization.",
+      "exit_condition": null,
+      "from": "resolve-d20-remote-access",
+      "id": "d20-to-verify-release-reconciliation-specifications",
+      "max_traversals": null,
+      "to": "verify-release-reconciliation-specifications",
+      "type": "consumes"
     }
   ],
   "entry_nodes": [
     "baseline-context"
   ],
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 88,
+  "graph_version": 98,
   "nodes": [
     {
       "acceptance": [
@@ -11797,6 +13777,76 @@
           "artifact": "decision:d16-bounded-loop-budgets",
           "name": "resolved budget decision",
           "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-stack",
+          "name": "Pi Kit stack",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-readme",
+          "name": "Pi Kit README",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-evidence",
+          "name": "Pi Kit evidence",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-product",
+          "name": "Pi Kit product",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "name": "Pi Kit client",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-decisions",
+          "name": "Pi Kit decisions",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        },
+        {
+          "artifact": "decision:d18-identity-migration",
+          "name": "D18 Session ownership and migration",
+          "required": true
+        },
+        {
+          "artifact": "decision:d17-client-binding",
+          "name": "D17 Client integration",
+          "required": true
+        },
+        {
+          "artifact": "decision:d19-turn-control",
+          "name": "D19 Concurrency and stop",
+          "required": true
+        },
+        {
+          "artifact": "decision:d20-remote-access",
+          "name": "D20 Embedded Android pilot",
+          "required": true
         }
       ],
       "outputs": [
@@ -11857,7 +13907,20 @@
           "decision:d7-separate-project-and-task-graphs",
           "decision:d8-memory-helper-task-runs",
           "decision:d9-flue-native-task-graph-runtime",
-          "docs/architecture/flue-v2-migration.md"
+          "docs/architecture/flue-v2-migration.md",
+          "artifact:pi-kit-stack",
+          "artifact:pi-kit-readme",
+          "artifact:pi-kit-evidence",
+          "artifact:pi-kit-product",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-client",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-decisions",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "decision:d18-identity-migration",
+          "decision:d17-client-binding",
+          "decision:d19-turn-control"
         ],
         "write": [
           "doc/implementation-lineage.md"
@@ -16615,7 +18678,7 @@
         "kind": "agent",
         "name": "SIM-ONE architecture adapter"
       },
-      "goal": "Record the supported GitHub credential and public/private repository access strategy without conflating authentication with mutation approval.",
+      "goal": "How does the SIM-ONE gateway use the local GitHub CLI identity consistently across clients while retaining optional PAT support and action approvals?",
       "id": "resolve-d1-github-auth-strategy",
       "inputs": [
         {
@@ -17365,6 +19428,76 @@
           "artifact": "decision:d16-bounded-loop-budgets",
           "name": "resolved budget decision",
           "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-stack",
+          "name": "Pi Kit stack",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-readme",
+          "name": "Pi Kit README",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-evidence",
+          "name": "Pi Kit evidence",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-product",
+          "name": "Pi Kit product",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "name": "Pi Kit client",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-decisions",
+          "name": "Pi Kit decisions",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        },
+        {
+          "artifact": "decision:d18-identity-migration",
+          "name": "D18 Session ownership and migration",
+          "required": true
+        },
+        {
+          "artifact": "decision:d17-client-binding",
+          "name": "D17 Client integration",
+          "required": true
+        },
+        {
+          "artifact": "decision:d19-turn-control",
+          "name": "D19 Concurrency and stop",
+          "required": true
+        },
+        {
+          "artifact": "decision:d20-remote-access",
+          "name": "D20 Embedded Android pilot",
+          "required": true
         }
       ],
       "outputs": [
@@ -17417,7 +19550,20 @@
           "doc/decisions/d10-sealed-node-context.md",
           "decision:d11-shared-task-graph-engine",
           "doc/decisions/d11-shared-task-graph-engine.md",
-          "docs/architecture/flue-v2-migration.md"
+          "docs/architecture/flue-v2-migration.md",
+          "artifact:pi-kit-stack",
+          "artifact:pi-kit-readme",
+          "artifact:pi-kit-evidence",
+          "artifact:pi-kit-product",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-client",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-decisions",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "decision:d18-identity-migration",
+          "decision:d17-client-binding",
+          "decision:d19-turn-control"
         ],
         "write": []
       },
@@ -17887,6 +20033,12 @@
           "evidence": "runtime:evidence/implement-coding-worker-github-flow/canonical-github-pat.json",
           "id": "canonical-github-pat",
           "kind": "test"
+        },
+        {
+          "criterion": "Three independent checks cover host gh selection, client parity, fallback, and relocation. Audit repository history and local candidate files for credentials and host-specific dependencies.",
+          "evidence": "runtime:evidence/implement-coding-worker-github-flow/local-gh-portability.json",
+          "id": "local-gh-portability",
+          "kind": "test"
         }
       ],
       "execution": {
@@ -17895,11 +20047,11 @@
         "timeout_minutes": 240
       },
       "executor": {
-        "instructions": "Do not begin until D1 is resolved. Preserve Flue profile ownership and separate authentication from mutation approval. Follow artifact:implementation-plan exactly, use only worker-local internal specialists, emit durable typed progress, and stop before any unassigned file or unapproved mutation.",
+        "instructions": "Do not begin until D1 is resolved. Preserve Flue profile ownership and separate authentication from mutation approval. Follow artifact:implementation-plan exactly, use only worker-local internal specialists, emit durable typed progress, and stop before any unassigned file or unapproved mutation. Apply updated D1. Audit tracked history and candidate files with values withheld. Resolve portable paths at runtime.",
         "kind": "agent",
         "name": "SIM-ONE Coding Worker lead"
       },
-      "goal": "Implement the resolved D1 credential strategy, anonymous public clone, action approvals, and packaged TUI/connector result delivery.",
+      "goal": "Use the signed-in local gh account through the trusted Coding Worker, with optional MCP PAT fallback. Keep public clones anonymous and all approvals intact.",
       "id": "implement-coding-worker-github-flow",
       "inputs": [
         {
@@ -17973,7 +20125,17 @@
         "write": [
           "Coding Worker Git/GitHub files assigned to this member",
           "GitHub capability/MCP configuration assigned to this member",
-          "focused GitHub and packaged clone tests assigned to this member"
+          "focused GitHub and packaged clone tests assigned to this member",
+          "src/engine/workers/coding-worker",
+          "src/tests",
+          "scripts",
+          "clients/pi-kit",
+          "docs",
+          "doc/pi-kit",
+          "README.md",
+          "sim-one.config.example",
+          "sim-one-cli",
+          "tui/ratatui"
         ]
       },
       "resources": [
@@ -23433,10 +25595,2132 @@
       ],
       "title": "Implement QA-Agent Integration",
       "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Every claim has a version and boundary. Separate tested terminal facts from untested client proposals.",
+          "evidence": "runtime:evidence/pi-discovery/result.json",
+          "id": "verify-pi-discovery",
+          "kind": "review"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Every claim has a version and boundary. Separate tested terminal facts from untested client proposals.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Refresh the technology register, Phase Zero brief and pinned evidence from both proposals and the released runtime.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Refresh the technology register, Phase Zero brief and pinned evidence from both proposals and the released runtime.",
+      "id": "pi-discovery",
+      "inputs": [
+        {
+          "artifact": "artifact:baseline-context",
+          "name": "grounded project context",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-kit-stack",
+          "format": "text/markdown",
+          "name": "Pi Kit stack"
+        },
+        {
+          "artifact": "artifact:pi-kit-readme",
+          "format": "text/markdown",
+          "name": "Pi Kit README"
+        },
+        {
+          "artifact": "artifact:pi-kit-evidence",
+          "format": "text/markdown",
+          "name": "Pi Kit evidence"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "docs/architecture",
+          "src",
+          "tui/ratatui",
+          "package.json",
+          "decisions.json",
+          "artifact:baseline-context"
+        ],
+        "write": [
+          "docs/TOOL_STACK.md",
+          "doc/pi-kit/README.md",
+          "doc/pi-kit/evidence.md"
+        ]
+      },
+      "resources": [
+        "project:pi-discovery"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Reconcile Pi Kit sources",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Trace A0 through A6, B1 through B5 and every decision to concrete consumers and falsifiable tests.",
+          "evidence": "runtime:evidence/pi-spec/result.json",
+          "id": "verify-pi-spec",
+          "kind": "review"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Trace A0 through A6, B1 through B5 and every decision to concrete consumers and falsifiable tests.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Specify public behavior, access, continuity, decisions, assignment dependencies and acceptance without changing runtime code.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Specify public behavior, access, continuity, decisions, assignment dependencies and acceptance without changing runtime code.",
+      "id": "pi-spec",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-kit-stack",
+          "name": "Pi Kit stack",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-readme",
+          "name": "Pi Kit README",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-evidence",
+          "name": "Pi Kit evidence",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-kit-product",
+          "format": "text/markdown",
+          "name": "Pi Kit product"
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "format": "text/markdown",
+          "name": "Pi Kit session"
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "format": "text/markdown",
+          "name": "Pi Kit client"
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "format": "text/markdown",
+          "name": "Pi Kit access"
+        },
+        {
+          "artifact": "artifact:pi-kit-decisions",
+          "format": "text/markdown",
+          "name": "Pi Kit decisions"
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "format": "text/markdown",
+          "name": "Pi Kit plan"
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "format": "text/markdown",
+          "name": "Pi Kit acceptance"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "docs/architecture",
+          "src",
+          "tui/ratatui",
+          "package.json",
+          "decisions.json",
+          "artifact:pi-kit-stack",
+          "artifact:pi-kit-readme",
+          "artifact:pi-kit-evidence"
+        ],
+        "write": [
+          "doc/pi-kit/product.md",
+          "doc/pi-kit/session.md",
+          "doc/pi-kit/client.md",
+          "doc/pi-kit/access.md",
+          "doc/pi-kit/decisions.md",
+          "doc/pi-kit/plan.md",
+          "doc/pi-kit/acceptance.md"
+        ]
+      },
+      "resources": [
+        "project:pi-spec"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Specify shared desktop and mobile sessions",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Owner records a scope-specific decision tied to the current graph and evidence. No implementation or release authority is inferred from planning.",
+          "evidence": "runtime:evidence/pi-authorize-probe/result.json",
+          "id": "verify-pi-authorize-probe",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Owner records a scope-specific decision tied to the current graph and evidence. No implementation or release authority is inferred from planning.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Obtain owner authorization for only A0 in isolated fixtures with no live credentials, runtime changes or distribution.",
+        "kind": "human",
+        "name": "SIM-ONE owner"
+      },
+      "goal": "Obtain owner authorization for only A0 in isolated fixtures with no live credentials, runtime changes or distribution.",
+      "id": "pi-authorize-probe",
+      "inputs": [
+        {
+          "artifact": "artifact:release-reconciliation-specification-verification",
+          "name": "release reconciliation specification verification",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-authorize-probe",
+          "format": "approval-record",
+          "name": "Review offline Pi Kit experiment"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:release-reconciliation-specification-verification",
+          "artifact:pi-kit-plan"
+        ],
+        "write": []
+      },
+      "resources": [],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Records review evidence only.",
+        "level": "none",
+        "rollback": "none"
+      },
+      "state": "needs_human",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Review offline Pi Kit experiment",
+      "type": "human_gate"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Owner records a scope-specific decision tied to the current graph and evidence. No implementation or release authority is inferred from planning.",
+          "evidence": "runtime:evidence/pi-authorize-build/result.json",
+          "id": "verify-pi-authorize-build",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Owner records a scope-specific decision tied to the current graph and evidence. No implementation or release authority is inferred from planning.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Obtain owner authorization for the explicitly named implementation slices, checkouts, test hosts and evidence channels after reviewing A0.",
+        "kind": "human",
+        "name": "SIM-ONE owner"
+      },
+      "goal": "Obtain owner authorization for the explicitly named implementation slices, checkouts, test hosts and evidence channels after reviewing A0.",
+      "id": "pi-authorize-build",
+      "inputs": [
+        {
+          "artifact": "artifact:release-reconciliation-specification-verification",
+          "name": "release reconciliation specification verification",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-probe",
+          "name": "A0 | Reproduce baseline and test isolated replay",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "format": "approval-record",
+          "name": "Review proposed Pi Kit implementation"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "artifact:release-reconciliation-specification-verification",
+          "artifact:pi-probe",
+          "artifact:pi-kit-plan"
+        ],
+        "write": []
+      },
+      "resources": [],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Records review evidence only.",
+        "level": "none",
+        "rollback": "none"
+      },
+      "state": "needs_human",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Review proposed Pi Kit implementation",
+      "type": "human_gate"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Three clean runs each render haha exactly once from two equal fragments, ignore redelivery and launch zero engines. Record the independent HTTP baseline.",
+          "evidence": "runtime:evidence/pi-probe/result.json",
+          "id": "verify-pi-probe",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Three clean runs each render haha exactly once from two equal fragments, ignore redelivery and launch zero engines. Record the independent HTTP baseline.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Count native launches and compare host runner and component rendering with the pinned offline fixture. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V0 in the acceptance matrix.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Count native launches and compare host runner and component rendering with the pinned offline fixture.",
+      "id": "pi-probe",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-authorize-probe",
+          "name": "Review offline Pi Kit experiment",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-evidence",
+          "name": "Pi Kit evidence",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-product",
+          "name": "Pi Kit product",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "name": "Pi Kit client",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-probe",
+          "format": "application/json",
+          "name": "A0 | Reproduce baseline and test isolated replay"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-authorize-probe",
+          "artifact:pi-kit-evidence",
+          "artifact:pi-kit-product",
+          "artifact:pi-kit-client",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance"
+        ],
+        "write": [
+          "doc/pi-kit/experiments"
+        ]
+      },
+      "resources": [
+        "project:pi-probe"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "A0 | Reproduce baseline and test isolated replay",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Legacy TUI access survives. Invalid grants, missing IDs and other owners disclose no data and create no sessions.",
+          "evidence": "runtime:evidence/pi-identity/result.json",
+          "id": "verify-pi-identity",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Legacy TUI access survives. Invalid grants, missing IDs and other owners disclose no data and create no sessions.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Extend the product session resolver, gateway authorization and additive identity migration. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 in the acceptance matrix. Use the existing SIM-ONE shared-session worktree with isolated Linux staging and synthetic loopback fixtures. Owner authorization covers G1 and G2 only.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Bind an explicit, revocable host-issued grant to a single existing or new TUI session without modifying its ownership.",
+      "id": "pi-identity",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-probe",
+          "name": "A0 | Reproduce baseline and test isolated replay",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "decision:d18-identity-migration",
+          "name": "D18 Session ownership and migration",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-identity",
+          "format": "application/json",
+          "name": "G1 · A1 | Bind session ownership"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-probe",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "decision:d18-identity-migration",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "src/tests",
+          "doc/decisions/d18-identity-migration.md",
+          "doc/pi-kit/experiments/pi-probe/result.json"
+        ],
+        "write": [
+          "src/engine/session",
+          "src/api/routes/chat-sessions.ts",
+          "src/api/middleware/api-secret.ts",
+          "src/tests/shared-sessions.test.ts",
+          "doc/pi-kit/shared-sessions.md"
+        ]
+      },
+      "resources": [
+        "project:pi-identity"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G1 · A1 | Bind session ownership",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Offline recall works across granted surfaces only. Duplicate retention and removed evidence stay absent.",
+          "evidence": "runtime:evidence/pi-knowledge/result.json",
+          "id": "verify-pi-knowledge",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Offline recall works across granted surfaces only. Duplicate retention and removed evidence stay absent.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Map trusted session scope into protocol loading, Doc Index and worker context. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V10 V11 in the acceptance matrix. Use the existing SIM-ONE shared-session worktree with isolated Linux staging and synthetic loopback fixtures. Owner authorization covers G1 and G2 only.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Resolve the original Doc Index scope from trusted session data on every grant read. Preserve orchestrator and worker authority.",
+      "id": "pi-knowledge",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-identity",
+          "name": "G1 · A1 | Bind session ownership",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "decision:d18-identity-migration",
+          "name": "D18 Session ownership and migration",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-knowledge",
+          "format": "application/json",
+          "name": "G2 · A1 | Preserve authorized retrieval"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-identity",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "decision:d18-identity-migration",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "src/tests",
+          "doc/decisions/d18-identity-migration.md",
+          "doc/pi-kit/experiments/pi-probe/result.json"
+        ],
+        "write": [
+          "src/engine/rag",
+          "src/engine/tools/protocol-tool.ts",
+          "src/tests/shared-knowledge.test.ts",
+          "scripts/test-shared-sessions.mjs"
+        ]
+      },
+      "resources": [
+        "project:pi-knowledge"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G2 · A1 | Preserve authorized retrieval",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Gaps, rotation, stale selections and access revocation recover without resubmitting or leaking worker internals.",
+          "evidence": "runtime:evidence/pi-gateway/result.json",
+          "id": "verify-pi-gateway",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Gaps, rotation, stale selections and access revocation recover without resubmitting or leaking worker internals.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Implement shared snapshot, history and observation after grant validation. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 V5 V6 in the acceptance matrix. Exercise the production dependency tree and Flue SDK against disposable loopback-only Linux gateways in the authorized Pi Kit worktree. Reads and observation only.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Implement shared snapshot, history and observation after grant validation.",
+      "id": "pi-gateway",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-identity",
+          "name": "G1 · A1 | Bind session ownership",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-gateway",
+          "format": "application/json",
+          "name": "G3 · A2 | Expose recoverable reads"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-identity",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "src/tests",
+          "doc/decisions/d18-identity-migration.md",
+          "doc/pi-kit/experiments/pi-probe/result.json",
+          "pnpm-lock.yaml"
+        ],
+        "write": [
+          "src/api/routes/chat-sessions.ts",
+          "src/engine/session/shared-observation.ts",
+          "src/tests/shared-observation.test.ts",
+          "scripts/test-shared-observation.mjs",
+          "package.json",
+          "pnpm-lock.yaml",
+          "docs/TOOL_STACK.md",
+          "doc/pi-kit/shared-sessions.md"
+        ]
+      },
+      "resources": [
+        "project:pi-gateway"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G3 · A2 | Expose recoverable reads",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The actual Pi Kit host routes explicitly bound sessions to SIM-ONE. Restore authorized history without a second native agent or transcript.",
+          "evidence": "runtime:evidence/pi-runner/result.json",
+          "id": "verify-pi-runner",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "The actual Pi Kit host routes explicitly bound sessions to SIM-ONE. Restore authorized history without a second native agent or transcript.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Route Pi Kit AG-UI commands and replay through SIM-ONE inside the NestJS host. The actual Pi Kit host routes explicitly bound sessions to SIM-ONE. Restore authorized history without a second native agent or transcript. Use pinned Pi Kit 1.1.0 under MIT in isolated WSL staging. Keep the patch, tests and launch instructions in clients/pi-kit. Do not publish, install, or enable mobile. Bound clients use SIM-ONE for GitHub. Disable direct host GitHub operations. Use project-relative or discovered user paths.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Route Pi Kit AG-UI commands and replay through SIM-ONE inside the NestJS host.",
+      "id": "pi-runner",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-gateway",
+          "name": "G3 · A2 | Expose recoverable reads",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "decision:d17-client-binding",
+          "name": "D17 Client integration",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "name": "Pi Kit client",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-runner",
+          "format": "application/json",
+          "name": "G4 · A3 | Render one real authorized session"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-gateway",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "decision:d17-client-binding",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-client",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "doc/decisions/d17-client-binding.md",
+          "doc/pi-kit/experiments/pi-probe/result.json",
+          "clients/pi-kit"
+        ],
+        "write": [
+          "clients/pi-kit",
+          "doc/pi-kit/client.md",
+          "docs/TOOL_STACK.md",
+          "scripts/test-shared-observation.mjs",
+          "doc/pi-kit/plan.md",
+          "doc/pi-kit/decisions.md",
+          "doc/pi-kit/shared-sessions.md",
+          "scripts/test-desktop.mjs"
+        ]
+      },
+      "resources": [
+        "project:pi-runner"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G4 · A3 | Render one real authorized session",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Crash and redelivery produce one admission and one canonical final per independent intent. Stale stop cannot cancel fresh work.",
+          "evidence": "runtime:evidence/pi-send/result.json",
+          "id": "verify-pi-send",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Crash and redelivery produce one admission and one canonical final per independent intent. Stale stop cannot cancel fresh work.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Implement durable intent, receipt recovery, authorized controls and client submit through the gateway. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V3 V4 V5 V6 V10 V11 in the acceptance matrix. Use existing worktree and private Linux staging. Qualify with deterministic fixtures and three independent Astra sessions. Preserve read-only grants. Local desktop only. Defer G7 and mobile. Verify independent product sessions and explicit shared access. No public deployment.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Implement durable intent, receipt recovery, authorized controls and client submit through the gateway.",
+      "id": "pi-send",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-knowledge",
+          "name": "G2 · A1 | Preserve authorized retrieval",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-runner",
+          "name": "G4 · A3 | Render one real authorized session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "decision:d19-turn-control",
+          "name": "D19 Concurrency and stop",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "name": "Pi Kit client",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-send",
+          "format": "application/json",
+          "name": "G5 · A4 | Admit and reconcile turns"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-knowledge",
+          "artifact:pi-runner",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "decision:d19-turn-control",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-client",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "clients/pi-kit",
+          "doc/decisions/d19-turn-control.md",
+          "src/tests",
+          "doc/pi-kit/shared-sessions.md"
+        ],
+        "write": [
+          "src/api/routes",
+          "src/engine/session",
+          "src/tests",
+          "scripts/test-interactive.mjs",
+          "clients/pi-kit"
+        ]
+      },
+      "resources": [
+        "project:pi-send"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G5 · A4 | Admit and reconcile turns",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Conflicting decisions create one audit outcome with at most one effect, including restart.",
+          "evidence": "runtime:evidence/pi-controls/result.json",
+          "id": "verify-pi-controls",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Conflicting decisions create one audit outcome with at most one effect, including restart.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Bind permission checks to the exact pending action and its revision. Publish authoritative settlement. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V9 in the acceptance matrix. Use existing worktree and private Linux staging. Qualify with deterministic fixtures and three independent Astra sessions. Preserve read-only grants. Local desktop only. Defer G7 and mobile. Verify independent product sessions and explicit shared access. No public deployment.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Bind permission checks to the exact pending action and its revision. Publish authoritative settlement.",
+      "id": "pi-controls",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-send",
+          "name": "G5 · A4 | Admit and reconcile turns",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-controls",
+          "format": "application/json",
+          "name": "G5b · B5 | Enforce action decisions"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-send",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "clients/pi-kit",
+          "doc/decisions/d19-turn-control.md",
+          "src/tests",
+          "doc/pi-kit/shared-sessions.md"
+        ],
+        "write": [
+          "src/engine/workers/coding-worker",
+          "src/engine/approvals",
+          "src/api",
+          "src/agents/orchestrator.ts",
+          "src/tests",
+          "clients/pi-kit"
+        ]
+      },
+      "resources": [
+        "project:pi-controls"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G5b · B5 | Enforce action decisions",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Three independent Pi Kit Electron app launches submit through the stock composer, receive verified live Astra replies, and recover history on reopen. A browser alone cannot pass.",
+          "evidence": "runtime:evidence/pi-desktop/result.json",
+          "id": "verify-pi-desktop",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Three independent Pi Kit Electron app launches submit through the stock composer, receive verified live Astra replies, and recover history on reopen. A browser alone cannot pass.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Operate SIM-ONE using the existing Pi Kit desktop application, sidebar, composer and transcript. Three independent Pi Kit Electron app launches submit through the stock composer, receive verified live Astra replies, and recover history on reopen. A browser alone cannot pass. Use pinned Pi Kit 1.1.0 under MIT in isolated WSL staging. Keep the patch, tests and launch instructions in clients/pi-kit. Do not publish, install, or enable mobile. Bound clients use SIM-ONE for GitHub. Disable direct host GitHub operations. Use project-relative or discovered user paths.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Operate SIM-ONE using the existing Pi Kit desktop application, sidebar, composer and transcript.",
+      "id": "pi-desktop",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-controls",
+          "name": "G5b · B5 | Enforce action decisions",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-product",
+          "name": "Pi Kit product",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "name": "Pi Kit client",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        },
+        {
+          "artifact": "decision:d17-client-binding",
+          "name": "D17 Client integration",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-desktop",
+          "format": "application/json",
+          "name": "G6 · A5–A6 | Verify Pi Kit Electron with Astra"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-controls",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "artifact:pi-kit-product",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-client",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "clients/pi-kit",
+          "doc/decisions/d19-turn-control.md",
+          "src/tests",
+          "doc/pi-kit/shared-sessions.md"
+        ],
+        "write": [
+          "tui/ratatui/src/gateway.rs",
+          "src/api/routes",
+          "clients/pi-kit",
+          "scripts",
+          "docs/TOOL_STACK.md",
+          "doc/pi-kit/shared-sessions.md",
+          "scripts/test-desktop.mjs",
+          "doc/pi-kit/plan.md",
+          "doc/pi-kit/decisions.md",
+          "doc/pi-kit/client.md"
+        ]
+      },
+      "resources": [
+        "project:pi-desktop"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G6 · A5–A6 | Verify Pi Kit Electron with Astra",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Reconnect restores two independent turns and their evidence. Revocation cuts all future access while desktop works.",
+          "evidence": "runtime:evidence/pi-phone/result.json",
+          "id": "verify-pi-phone",
+          "kind": "test"
+        },
+        {
+          "criterion": "Three independent emulator trials verify in-app enrollment, private authenticated delivery and revoked access without a separately installed Tailscale client. Keep physical G7 open.",
+          "evidence": "runtime:evidence/pi-phone/embedded-pilot.json",
+          "id": "embedded-transport-pilot",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Reconnect restores two independent turns and their evidence. Revocation cuts all future access while desktop works.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Enroll, continue, disconnect and revoke a real phone in the selected mode. Recheck decisions across devices. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 V3 V4 V5 V6 V7 V9 V10 V11 in the acceptance matrix. Use existing worktree and private Linux staging. Qualify with deterministic fixtures and three independent Astra sessions. Preserve read-only grants. D20 governs physical access. No public deployment. Start with isolated Android emulator trials using Pi Kit Capacitor and Tailscale tsnet on the host and phone. Keep app enrollment separate from session grants. No enrollment in a real tailnet or deployment. Record the pilot separately from physical G7 acceptance.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Enroll, continue, disconnect and revoke a real phone in the selected mode. Recheck decisions across devices.",
+      "id": "pi-phone",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-desktop",
+          "name": "G6 · A5–A6 | Verify Pi Kit Electron with Astra",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "decision:d20-remote-access",
+          "name": "D20 Remote device access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "name": "Pi Kit client",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-phone",
+          "format": "application/json",
+          "name": "G7 · B1–B2 | Prove physical handoff"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-desktop",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "decision:d20-remote-access",
+          "artifact:pi-kit-client",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance",
+          "clients/pi-kit",
+          "doc/decisions/d19-turn-control.md",
+          "src/tests",
+          "doc/pi-kit/shared-sessions.md"
+        ],
+        "write": [
+          "clients/pi-kit",
+          "src/api/routes",
+          "scripts",
+          "src/tests"
+        ]
+      },
+      "resources": [
+        "project:pi-phone"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G7 · B1–B2 | Prove physical handoff",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Generic alerts restore authorized live state or a disabled configuration emits nothing. No unauthorized delivery.",
+          "evidence": "runtime:evidence/pi-alerts/result.json",
+          "id": "verify-pi-alerts",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Generic alerts restore authorized live state or a disabled configuration emits nothing. No unauthorized delivery.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Evaluate only the selected delivery path. For disabled alerts prove no registration or delivery. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V8 in the acceptance matrix.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Evaluate only the selected delivery path. For disabled alerts prove no registration or delivery.",
+      "id": "pi-alerts",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-phone",
+          "name": "G7 · B1–B2 | Prove physical handoff",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "decision:d21-alerts",
+          "name": "D21 Optional alerts",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-alerts",
+          "format": "application/json",
+          "name": "G7a · B4 | Qualify optional notifications"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-phone",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "decision:d21-alerts",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance"
+        ],
+        "write": [
+          "tests",
+          "doc/pi-kit/experiments"
+        ]
+      },
+      "resources": [
+        "project:pi-alerts"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G7a · B4 | Qualify optional notifications",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Clean installation, upgrade and rollback preserve TUI continuity. Verify provenance, signing policy and notices.",
+          "evidence": "runtime:evidence/pi-package/result.json",
+          "id": "verify-pi-package",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Clean installation, upgrade and rollback preserve TUI continuity. Verify provenance, signing policy and notices.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Prepare isolated install, update and rollback evidence for each approved desktop target. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V12 in the acceptance matrix.",
+        "kind": "agent",
+        "name": "SIM-ONE integration maintainer"
+      },
+      "goal": "Prepare isolated install, update and rollback evidence for each approved desktop target.",
+      "id": "pi-package",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-desktop",
+          "name": "G6 · A5–A6 | Verify Pi Kit Electron with Astra",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:implementation-plan",
+          "name": "implementation plan",
+          "required": true
+        },
+        {
+          "artifact": "decision:d22-distribution",
+          "name": "D22 Packaging and distribution",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "name": "Pi Kit client",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-package",
+          "format": "application/json",
+          "name": "G8 · B3 | Qualify desktop packaging"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-desktop",
+          "artifact:pi-authorize-build",
+          "artifact:implementation-plan",
+          "decision:d22-distribution",
+          "artifact:pi-kit-client",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance"
+        ],
+        "write": [
+          "scripts",
+          "tests",
+          "doc/pi-kit/experiments"
+        ]
+      },
+      "resources": [
+        "project:pi-package"
+      ],
+      "side_effects": {
+        "approval_required": true,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G8 · B3 | Qualify desktop packaging",
+      "type": "work"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Each claimed surface has three independent passing records for every applicable scenario. Push is excluded without separate evidence.",
+          "evidence": "runtime:evidence/pi-verify/result.json",
+          "id": "verify-pi-verify",
+          "kind": "test"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Each claimed surface has three independent passing records for every applicable scenario. Push is excluded without separate evidence.",
+        "max_attempts": 2,
+        "timeout_minutes": 180
+      },
+      "executor": {
+        "instructions": "Audit the complete required matrix against independent traces, scope and failure records before any release proposal. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V0–V12 except optional V8 in the acceptance matrix.",
+        "kind": "agent",
+        "name": "SIM-ONE integration reviewer"
+      },
+      "goal": "Audit the complete required matrix against independent traces, scope and failure records before any release proposal.",
+      "id": "pi-verify",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-phone",
+          "name": "G7 · B1–B2 | Prove physical handoff",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-package",
+          "name": "G8 · B3 | Qualify desktop packaging",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-authorize-build",
+          "name": "Review proposed Pi Kit implementation",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-product",
+          "name": "Pi Kit product",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-session",
+          "name": "Pi Kit session",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-client",
+          "name": "Pi Kit client",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-access",
+          "name": "Pi Kit access",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-plan",
+          "name": "Pi Kit plan",
+          "required": true
+        },
+        {
+          "artifact": "artifact:pi-kit-acceptance",
+          "name": "Pi Kit acceptance",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "artifact:pi-verify",
+          "format": "application/json",
+          "name": "G9 | Review cross-device continuity"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "AGENTS.md",
+          "src",
+          "tui/ratatui",
+          "tests",
+          "scripts",
+          "package.json",
+          "docs/architecture",
+          "artifact:pi-phone",
+          "artifact:pi-package",
+          "artifact:pi-authorize-build",
+          "artifact:pi-kit-product",
+          "artifact:pi-kit-session",
+          "artifact:pi-kit-client",
+          "artifact:pi-kit-access",
+          "artifact:pi-kit-plan",
+          "artifact:pi-kit-acceptance"
+        ],
+        "write": []
+      },
+      "resources": [],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Records review evidence only.",
+        "level": "none",
+        "rollback": "none"
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "integration"
+      ],
+      "title": "G9 | Review cross-device continuity",
+      "type": "verification"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Use the pinned Pi Kit Electron desktop app with a SIM-ONE host adapter maintained in this worktree. Keep SIM-ONE authoritative.",
+          "evidence": "runtime:evidence/resolve-d17-client-binding/result.json",
+          "id": "verify-resolve-d17-client-binding",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Use the pinned Pi Kit Electron desktop app with a SIM-ONE host adapter maintained in this worktree. Keep SIM-ONE authoritative.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Verify D17 against the owner selection and the pinned A0 result. Revisit this choice if the upstream execution boundary changes.",
+        "kind": "human",
+        "name": "SIM-ONE owner"
+      },
+      "goal": "Which Pi Kit surface and maintenance location should SIM-ONE adopt?",
+      "id": "resolve-d17-client-binding",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-kit-decisions",
+          "name": "Pi Kit decisions",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d17-client-binding",
+          "format": "decision-record",
+          "name": "D17 Client integration"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "doc/decisions/d17-client-binding.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "artifact:pi-kit-decisions",
+          "doc/pi-kit/experiments/pi-probe/result.json"
+        ],
+        "write": [
+          "doc/decisions/d17-client-binding.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d17-client-binding"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Resolve D17 Client integration",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Confirm the recorded explicit grant selection, private defaults, read-only knowledge access, revocation and rollback criteria.",
+          "evidence": "runtime:evidence/resolve-d18-identity-migration/result.json",
+          "id": "verify-resolve-d18-identity-migration",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Confirm the recorded explicit grant selection, private defaults, read-only knowledge access, revocation and rollback criteria.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Verify the owner decision for explicit grants to existing and new sessions. Check the original knowledge scope in doc/decisions/d18-identity-migration.md against the decision catalog and evidence.",
+        "kind": "human",
+        "name": "SIM-ONE owner"
+      },
+      "goal": "How should an existing TUI owner grant access to a project, session and knowledge collection?",
+      "id": "resolve-d18-identity-migration",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-kit-decisions",
+          "name": "Pi Kit decisions",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d18-identity-migration",
+          "format": "decision-record",
+          "name": "D18 Session ownership and migration"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "doc/decisions/d18-identity-migration.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "artifact:pi-kit-decisions"
+        ],
+        "write": [
+          "doc/decisions/d18-identity-migration.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d18-identity-migration"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Resolve D18 Session ownership and migration",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Concurrent independent sessions, idempotent retries before busy checks, and revision-scoped confirmed cancellation.",
+          "evidence": "runtime:evidence/resolve-d19-turn-control/result.json",
+          "id": "verify-resolve-d19-turn-control",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Concurrent independent sessions, idempotent retries before busy checks, and revision-scoped confirmed cancellation.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Confirm the per-session single-flight policy delegated by Daniel T Sasser II and verify the D19 record.",
+        "kind": "human",
+        "name": "SIM-ONE owner"
+      },
+      "goal": "What happens to competing sends and who may stop an active conversation?",
+      "id": "resolve-d19-turn-control",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-kit-decisions",
+          "name": "Pi Kit decisions",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d19-turn-control",
+          "format": "decision-record",
+          "name": "D19 Concurrency and stop"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "doc/decisions/d19-turn-control.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "artifact:pi-kit-decisions"
+        ],
+        "write": [
+          "doc/decisions/d19-turn-control.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d19-turn-control"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Resolve D19 Concurrency and stop",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The recorded selection agrees across D20, the graph and the manifest. Distinguish test enrollment from production provisioning.",
+          "evidence": "runtime:evidence/resolve-d20-remote-access/result.json",
+          "id": "verify-resolve-d20-remote-access",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "The recorded selection agrees across D20, the graph and the manifest. Distinguish test enrollment from production provisioning.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Record the approved Android and desktop embedded Tailscale pilot. Authorization covers the emulator and isolated Tailscale test coordination only. Production enrollment, deployment and device rollout remain separate.",
+        "kind": "human",
+        "name": "SIM-ONE owner"
+      },
+      "goal": "Which client, host topology and authenticated transport may a paired phone use?",
+      "id": "resolve-d20-remote-access",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-kit-decisions",
+          "name": "Pi Kit decisions",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d20-remote-access",
+          "format": "decision-record",
+          "name": "D20 Remote device access"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "doc/decisions/d20-remote-access.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "artifact:pi-kit-decisions"
+        ],
+        "write": [
+          "doc/decisions/d20-remote-access.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d20-remote-access"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "planned",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Resolve D20 Remote device access",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Explicit disabled selection or approved provider, permission model, deletion lifecycle, costs and physical notification test plan.",
+          "evidence": "runtime:evidence/resolve-d21-alerts/result.json",
+          "id": "verify-resolve-d21-alerts",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Explicit disabled selection or approved provider, permission model, deletion lifecycle, costs and physical notification test plan.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Keep open until the owner chooses. Choose disabled, a supported upstream path or a separately reviewed delivery service. Determine vendor exposure, cost, token handling and supported OS. Record the owner, date and evidence. No automatic default.",
+        "kind": "human",
+        "name": "SIM-ONE owner"
+      },
+      "goal": "Should the paired client receive native notifications and through which approved service?",
+      "id": "resolve-d21-alerts",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-kit-decisions",
+          "name": "Pi Kit decisions",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d21-alerts",
+          "format": "decision-record",
+          "name": "D21 Optional alerts"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "doc/decisions/d21-alerts.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "artifact:pi-kit-decisions"
+        ],
+        "write": [
+          "doc/decisions/d21-alerts.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d21-alerts"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "needs_human",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Resolve D21 Optional alerts",
+      "type": "decision"
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Named platform matrix, source acquisition method, license inventory, signing owner, update compatibility and rollback policy.",
+          "evidence": "runtime:evidence/resolve-d22-distribution/result.json",
+          "id": "verify-resolve-d22-distribution",
+          "kind": "policy"
+        }
+      ],
+      "execution": {
+        "completion_condition": "Record the owner selection consistently in the decision, graph and manifest after reviewing the following evidence. Named platform matrix, source acquisition method, license inventory, signing owner, update compatibility and rollback policy.",
+        "max_attempts": 1,
+        "timeout_minutes": 60
+      },
+      "executor": {
+        "instructions": "Keep open until the owner chooses. Choose a local web-only demonstration, named desktop packages and, separately, any native mobile distribution. Identify branding rights, patch ownership, signing authority and update channel. Record the owner, date and evidence. No automatic default.",
+        "kind": "human",
+        "name": "SIM-ONE owner"
+      },
+      "goal": "Which targets, upstream rights and release responsibilities are approved for distribution?",
+      "id": "resolve-d22-distribution",
+      "inputs": [
+        {
+          "artifact": "artifact:pi-kit-decisions",
+          "name": "Pi Kit decisions",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "artifact": "decision:d22-distribution",
+          "format": "decision-record",
+          "name": "D22 Packaging and distribution"
+        }
+      ],
+      "permissions": {
+        "destructive": false,
+        "external": [],
+        "read": [
+          "doc/decisions/d22-distribution.md",
+          "decisions.json",
+          "specification-manifest.json",
+          "artifact:pi-kit-decisions"
+        ],
+        "write": [
+          "doc/decisions/d22-distribution.md"
+        ]
+      },
+      "resources": [
+        "project:resolve-d22-distribution"
+      ],
+      "side_effects": {
+        "approval_required": false,
+        "description": "Updates only the authorized worktree slice and its review evidence.",
+        "level": "reversible",
+        "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+      },
+      "state": "needs_human",
+      "tags": [
+        "pi-kit",
+        "planning"
+      ],
+      "title": "Resolve D22 Packaging and distribution",
+      "type": "decision"
     }
   ],
   "project": {
-    "context_version": "research-qa-orchestration:2026-12-11",
+    "context_version": "embedded-android:scope",
     "instructions": [
       "AGENTS.md",
       "src/AGENTS.md",

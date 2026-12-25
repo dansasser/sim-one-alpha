@@ -305,7 +305,8 @@ test('coding worker owns its workspace-backed lead profile', () => {
     ),
     true,
   );
-  assert.match(subagent.instructions ?? '', /official GitHub MCP/i);
+  assert.match(subagent.instructions ?? '', /locally signed-in gh account/i);
+  assert.match(subagent.instructions ?? '', /official\s+GitHub MCP/i);
   assert.match(subagent.instructions ?? '', /## Runtime Configuration/);
   assert.match(subagent.instructions ?? '', /coding_runtime_config_update/);
   assert.match(subagent.instructions ?? '', /exact value explicitly supplied by the\s+user/i);

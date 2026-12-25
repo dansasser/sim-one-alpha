@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import { Hono } from 'hono';
+import { registerChatSessionRoutes } from '../api/routes/chat-sessions.js';
+import { requireApiSecret } from '../api/middleware/api-secret.js';
+import { normalizeWebApiMessage } from '../api/connectors/web-api.js';
+import { goromboPersistenceRuntime } from '../db.js';
+import { GoromboSessionDatabase } from '../engine/session/session-database.js';
+
+const owner = { actorId: 'owner', conversationId: 'conversation', threadId: 'thread' };
+const host = { API_SECRET: 'local-fixture', incoming: { socket: { remoteAddress: '127.0.0.1' } } };
+const admin = { 'x-api-secret': host.API_SECRET };
+
+test('additive grant migration preserves legacy identity, scope and history across reopen', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'shared-session-'));
+  const path = join(dir, 'sessions.sqlite');
+  const legacy = new DatabaseSync(path);
+  legacy.exec(`CREATE TABLE chat_sessions (
+    session_id TEXT PRIMARY KEY, origin TEXT NOT NULL, actor_id TEXT, conversation_id TEXT,
+    thread_id TEXT, title TEXT, explicit_name TEXT, archived_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  INSERT INTO chat_sessions VALUES ('old','tui','owner','conversation','thread','Existing',NULL,NULL,'2025','2025');`);
+  legacy.close();
+  let db = new GoromboSessionDatabase(path);
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  const before = db.getChatSession('old');
+  const scope = db.grants.preview('old', 'default')!;
+  assert.equal(db.grants.list('old').length, 0);
+  assert.equal(db.grants.issue('old', 'other', scope.revision, 'wrong', 60), null);
+  const grant = db.grants.issue('old', 'default', scope.revision, 'desktop', 60)!;
+  assert.equal(db.grants.resolve(grant.token, 'other'), null);
+  db.close();
+  db = new GoromboSessionDatabase(path);
+  assert.deepEqual(db.grants.resolve(grant.token, 'default'), scope);
+  assert.deepEqual(db.getChatSession('old'), before);
+  assert.equal(db.grants.resolve(grant.token, 'default', 'missing'), null);
+  assert.equal(db.getChatSession('missing'), null);
+  assert.ok(!JSON.stringify(db.grants.list('old')).includes(grant.token));
+  const raw = new DatabaseSync(path);
+  assert.equal(raw.prepare('SELECT token_digest FROM session_read_grants').get()?.token_digest === grant.token, false);
+  raw.prepare('UPDATE session_read_grants SET expires_at = 0').run();
+  assert.equal(db.grants.resolve(grant.token, 'default'), null);
+  raw.close();
+  const second = db.grants.issue('old', 'default', scope.revision, 'desktop', 60)!;
+  db.deleteChatSession('old');
+  db.createChatSession({ sessionId: 'old', ...owner, origin: 'tui' });
+  assert.equal(db.grants.resolve(second.token, 'default'), null);
+  assert.equal(db.grants.list('old').length, 0);
+});
+
+test('original event identity is mandatory and mixed projects fail closed', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'scope-'));
+  const db = new GoromboSessionDatabase(join(dir, 'sessions.sqlite'));
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  for (const origin of ['web', 'connector']) {
+    const s = db.createChatSession({ ...owner, origin });
+    assert.equal(db.grants.preview(s.sessionId, 'default'), null);
+  }
+  const s = db.createChatSession({ ...owner, origin: 'tui' });
+  const add = (projectId: string) => db.recordNormalizedMessageEvent({
+    event: normalizeWebApiMessage({ ...owner, connector: 'tui', projectId, text: 'test' }), sessionId: s.sessionId,
+  });
+  add('alpha');
+  const scope = db.grants.preview(s.sessionId, 'default')!;
+  assert.equal(scope.projectId, 'alpha');
+  const grant = db.grants.issue(s.sessionId, 'default', scope.revision, 'viewer', 60)!;
+  add('other');
+  assert.equal(db.grants.preview(s.sessionId, 'default'), null);
+  assert.equal(db.grants.resolve(grant.token, 'default'), null);
+  const other = db.createChatSession({ ...owner, origin: 'tui' });
+  db.recordNormalizedMessageEvent({ sessionId: other.sessionId,
+    event: normalizeWebApiMessage({ ...owner, actorId: 'other', text: 'hidden', connector: 'tui' }) });
+  assert.equal(db.grants.preview(other.sessionId, 'default'), null);
+});
+
+test('host grants require an exact owner scope and revocation takes effect even during history loads', async t => {
+  const db = goromboPersistenceRuntime.sessionDatabase;
+  const sessionId = 'grant-' + randomUUID();
+  db.createChatSession({ sessionId, origin: 'tui', ...owner });
+  t.after(() => db.deleteChatSession(sessionId));
+  const app = new Hono();
+  let release!: () => void;
+  let started!: () => void;
+  const entered = new Promise<void>(resolve => { started = resolve; });
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  registerChatSessionRoutes(app, { loadConversationSnapshot: async ({ headers }) => {
+    assert.equal(headers.get('authorization'), null);
+    assert.equal(headers.get('x-api-secret'), host.API_SECRET);
+    started();
+    await gate;
+    return null;
+  } });
+  app.get('/operator', requireApiSecret, c => c.text('sensitive'));
+  const path = '/api/chat/sessions/' + sessionId + '/grants';
+  const shared = '/api/shared/sessions';
+  assert.equal((await app.request(path, {}, host)).status, 401);
+  assert.equal((await app.request(path, { headers: { ...admin, 'x-forwarded-for': '192.0.2.5' } }, host)).status, 401);
+  const review = await app.request(path, { headers: admin }, host);
+  assert.equal(review.status, 200);
+  const { scope } = await review.json();
+  const issue = (extra: object) => app.request(path, { method: 'POST', headers: admin,
+    body: JSON.stringify({ label: 'viewer', ttlSeconds: 60, revision: scope.revision, ...extra }) }, host);
+  assert.equal((await issue({ actorId: 'other' })).status, 400);
+  assert.equal((await issue({ ttlSeconds: 0 })).status, 400);
+  assert.equal((await issue({ revision: '0'.repeat(64) })).status, 409);
+  const issued = await issue({});
+  assert.equal(issued.status, 201);
+  const { token, grantId } = await issued.json();
+  const headers = { authorization: 'Bearer ' + token };
+  assert.equal((await app.request('/operator', { headers }, host)).status, 401);
+  assert.equal((await app.request('/operator', { headers: { origin: 'http://example.test' } }, host)).status, 401);
+  assert.equal((await app.request(shared, {}, host)).status, 401);
+  assert.equal((await app.request(shared + '/missing', { headers }, host)).status, 404);
+  const pending = app.request(shared + '/' + sessionId + '/transcript', { headers }, host);
+  await entered;
+  assert.equal((await app.request(path + '/' + grantId, { method: 'DELETE', headers: admin }, host)).status, 204);
+  release();
+  assert.equal((await pending).status, 404);
+  assert.equal((await app.request(shared, { headers }, host)).status, 404);
+});

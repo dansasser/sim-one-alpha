@@ -35,7 +35,7 @@ Ollama has two different API paths:
 
 - Direct Ollama Cloud API uses `https://ollama.com/v1` with `OLLAMA_API_KEY`.
 - Local Ollama uses `http://localhost:11434/v1` or another real Ollama local endpoint.
-- Codex Brain is a separate DT1/provider path, not an Ollama Local model. Its configured base URL must include `/v1`.
+- Codex Brain is a separately configured provider. Its configured base URL must include `/v1`.
 - RunPod chat uses its OpenAI-compatible public endpoint with `RUNPOD_API_KEY`; its chat base URL is separate from image-generation transport configuration.
 - Gorombo Connect serves the goal-graph coding core model route through an OpenAI-compatible endpoint with `GOROMBO_CONNECT_API_KEY`; the base URL comes from `GOROMBO_CONNECT_BASE_URL` (the owner-declared route).
 
@@ -44,7 +44,7 @@ The provider IDs intentionally reflect that split:
 ```text
 ollama-cloud     -> direct Ollama Cloud API
 ollama-local     -> local Ollama endpoint
-codex-brain      -> DT1 Codex Brain endpoint
+codex-brain      -> configured Codex Brain endpoint
 runpod           -> RunPod OpenAI-compatible public endpoint
 gorombo-connect  -> Gorombo Connect OpenAI-compatible endpoint
 ```

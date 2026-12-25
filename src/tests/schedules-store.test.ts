@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 /**
  * Focused CRUD + run-history unit test for ScheduleStore (node:sqlite).
  * Complementary to schedules.test.ts (which does the three-surface firing
@@ -12,7 +14,7 @@ import { ScheduleStore, ScheduleValidationError } from '../engine/schedules/sche
 import type { ScheduleDefinition } from '../engine/schedules/schedule-types.js';
 
 function tempDbPath(): string {
-  return `/tmp/sim-one-schedules-store-${Date.now()}-${Math.floor(Math.random() * 1e6)}.sqlite`;
+  return join(tmpdir(), `sim-one-schedules-store-${Date.now()}-${Math.floor(Math.random() * 1e6)}.sqlite`);
 }
 
 const validDef: ScheduleDefinition = {
