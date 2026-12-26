@@ -58,7 +58,13 @@ The [local launcher](preview/launch.sh) starts the Flue gateway in WSL and opens
 
 Use `bash clients/pi-kit/preview/launch.sh --astra` for a personal desktop shortcut. Opening this shortcut authorizes the dedicated desktop chat and selects Astra. The conversation opens with an editable composer. Launching does not send a message. The shortcut seeds a negative project trust decision on a fresh profile and leaves existing trust settings alone.
 
-Each personal launch requests a fresh eight-hour grant for the primary chat, its collection and valid children of that same root revision, including children created under expired or revoked grants. The desktop reopens the last selected chat if available, then falls back to the primary. The launcher can rename chats, create chats, send messages and stop replies. Quit to revoke access. Without `--astra`, the launcher asks for confirmation. Ordinary shares and test launches remain isolated.
+Each personal launch requests a fresh eight-hour grant for the primary chat, its collection and valid children of that same root revision, including children created under expired or revoked grants. The desktop reopens the last selected chat if available, then falls back to the primary. The launcher can rename chats, create chats, send messages, stop replies and present actions for your decision. Quit to revoke access. Without `--astra`, the launcher asks for confirmation. Ordinary shares and test launches remain isolated.
+
+### Review a blocked action
+
+Open the conversation to inspect the target, risk, project, session, revision and expiry. For a repository clone with a complete saved request, **Allow once and continue** starts a single continuation in that same session. The gateway waits for the original turn to finish first. **Deny** or **Cancel** leaves the action blocked. Other requests offer **Record approval only** and require a separate continuation. Expired or superseded requests cannot be approved. If a result is unconfirmed, check the workspace before trying again.
+
+For an offline developer check, copy [sim-one-engine.spec.ts](sim-one-engine.spec.ts) beside the adapter in the patched Pi Kit checkout under `apps/backend/src/agui/engines`. From `apps/backend` run `node ../../node_modules/vitest/vitest.mjs run src/agui/engines/sim-one-engine.spec.ts --config vitest.config.mts --no-cache`. It uses synthetic grants and responses. Run the gateway fixtures from the SIM-ONE checkout with `node scripts/run-unit-tests.mjs .tmp/tsc/tests/desktop-approvals.test.js`.
 
 For an isolated persistence test, place the pinned Whistle model at the root of the test build as `whistle.cact`. Run `bash clients/pi-kit/preview/launch.sh --check-persistence` with a separate test state directory. It uses three Electron and gateway launches per profile, checks chat selection, appearance, Rooms, the local model and both Computer Use settings, and sends no messages.
 

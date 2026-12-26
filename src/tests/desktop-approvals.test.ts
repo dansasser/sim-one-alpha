@@ -118,6 +118,13 @@ test('pending grants, remote clients, forged fields, stale targets and legacy re
   assert.equal((await f.call('/decision', f.approve, f.owner.token, { origin: 'https://example.invalid' })).status, 403);
   assert.equal((await f.call('/decision', { ...f.approve, decidedBy: 'operator' })).status, 400);
   assert.equal((await f.call('/decision', { ...f.approve, revision: 'old' })).status, 409);
+  const expired = await f.service.createRequest({ actionType: 'repo.clone', taskId: randomUUID(),
+    summary: 'Expired', target: 'repos/expired', reason: 'Test', risk: 'High',
+    metadata: f.request.metadata, expiresAt: new Date(Date.now() - 1).toISOString() });
+  const closed = (await f.status()).actions.find((a: { id: string }) => a.id === expired.id);
+  assert.equal(closed.status, 'expired');
+  assert.equal(closed.canResume, false);
+  assert.equal((await f.call('/decision', { ...f.approve, request: expired.id, revision: revisionOf(expired) })).status, 409);
   const legacy = await f.service.createRequest({ actionType: 'repo.clone', taskId: randomUUID(),
     summary: 'Old clone', reason: 'Test', risk: 'High', target: 'repos/old', metadata: { simOneEvent: f.source } });
   assert.equal((await f.status()).actions.find((a: { id: string }) => a.id === legacy.id).canResume, false);
