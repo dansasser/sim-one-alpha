@@ -4,11 +4,15 @@ import { join, resolve } from 'node:path';
 const root = resolve(process.argv[2]);
 const read = (f) => readFileSync(join(root, f), 'utf8').replaceAll('\r\n', '\n');
 const old = /p[iy][ -]?kit|soverius|π\s*k/i;
-const splash = read('dist/apps/desktop/splash.html').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '');
+const splash = read('dist/apps/desktop/splash.html');
 assert.match(splash, /<title>SIM-ONE Alpha<\/title>/);
 assert.match(splash, /class="name">SIM-ONE Alpha</);
 assert.match(splash, /class="credit">Gorombo</);
-assert.doesNotMatch(splash, old);
+// Check the original markup. Inspect each span separately so a comment
+// cannot splice two fragments into different markup during validation.
+for (const span of splash.split(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g)) {
+  assert.doesNotMatch(span, old);
+}
 const renderer = 'dist/apps/renderer/browser/';
 assert.match(read(renderer + 'index.html'), /<title>SIM-ONE Alpha<\/title>/);
 assert.equal(read(renderer + 'THIRD-PARTY-NOTICES.txt'), read('LICENSE'));
