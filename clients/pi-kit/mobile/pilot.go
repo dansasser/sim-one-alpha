@@ -18,6 +18,7 @@ type Invitation struct {
 	Code        string
 	Certificate []byte
 	Desktop     string
+	Workbench   bool `json:",omitempty"`
 }
 
 func (i Invitation) Origin() string { return "http://127.0.0.1:" + strconv.Itoa(i.Control) }

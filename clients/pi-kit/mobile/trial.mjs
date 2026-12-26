@@ -79,6 +79,17 @@ try {
     vectorStorePath: join(work, 'vector'),
   });
   writeFileSync(join(work, 'gorombo.config.json'), JSON.stringify(config));
+  const runtimeSettings = join(work, 'sim-one.config');
+  writeFileSync(runtimeSettings, [
+    'API_SECRET=' + secret,
+    'GOROMBO_WORKSPACE_ROOT=' + JSON.stringify(join(work, 'project')),
+    'GOROMBO_BRAIN_API_KEY=fixture',
+    'RUNPOD_API_KEY=fixture',
+    'CODEX_BRAIN_LOCAL_API_KEY=fixture',
+    'TELEGRAM_BOT_TOKEN=fixture',
+    'TELEGRAM_WEBHOOK_SECRET_TOKEN=fixture',
+    '',
+  ].join('\n'), { mode: 0o600 });
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   const { port } = server.address();
@@ -87,20 +98,14 @@ try {
   base = 'http://127.0.0.1:' + port;
   gateway = fork(new URL('../preview/gateway.mjs', import.meta.url), [], {
     cwd: work,
+    execArgv: ['--env-file=' + runtimeSettings],
     stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
     env: {
       HOME: state,
       PATH: process.env.PATH,
       PORT: String(port),
-      API_SECRET: secret,
       GOROMBO_TEST_MODE: '1',
       GOROMBO_RUNTIME_ROOT: work,
-      GOROMBO_WORKSPACE_ROOT: join(work, 'project'),
-      GOROMBO_BRAIN_API_KEY: 'fixture',
-      RUNPOD_API_KEY: 'fixture',
-      CODEX_BRAIN_LOCAL_API_KEY: 'fixture',
-      TELEGRAM_BOT_TOKEN: 'fixture',
-      TELEGRAM_WEBHOOK_SECRET_TOKEN: 'fixture',
     },
   });
   const ready = await Promise.race([

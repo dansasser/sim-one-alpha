@@ -1,6 +1,6 @@
 // Apply to a disposable Pi Kit checkout. Only the optional fixture needs the NDK output.
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, X509Certificate } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -23,23 +23,28 @@ function logo() {
   return Buffer.from(svg.toString().split('data:image/png;base64,')[1].split('"')[0].replaceAll('&#10;', ''), 'base64');
 }
 
-export async function prepare(root, library, git, sharp) {
+export async function prepare(root, library, git, sharp, certificate) {
   if (git('rev-parse', 'HEAD').trim() !== pin) throw Error('Expected Pi Kit 1.1.0');
   const file = (path) => join(root, path);
   const fixture = debug + '/java/ai/soverius/pikit/remote/SimOnePilot.java';
   const native = debug + '/jniLibs/x86_64/libsimnet.so';
   const manifest = debug + '/AndroidManifest.xml';
+  const trust = debug + '/res/xml/pilot_trust.xml';
+  const leaf = debug + '/res/raw/pilot_leaf.der';
+  if (certificate && !library) throw Error('Workbench certificate requires the debug transport');
+  if (!certificate && [trust, leaf].some((path) => existsSync(file(path)))) throw Error('Use a fresh checkout without pilot TLS');
   if (existsSync(file(debug + '/SimOnePilot.applied')) ||
       (!library && [fixture, native, manifest].some((path) => existsSync(file(path)))))
     throw Error('Use a fresh checkout without pilot files');
 
   // Preflight against HEAD before writing. Accept only pristine or already branded inputs.
   const changes = new Map();
-  function stage(path, transform) {
+  function stage(path, transform, branded) {
     const source = normalize(git('show', 'HEAD:' + path));
     const current = normalize(readFileSync(file(path), 'utf8'));
     const next = transform(source);
-    if (next === source || (current !== source && current !== next)) throw Error('Unexpected source in ' + path);
+    if (next === source || (current !== source && current !== next && current !== branded?.(source)))
+      throw Error('Unexpected source in ' + path);
     changes.set(path, next);
   }
   const dirty = git('diff', '--name-only', 'HEAD', '--', main + '/java', main + '/AndroidManifest.xml',
@@ -49,8 +54,10 @@ export async function prepare(root, library, git, sharp) {
   const png = logo();
   sharp ??= createRequire(file('package.json'))('sharp');
   const mark = await sharp(png).resize(256, 256).png().toBuffer();
-  stage(app + '/build.gradle', (s) => s.replace('applicationId "ai.soverius.pikit.remote"',
-    'applicationId "com.gorombo.simone.pilot"'));
+  const brandApp = (s) => s.replace('applicationId "ai.soverius.pikit.remote"', 'applicationId "com.gorombo.simone.pilot"');
+  // This is the existing Capacitor WebKit dependency, exposed only to src/debug.
+  stage(app + '/build.gradle', (s) => brandApp(s) +
+    (library ? '\ndependencies { debugImplementation "androidx.webkit:webkit:$androidxWebkitVersion" }\n' : ''), brandApp);
   stage(main + '/res/values/strings.xml', (s) => s.replaceAll('pi-kit Remote', 'SIM-ONE Alpha'));
   stage(entry, (s) => s.replace('src="brand/mark-gold.svg"', 'src="data:image/png;base64,' + mark.toString('base64') + '"')
     .replace("{{ 'cloud.common.remoteApp' | transloco }}", 'SIM-ONE Alpha'));
@@ -64,8 +71,23 @@ export async function prepare(root, library, git, sharp) {
     const header = readFileSync(library).subarray(0, 20);
     if (header.toString('hex', 0, 6) !== '7f454c460201' || header.readUInt16LE(18) !== 62)
       throw Error('Expected x86_64 Android library');
+    if (certificate) {
+      const cert = new X509Certificate(readFileSync(certificate));
+      if (cert.checkHost('simone.fixture.ts.net') !== 'simone.fixture.ts.net' ||
+          Date.parse(cert.validTo) <= Date.now() || Date.parse(cert.validFrom) > Date.now())
+        throw Error('Unexpected or expired pilot certificate');
+      changes.set(leaf, cert.raw);
+      changes.set(trust, `<network-security-config>
+  <domain-config cleartextTrafficPermitted="false">
+    <domain includeSubdomains="false">simone.fixture.ts.net</domain>
+    <trust-anchors><certificates src="@raw/pilot_leaf" /></trust-anchors>
+  </domain-config>
+</network-security-config>
+`);
+    }
+    const policy = certificate ? ' android:networkSecurityConfig="@xml/pilot_trust"' : '';
     changes.set(manifest, `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:name="ai.soverius.pikit.remote.SimOnePilot" />
+    <application android:name="ai.soverius.pikit.remote.SimOnePilot"${policy} />
 </manifest>
 `);
     changes.set(fixture, readFileSync(new URL('SimOnePilot.java', import.meta.url), 'utf8'));
@@ -93,5 +115,5 @@ export async function prepare(root, library, git, sharp) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = resolve(process.argv[2]);
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
-  await prepare(root, process.argv[3], git);
+  await prepare(root, process.argv[3], git, undefined, process.argv[4]);
 }

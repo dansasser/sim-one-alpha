@@ -6,7 +6,7 @@ This is the emulator portion of [D20](../../../doc/decisions/d20-remote-access.m
 
 The normal Android build keeps Pi Kit's DirectRemotePlugin, pairing form, app lock and workbench. It uses the Android network connection. It does not start an embedded network node. Run `node clients/pi-kit/mobile/prepare.mjs $pi` without a library and follow the build steps below starting at Push-Location. Choose **Open a SIM-ONE Alpha computer** to reach **Computer address or pairing link**.
 
-Supplying the library adds an Android Application, manifest and JNI library only under src/debug. On MainActivity resume, the Application checks for files/invitation and waits for app unlock. It starts the embedded Tailscale node once per process on a background thread and writes the final status to private files/pilot-result. This isolated test runs independently of the pairing form. No pilot traffic passes through the WebView and no custom Capacitor plugin is registered. The emulator receives a two-minute, single-use invitation through its private debug files. It submits the coordinator's approval URL to the desktop. The desktop calls Tailscale's test coordinator to approve the device. Both nodes use temporary state. The application connection uses TLS 1.3 with the certificate supplied by the invitation.
+Supplying the library adds an Android Application, manifest and JNI library only under src/debug. On MainActivity resume, the Application checks for files/invitation and waits for app unlock. It starts the embedded Tailscale node once per process on a background thread and writes the final status to private files/pilot-result. The original read-only trial runs independently of the pairing form. The [workbench trial](#paired-workbench) additionally carries the existing WebView through that node. Both use the upstream Capacitor plugins. The emulator receives a two-minute, single-use invitation through its private debug files. It submits the coordinator's approval URL to the desktop. The desktop calls Tailscale's test coordinator to approve the device. Both nodes use temporary state. The application connection uses TLS 1.3 with the certificate supplied by the invitation.
 
 The desktop identifies the peer with Tailscale WhoIs, checks a separate application proof, and binds the first accepted request to that peer's node key. Each read checks the grant with the real SIM-ONE gateway. The only response data is the ID of one authorized session. The desktop retains the SIM-ONE grant and owner credentials. Revoking the grant blocks the next read, even while the device remains enrolled.
 
@@ -71,12 +71,34 @@ done
 
 Each trial creates a fresh gateway, two sessions, a read-only grant, a test coordinator, a relay, two network identities and a new certificate. The driver opens the native pairing form and separately checks the transport receipt and private revocation result. Opening the form does not prove a paired session or a WebView connection to the gateway. The first two trials grant opposite sessions. The third also verifies that a separate reader can still read after the phone loses access. Invalid invitations, reuse and invalid application proofs must fail in each run.
 
+## Paired workbench
+
+The original phone-sized tests paired successfully but all three SIM-ONE attempts to create a new chat returned HTTP 403. Creation remains unavailable to phones. The desktop owner separately shares an existing chat. The phone opens that same chat.
+
+Use a fresh Pi Kit 1.1.0 staging checkout at `3eca54c859bb0b4de4f381ce4ccb8cc271a1182d`. Follow the [desktop build](../build.ps1) through the desktop patch and engine copy. Before building, run the following in PowerShell from the SIM-ONE worktree.
+
+```powershell
+git -C $pi apply --check --ignore-space-change "$PWD\clients\pi-kit\mobile\mobile-host.patch"
+if ($LASTEXITCODE) { throw 'Unexpected desktop overlay' }
+git -C $pi apply --ignore-space-change "$PWD\clients\pi-kit\mobile\mobile-host.patch"
+Copy-Item clients\pi-kit\mobile\mobile-scope.ts "$pi\apps\backend\src\agui\engines\"
+```
+
+Use the Pi Kit toolchain, install its frozen dependencies and apply its SIM-ONE branding. Build the production `backend` and `renderer` Nx targets in that checkout. For the isolated host integration checks use Pi Kit's Node 24+ and run from the SIM-ONE worktree.
+
+```powershell
+$env:PI_KIT_MOBILE_TEST_ROOT = (Resolve-Path $pi).Path
+node --test clients/pi-kit/mobile/prepare.test.mjs clients/pi-kit/mobile/mobile-shares.test.mjs clients/pi-kit/mobile/pilot-host.test.mjs
+```
+
+The host tests use three disposable profiles, the actual Pi Kit RemoteGateway, NestJS and AG-UI runner with deterministic SIM-ONE HTTP responses. They exercise the device cookie and CSRF, cross-session denial, shell and control denial, message submission, reconnect, replay, grant revocation and independent desktop access. The integration cases skip if the environment variable is missing.
+
+The [pilot host](pilot-host.mjs) runs in its own process profile. Only its private owner callback can preview a SIM-ONE grant scope and confirm the exact device ID, session, collection and revision. [MobileShares](mobile-shares.mjs) requests a five-minute grant with only the additional send permission. Pi Kit verifies the device cookie, CSRF and origin before attaching the private device authorization to its loopback backend request. Client-provided identity and proof headers are stripped. The backend checks the host proof, current grant, selected thread and permitted operation for each request, with a separate engine for that request. The desktop grant remains local. The phone receives a virtual workspace, the selected conversation and its original knowledge through SIM-ONE. The host handles no phone requests for file access, shell, Stop, approvals, model settings or new chats. Device removal tears down streams and revokes the gateway grant. Closing the pilot forgets all shares. A failed gateway revocation must be reconciled on the owner side before the five-minute grant expires.
+
+To prepare a separate Android workbench APK, create a private TLS directory using `"$out/host" --prepare-tls "$out/tls"` before the debug build. Pass `cert.pem` as a third argument after the checkout and library in the prepare command. Keep `key.pem` on the test host. The test certificate expires after 12 hours. Only the public leaf is trusted for `simone.fixture.ts.net` in this debug variant. The stock DirectRemotePlugin keeps TLS validation. AndroidX WebKit sends CONNECT for that exact destination to the embedded tsnet node. The tunnel cannot connect to other destinations. The desktop transport checks the enrolled node key on every workbench request and forwards only to the private Pi Kit gateway on loopback.
+
+Run `go test -mod=readonly -tags ts_omit_logtail ./...` inside this directory for the limited transport checks. The ordinary APK has no proxy, test trust or invitation handling.
+
 ## Remaining G7 work
 
-Pi Kit already handles pairing, device approval, chat presentation and revocation. Its Android WebView and desktop service host still need a connection over the embedded network. The isolated transport has no production enrollment service or persistent network identity. Its tests verify a session ID only. A successful desktop pairing test does not demonstrate that an Android WebView used the embedded node. The test coordinator's approval method is available only in the fixture. A production design still needs to establish how each owner authorizes devices and renews or removes their identities. Internet routing through NAT, physical Android hardware, desktop packaging and three live Astra handoffs remain unverified. See the [acceptance matrix](../../../doc/pi-kit/acceptance.md) before expanding the scope.
-
-### Pairing and session access
-
-Three isolated runs of Pi Kit's phone workbench passed QR pairing, restart and device revocation with a local test model. In three additional runs with a SIM-ONE desktop binding, Pi Kit approved the device but creating a chat returned HTTP 403. The phone could not use the desktop grant.
-
-The Pi Kit gateway forwards the paired device identity. The [SIM-ONE adapter](../sim-one-engine.ts) uses a desktop-only grant and checks local access for each operation. Keep that check for the desktop grant. Under [D18](../../../doc/decisions/d18-identity-migration.md), each paired device needs explicit authorization for the selected session and its knowledge. Pairing alone must never inherit desktop permissions. These checks used isolated phone-sized windows. A physical Android handoff remains open.
+The original transport trials verified a session ID only. The host tests alone do not demonstrate that an Android WebView used the embedded node. The isolated transport has no production enrollment service or persistent network identity. The test coordinator's approval method is available only in the fixture. A production design still needs to establish how each owner authorizes devices and renews or removes their identities. Internet routing through NAT, physical Android hardware, desktop packaging and three live Astra handoffs remain unverified. See the [acceptance matrix](../../../doc/pi-kit/acceptance.md) before expanding the scope.

@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -32,6 +33,7 @@ import (
 type grant struct {
 	Port           int
 	Token, Session string
+	WorkbenchTLS   string
 }
 
 func check(err error) {
@@ -41,6 +43,10 @@ func check(err error) {
 }
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "--prepare-tls" {
+		prepareCertificate(os.Args[2])
+		return
+	}
 	// Never inherit a real identity, including when invoked through Windows interop.
 	for _, entry := range os.Environ() {
 		name, _, _ := strings.Cut(entry, "=")
@@ -54,7 +60,8 @@ func main() {
 		return
 	}
 	check(json.Unmarshal(in.Bytes(), &g))
-	if g.Token == "" || g.Session == "" || g.Port < 1 || g.Port > 65535 {
+	if g.Port < 1 || g.Port > 65535 || (g.WorkbenchTLS == "" && (g.Token == "" || g.Session == "")) ||
+		(g.WorkbenchTLS != "" && (g.Token != "" || g.Session != "")) {
 		panic("missing isolated grant")
 	}
 	dir, err := os.MkdirTemp("", "simone-transport-")
@@ -107,6 +114,13 @@ func main() {
 	cert := &x509.Certificate{SerialNumber: big.NewInt(1), NotBefore: time.Now().Add(-time.Minute), NotAfter: time.Now().Add(10 * time.Minute), IPAddresses: []net.IP{net.ParseIP(invite.Desktop)}, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
 	invite.Certificate, err = x509.CreateCertificate(rand.Reader, cert, cert, pub, priv)
 	check(err)
+	leaf := tls.Certificate{Certificate: [][]byte{invite.Certificate}, PrivateKey: priv}
+	if g.WorkbenchTLS != "" {
+		leaf, err = tls.LoadX509KeyPair(filepath.Join(g.WorkbenchTLS, "cert.pem"), filepath.Join(g.WorkbenchTLS, "key.pem"))
+		check(err)
+		invite.Certificate = leaf.Certificate[0]
+		invite.Workbench = true
+	}
 	ln, err := desktop.Listen("tcp", ":443")
 	check(err)
 	api := http.NewServeMux()
@@ -125,6 +139,10 @@ func main() {
 		mu.Unlock()
 		if !bound {
 			w.WriteHeader(403)
+			return
+		}
+		if invite.Workbench {
+			io.WriteString(w, pilot.WorkbenchHost)
 			return
 		}
 		req, _ := http.NewRequestWithContext(r.Context(), "GET", fmt.Sprintf("http://127.0.0.1:%d/api/shared/sessions", g.Port), nil)
@@ -153,9 +171,17 @@ func main() {
 		io.WriteString(w, g.Session)
 		fmt.Println("session-read")
 	})
+	if invite.Workbench {
+		api.Handle("/", workbench(g.Port, func(r *http.Request) bool {
+			who, err := client.WhoIs(r.Context(), r.RemoteAddr)
+			mu.Lock()
+			defer mu.Unlock()
+			return err == nil && who.Node != nil && !peer.IsZero() && who.Node.Key == peer
+		}))
+	}
 	srv := &http.Server{Handler: api, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 10 * time.Second}
 	defer srv.Close()
-	go srv.Serve(tls.NewListener(ln, &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{{Certificate: [][]byte{invite.Certificate}, PrivateKey: priv}}}))
+	go srv.Serve(tls.NewListener(ln, &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{leaf}}))
 	check(json.NewEncoder(os.Stdout).Encode(invite))
 	in.Scan()
 }
