@@ -10,7 +10,7 @@ import { createCodingWorkerComposition, prepareCodingWorkspace } from '../engine
 import { createFileCodingApprovalService, createInMemoryCodingApprovalService } from '../engine/workers/coding-worker/approvals/approval-service.js';
 import { resolveGoalGraphRunContext } from '../engine/workers/coding-worker/goal-graph/goal-graph-context.js';
 import { InMemoryCodingRepoRegistry } from '../engine/workers/coding-worker/repo/repo-registry.js';
-import { InMemoryCodingTaskRunStore, JsonFileCodingTaskRunStore } from '../engine/workers/coding-worker/session/task-run-store.js';
+import { InMemoryCodingTaskRunStore, JsonFileCodingTaskRunStore, type CodingTaskRunStore } from '../engine/workers/coding-worker/session/task-run-store.js';
 import { bindCodingRun, DelegatedCodingRun, interceptCodingTask, type CodingDisposition } from '../engine/workers/coding-worker/session/delegated-execution.js';
 import { cloneApprovalInput, executeApprovedClone } from '../engine/workers/coding-worker/tools/approved-clone.js';
 import { createCodingRepoWorkflowTools } from '../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
@@ -26,7 +26,7 @@ function fixture(t: TestContext) {
   return { root, workspaceRoot, env };
 }
 
-function delegated(workspaceRoot = '.', store = new InMemoryCodingTaskRunStore() as import('../engine/workers/coding-worker/session/task-run-store.js').CodingTaskRunStore) {
+function delegated(workspaceRoot = '.', store: CodingTaskRunStore = new InMemoryCodingTaskRunStore()) {
   const context = resolveGoalGraphRunContext({ goalText: 'inspect', workspaceRoot, store });
   const outcomes: CodingDisposition[] = [];
   const run = new DelegatedCodingRun(() => context, outcome => outcomes.push(outcome));
@@ -66,6 +66,28 @@ test('one truthful empty inspection is allowed but repeated empty discovery and 
     assert.match(outcomes[0].summary, /No repositories|ENOENT/);
     assert.doesNotMatch(JSON.stringify(saved), /sensitive/);
   }
+});
+
+test('successful pwd and GitHub inspection keep their evidence, while an unsuccessful Git read cannot pass', async t => {
+  const { workspaceRoot } = fixture(t);
+  const sandbox = {
+    workspaceRoot,
+    exec: async () => ({ exitCode: 0, stdout: workspaceRoot, stderr: '' }),
+    repoPath: workspaceRoot,
+  } as unknown as CodingSandboxRuntime;
+  const { createCodingRepoTools } = await import('../engine/workers/coding-worker/tools/coding-repo-tools.js');
+  const shell = createCodingRepoTools({ sandbox }).find(tool => tool.name === 'coding_shell_run')!;
+  const { run, record } = delegated(workspaceRoot);
+  assert.equal(JSON.parse(await runToolForText(run.wrap(shell), { command: 'pwd' })).stdout, workspaceRoot);
+  const read = defineTool({ name: 'coding_github_read_context', description: 'read PR',
+    run: () => JSON.stringify({ actions: [{ payload: { available: true, pullRequest: { number: 102 } } }] }) });
+  assert.match(await runToolForText(run.wrap(read), {}), /102/);
+  assert.equal(await run.finish(), undefined);
+  assert.equal((await record())?.events.at(-1)?.status, 'inspected');
+  const git = delegated(workspaceRoot);
+  await runToolDirect(git.run.wrap(defineTool({ name: 'coding_git_status', description: 'Git',
+    run: () => JSON.stringify({ exitCode: 128, stdout: '', stderr: '' }) })), {});
+  assert.equal((await git.run.finish())?.status, 'blocked');
 });
 
 test('a thrown or unsuccessful shell call suppresses invented worker output and persists only safe evidence', async t => {
@@ -156,7 +178,9 @@ test('a pending clone terminates the Flue delegate in its first batch and surviv
   assert.equal((await record())?.status, 'awaiting_approval');
   assert.equal(outcomes.length, 1);
   const restart = new DelegatedCodingRun(() => context);
-  await restart.start();
+  const resumed = await runToolDirect(restart.wrap(clone), { ...cloneData, slug: 'changed' });
+  assert.ok(typeof resumed === 'object' && resumed.terminate);
+  assert.equal((await service.listRecords()).length, 1);
   await assert.rejects(() => restart.beforeModel(), /awaiting approval/);
 });
 
@@ -194,7 +218,7 @@ test('continuation uses the exact approved checkout once and verifies the remote
   const success = [a, b].find(item => item.status === 'cloned' && item.summary.includes('PR #102'));
   assert.ok(success);
   assert.match(success.summary, /repos\/project.*example\/project.*test-branch.*HEAD a{40}.*clean.*matches PR #102/);
-  await executeApprovedClone(request, options, binding);
+  assert.equal((await executeApprovedClone(request, options, binding)).summary, success.summary);
   assert.equal((await executeApprovedClone(request, options, { ...binding, eventId: 'other' })).status, 'failed');
   assert.equal((await approvalService.getRecord(request.id))?.execution?.status, 'cloned');
   assert.equal(clones, 1);

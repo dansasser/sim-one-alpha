@@ -78,6 +78,7 @@ export interface CodingApprovalRecord {
     eventId: string;
     status: 'running' | 'cloned' | 'failed';
     updatedAt: string;
+    summary?: string;
     reason?: string;
   };
   updatedAt: string;

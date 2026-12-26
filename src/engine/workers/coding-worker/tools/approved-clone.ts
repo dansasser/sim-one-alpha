@@ -97,12 +97,12 @@ export async function executeApprovedClone(
   const canonical = createCodingApprovalRequest({
     ...input, metadata: { ...input.metadata, ...(continuation ? { simOneEvent: continuation.sourceEvent } : {}) },
   });
-  if (canonical.dedupeKey !== request.dedupeKey || canonical.summary !== request.summary) return failed(unavailable);
+  if (canonical.dedupeKey !== request.dedupeKey) return failed(unavailable);
   const eventId = continuation?.eventId ?? request.taskId;
   const prior = await approvalService.getRecord(request.id);
   if (prior?.execution?.eventId === eventId && prior.execution.status === 'cloned' &&
       JSON.stringify(prior.request) === JSON.stringify(request) && await sandbox.existsWorkspace(request.target + '/.git')) {
-    return { status: 'cloned' as const, summary: 'The approved repository checkout was already verified.' };
+    return { status: 'cloned' as const, summary: prior.execution.summary ?? 'The approved repository checkout was already verified.' };
   }
   signal?.throwIfAborted();
   try {
@@ -119,7 +119,7 @@ export async function executeApprovedClone(
       ? 'Checkout interrupted. Inspect the destination before requesting a new clone.'
       : 'Checkout could not be verified. Check the workspace, repository access and Git configuration.');
   }
-  await approvalService.settleClone(request, eventId, outcome.status === 'failed' ? outcome.summary : undefined);
+  await approvalService.settleClone(request, eventId, outcome);
   return outcome;
 }
 
