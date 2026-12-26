@@ -25,8 +25,8 @@ delegated verification and the packaged regression trial.
 
 ## Authoritative Sources
 
-- `dansasser/flue-coding-agent` at `main` (`25ae034`), local clone at
-  `C:\Users\sasse\flue-coding-agent`: `flue-coding-agent:src/agents/coding-agent.ts`,
+- [dansasser/flue-coding-agent](https://github.com/dansasser/flue-coding-agent/tree/25ae034) at `25ae034`, including
+  `flue-coding-agent:src/agents/coding-agent.ts`,
   `flue-coding-agent:src/tools/` (goal-state, run-checks, update-plan,
   git-snapshot, conventions-brief, web-search),
   `flue-coding-agent:src/shared/` (types, config, guarded sandbox),

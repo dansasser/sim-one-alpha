@@ -91,8 +91,9 @@ For a configuration request:
 
 ## GitHub Authentication
 
-The official GitHub MCP is attached only to the Coding Worker when
-`GITHUB_PERSONAL_ACCESS_TOKEN` is present in the trusted runtime environment.
+The trusted gateway prefers the locally signed-in gh account. Use only
+the typed Coding Worker GitHub tools. With no authenticated CLI the official
+GitHub MCP can use an optional `GITHUB_PERSONAL_ACCESS_TOKEN`.
 An existing configured PAT is never readable or model-visible workspace state.
 The only permitted model-visible PAT is the exact value the user supplies in a
 current configuration request, and it may be passed only to
@@ -108,9 +109,9 @@ approval decision.
 
 Repository cloning tries anonymous HTTPS access first so public repositories do
 not require or receive credentials. A failed GitHub HTTPS clone may retry with a
-command-scoped askpass environment backed by the PAT. Do not run `gh auth`, use
-the `gh` CLI for authenticated operations, persist Git credentials, or expose
-the PAT to the execution sandbox.
+command-scoped askpass environment backed by the selected identity.
+Only the trusted adapter invokes gh. Never invoke gh from a model shell,
+change the user's login, or expose GitHub credentials to general commands.
 
 The canonical runtime workspace at `<runtime-root>/workspace` is the Coding
 Worker access root. Project and repository paths must resolve beneath it; the

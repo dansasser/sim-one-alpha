@@ -41,7 +41,7 @@ import {
   type CodingWorkerGithubMcp,
 } from '../../../engine/workers/coding-worker/github/github-mcp.js';
 import { githubPatEnvironmentKey } from '../../../engine/workers/coding-worker/github/github-pat.js';
-import { createCodingGitHubTools } from '../../../engine/workers/coding-worker/github/github-tools.js';
+import { createCodingGitHubTools, githubAccountStatus } from '../../../engine/workers/coding-worker/github/github-tools.js';
 import type { GitHubClient } from '../../../engine/workers/coding-worker/github/github-client.js';
 import { createCodingWorkerRuntimeCapabilityBlock } from '../../../engine/workers/coding-worker/runtime-capabilities.js';
 import { codingWorkerSkills, createCodingWorkerSkillCapabilityBlock } from '../../../engine/workers/coding-worker/skills.js';
@@ -94,6 +94,7 @@ export interface CodingWorkerSubagentOptions extends CodingWorkspaceTargetInput 
    * Falls back to a sibling of workspaceRoot when omitted.
    */
   approvalRoot?: string;
+  approvalEvent?: (() => string | undefined) | undefined;
   /** Explicit goal-loop budget profile override; auto-detected when omitted. */
   goalGraphProfile?: GoalLoopBudgetProfile;
   /** Explicit goal-loop budget override; D16 profile values when omitted. */
@@ -329,6 +330,12 @@ export function createCodingWorkerComposition(
   }
   assertApprovalRootOutsideWorkspace(approvalRoot, workspaceRoot);
   const approvalService = createSharedCodingApprovalService({ GOROMBO_APPROVAL_ROOT: approvalRoot });
+  const create = approvalService.createRequest.bind(approvalService);
+  approvalService.createRequest = input => {
+    const { simOneEvent: _ignored, ...metadata } = input.metadata ?? {};
+    const event = resolvedOptions.approvalEvent?.();
+    return create({ ...input, metadata: event ? { ...metadata, simOneEvent: event } : metadata });
+  };
   const githubMcp = resolveGithubMcp(resolvedOptions);
   const githubClient = resolvedOptions.githubClient ?? githubMcp.client;
   const githubGitEnv = githubMcp.githubGitEnv;
@@ -400,6 +407,7 @@ export function createCodingWorkerComposition(
         unavailableReason: githubMcp.unavailableReason,
         approvalService,
       }),
+      githubAccountStatus(githubMcp),
       ...githubMcp.readTools,
       ...createCodingPlanningTools(),
       ...createCodingTaskMemoryTools({
@@ -457,7 +465,7 @@ function resolveGithubMcp(
     readTools: [],
     unavailableReason: options.githubClient
       ? undefined
-      : 'GitHub MCP connection is unavailable for this worker run.',
+      : 'GitHub is unavailable for this worker run.',
     async close() {},
   };
 }

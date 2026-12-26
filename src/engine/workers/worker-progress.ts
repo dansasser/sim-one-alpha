@@ -11,6 +11,14 @@ export interface WorkerProgress {
 }
 
 const stages = new Map<string, string>([
+  ['github_account_status', 'account'], ['coding_repo_discover', 'repository'],
+  ['coding_github_read_context', 'github-read'], ['coding_github_verify_pr', 'github-verify'],
+  ['coding_github_list_issues', 'github-issues'], ['coding_github_list_prs', 'github-prs'],
+  ['coding_github_branch_from_pr', 'github'], ['coding_github_review_comment', 'github'],
+  ['coding_github_rerun_check', 'github'], ['coding_github_fork_repo', 'github'],
+  ['coding_github_request_approval', 'approval'], ['coding_github_update_pr', 'github'],
+  ['coding_github_set_pr_ready', 'github'], ['coding_github_comment_pr', 'github'],
+  ['coding_github_update_issue', 'github'], ['coding_github_update_review_thread', 'github'],
   ['coding_repo_list_files', 'files'], ['coding_repo_read_file', 'read'],
   ['coding_repo_write_file', 'write'], ['coding_repo_apply_patch', 'edit'],
   ['coding_repo_apply_exact_edit', 'edit'], ['coding_repo_search', 'search'],

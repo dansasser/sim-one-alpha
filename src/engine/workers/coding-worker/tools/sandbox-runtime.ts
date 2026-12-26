@@ -26,7 +26,7 @@ import {
   type CodingWorkspaceTargetInput,
   type ResolvedCodingWorkspaceTarget,
 } from '../../../../engine/workers/coding-worker/repo/workspace-target.js';
-import { githubPatFileEnvironmentKey } from '../../../../engine/workers/coding-worker/github/github-pat.js';
+import { githubPatFileEnvironmentKey, releaseGithubCredential } from '../../../../engine/workers/coding-worker/github/github-pat.js';
 import type { CodingWorkspaceTargetKind } from '../../../../engine/workers/coding-worker/types.js';
 
 const execFileAsync = promisify(execFile);
@@ -177,7 +177,11 @@ class FlueLocalCodingSandboxRuntime implements CodingSandboxRuntime {
   }
 
   async execFile(file: string, args: string[], options: CodingShellOptions = {}): Promise<ShellResult> {
-    return this.runSandboxedProcess([file, ...args], options);
+    try {
+      return await this.runSandboxedProcess([file, ...args], options);
+    } finally {
+      if (file === 'git') await releaseGithubCredential(options.env);
+    }
   }
 
   private async runSandboxedProcess(

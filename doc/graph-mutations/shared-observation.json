@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "mutation_id": "shared-observation",
+  "rationale": "The gateway bundle externalizes the existing Flue SDK. Ship that pin at runtime and test observation in an isolated packaged server without a parent dependency tree.",
+  "evidence": [
+    "doc/pi-kit/session.md",
+    "doc/pi-kit/experiments/pi-probe/result.json",
+    "owner-direction:g3-g4-read-only"
+  ],
+  "expected_graph_version": 90,
+  "expected_graph_checksum": "fa087df4b0e5bb52aacc7b7d7af6926850d4728136821c5881d2a0b463065626",
+  "new_context_version": "shared-observation:2026-12-23",
+  "operations": [
+    {
+      "op": "replace-node",
+      "id": "pi-gateway",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "Gaps, rotation, stale selections and access revocation recover without resubmitting or leaking worker internals.",
+            "evidence": "runtime:evidence/pi-gateway/result.json",
+            "id": "verify-pi-gateway",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Gaps, rotation, stale selections and access revocation recover without resubmitting or leaking worker internals.",
+          "max_attempts": 2,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Implement shared snapshot, history and observation after grant validation. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 V5 V6 in the acceptance matrix. Exercise the production dependency tree and Flue SDK against disposable loopback-only Linux gateways in the authorized Pi Kit worktree. Reads and observation only.",
+          "kind": "agent",
+          "name": "SIM-ONE integration maintainer"
+        },
+        "goal": "Implement shared snapshot, history and observation after grant validation.",
+        "id": "pi-gateway",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-identity",
+            "name": "G1 · A1 | Bind session ownership",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-authorize-build",
+            "name": "Review proposed Pi Kit implementation",
+            "required": true
+          },
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-session",
+            "name": "Pi Kit session",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-access",
+            "name": "Pi Kit access",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-plan",
+            "name": "Pi Kit plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-acceptance",
+            "name": "Pi Kit acceptance",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:pi-gateway",
+            "format": "application/json",
+            "name": "G3 · A2 | Expose recoverable reads"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "AGENTS.md",
+            "src",
+            "tui/ratatui",
+            "tests",
+            "scripts",
+            "package.json",
+            "docs/architecture",
+            "artifact:pi-identity",
+            "artifact:pi-authorize-build",
+            "artifact:implementation-plan",
+            "artifact:pi-kit-session",
+            "artifact:pi-kit-access",
+            "artifact:pi-kit-plan",
+            "artifact:pi-kit-acceptance",
+            "src/tests",
+            "doc/decisions/d18-identity-migration.md",
+            "doc/pi-kit/experiments/pi-probe/result.json",
+            "pnpm-lock.yaml"
+          ],
+          "write": [
+            "src/api/routes/chat-sessions.ts",
+            "src/engine/session/shared-observation.ts",
+            "src/tests/shared-observation.test.ts",
+            "scripts/test-shared-observation.mjs",
+            "package.json",
+            "pnpm-lock.yaml",
+            "docs/TOOL_STACK.md",
+            "doc/pi-kit/shared-sessions.md"
+          ]
+        },
+        "resources": [
+          "project:pi-gateway"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "integration"
+        ],
+        "title": "G3 · A2 | Expose recoverable reads",
+        "type": "work"
+      }
+    }
+  ],
+  "invalidate": {
+    "nodes": [
+      "pi-gateway"
+    ],
+    "artifacts": [
+      "artifact:pi-gateway"
+    ]
+  },
+  "approval": null
+}

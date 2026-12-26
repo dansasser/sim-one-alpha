@@ -167,7 +167,7 @@ export function createCodingGitTools(options: CodingGitToolsOptions): ToolDefini
     defineTool({
       name: 'coding_github_create_pr',
       description:
-        'Approval-gated GitHub PR creation through the official GitHub MCP. Requires approval for `${taskId}:github.pr.create`.',
+        'Approval-gated GitHub PR creation through the configured SIM-ONE GitHub client. Requires approval for `${taskId}:github.pr.create`.',
       input: v.object({
         taskId: v.string(),
         owner: v.string(),
@@ -184,7 +184,7 @@ export function createCodingGitTools(options: CodingGitToolsOptions): ToolDefini
             action: 'create_pr',
             payload: {
               available: false,
-              summary: 'Official GitHub MCP is not configured for this Coding Worker.',
+              summary: 'Sign in with gh on the gateway host or configure the optional GitHub PAT.',
             },
           });
         }

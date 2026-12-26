@@ -1,3 +1,4 @@
+import { localGithub } from './github-cli.js';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -20,6 +21,7 @@ import type {
 } from './github-client.js';
 import {
   createGithubGitCredentialEnv,
+  releaseGithubCredential,
   githubPatFileEnvironmentKey,
   readGithubPat,
 } from './github-pat.js';
@@ -64,6 +66,8 @@ export interface CodingWorkerGithubMcpOptions {
 }
 
 export interface CodingWorkerGithubMcp {
+  source?: 'gh' | 'mcp';
+  account?: () => Promise<string>;
   client?: GitHubClient;
   readTools: ToolDefinition[];
   githubGitEnv?: () => Promise<Record<string, string>>;
@@ -87,6 +91,17 @@ export async function connectCodingWorkerGithubMcp(
   options: CodingWorkerGithubMcpOptions = {},
 ): Promise<CodingWorkerGithubMcp> {
   const env = options.env ?? process.env;
+  const gh = await localGithub(env);
+  if (gh) {
+    return {
+      source: 'gh',
+      account: gh.account,
+      client: new McpGitHubClient(new Map(), { gh, gitEnv: gh.gitEnv, gitRunner: options.gitRunner }),
+      githubGitEnv: gh.gitEnv,
+      readTools: [],
+      async close() {},
+    };
+  }
   const token = readGithubPat(env);
   if (!token) {
     return {
@@ -103,12 +118,13 @@ export async function connectCodingWorkerGithubMcp(
     .filter((tool): tool is ToolDefinition => Boolean(tool));
 
   return {
+    source: 'mcp',
     client: new McpGitHubClient(tools, {
-      gitEnv: () => createGithubGitCredentialEnv(env),
+      gitEnv: () => createGithubGitCredentialEnv(env, true),
       gitRunner: options.gitRunner,
     }),
     readTools,
-    githubGitEnv: () => createGithubGitCredentialEnv(env),
+    githubGitEnv: () => createGithubGitCredentialEnv(env, true),
     close: options.connection || options.connect
       ? () => connection.close()
       : async () => {},
@@ -125,7 +141,7 @@ export async function prepareCodingWorkerGithubMcp(
     }
     return {
       ...integration,
-      unavailableReason: 'GitHub MCP connection is unavailable because no GitHub PAT is configured.',
+      unavailableReason: 'Sign in with gh on the SIM-ONE gateway host or configure the optional GitHub PAT, then restart the gateway.',
     };
   } catch {
     return {
@@ -140,6 +156,7 @@ export class McpGitHubClient implements GitHubClient {
   constructor(
     private readonly tools: ReadonlyMap<string, ToolDefinition>,
     private readonly options: {
+      gh?: NonNullable<Awaited<ReturnType<typeof localGithub>>>;
       gitEnv?: () => Promise<Record<string, string>>;
       gitRunner?: GitRunner;
     } = {},
@@ -311,6 +328,11 @@ export class McpGitHubClient implements GitHubClient {
       return normalizeWrite(value, 'created');
     }
 
+    if (this.options.gh) {
+      return normalizeWrite(await this.call('review_comment', {
+        ...input, pullNumber: input.pullRequestNumber,
+      }), 'created');
+    }
     await this.call('pull_request_review_write', {
       method: 'create',
       owner: input.owner,
@@ -512,6 +534,7 @@ export class McpGitHubClient implements GitHubClient {
   }
 
   private async call(name: string, args: Record<string, unknown>): Promise<unknown> {
+    if (this.options.gh) return this.options.gh.call(name, args);
     const tool = this.tools.get(adaptedToolName(name));
     if (!tool) {
       throw new Error(`Official GitHub MCP tool is unavailable: ${name}`);
@@ -537,12 +560,12 @@ export class McpGitHubClient implements GitHubClient {
       if (!this.options.gitEnv) {
         throw anonymousError;
       }
-      await runner(args, {
-        cwd,
-        env: githubAuthenticatedCredentialEnvironment(
-          await this.options.gitEnv(),
-        ),
-      });
+      const env = githubAuthenticatedCredentialEnvironment(await this.options.gitEnv());
+      try {
+        await runner(args, {cwd, env});
+      } finally {
+        await releaseGithubCredential(env);
+      }
     }
   }
 }

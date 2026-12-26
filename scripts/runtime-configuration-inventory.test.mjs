@@ -48,6 +48,9 @@ const classifiedNonOwnerKeys = new Set([
   'SIM_ONE_NODE',
   'SIM_ONE_PRODUCT_PATH',
   'SIM_ONE_SERVER_PATH',
+  // Isolated desktop test paths. Neither is an owner config file entry.
+  'SIM_ONE_OWNER_CONFIG',
+  'SIM_ONE_SOURCE',
   'SIM_ONE_TEST_MODEL_CARD',
   'SIM_ONE_TUI_EXIT_AFTER_STARTUP',
   'SIM_ONE_TUI_PATH',

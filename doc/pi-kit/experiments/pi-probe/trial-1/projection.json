@@ -1,0 +1,1 @@
+[{"type":"CUSTOM","name":"pi.replay","value":{"reset":true}},{"type":"MESSAGES_SNAPSHOT","messages":[{"role":"user","id":"sub_ik_68e1dbac64a03b47c5818b4adf574879","content":"A0 fixture"},{"role":"assistant","id":"entry_01MAG69K2DHH42ET62BES6D05E","content":"haha"}],"metadata":{"piKitReplayCursor":"fixture:2"}}]

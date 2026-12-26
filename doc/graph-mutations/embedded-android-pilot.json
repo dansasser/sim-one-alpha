@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "mutation_id": "embedded-android-pilot",
+  "rationale": "Owner approved Pi Kit Android and embedded Tailscale verification in isolation. Original G7 hardware requirements stay in force.",
+  "evidence": [
+    "doc/decisions/d20-remote-access.md",
+    "owner-direction:android-emulator-only"
+  ],
+  "expected_graph_version": 96,
+  "expected_graph_checksum": "2000c1bd1b868539351f258502aa045d0559c0e11166075957770ec21bbaaef2",
+  "new_context_version": "embedded-android:2026-12-23",
+  "operations": [
+    {
+      "op": "replace-node",
+      "id": "resolve-d20-remote-access",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The recorded selection agrees across D20, the graph and the manifest. Distinguish test enrollment from production provisioning.",
+            "evidence": "runtime:evidence/resolve-d20-remote-access/result.json",
+            "id": "verify-resolve-d20-remote-access",
+            "kind": "policy"
+          }
+        ],
+        "execution": {
+          "completion_condition": "The recorded selection agrees across D20, the graph and the manifest. Distinguish test enrollment from production provisioning.",
+          "max_attempts": 1,
+          "timeout_minutes": 60
+        },
+        "executor": {
+          "instructions": "Record the approved Android and desktop embedded Tailscale pilot. Authorization covers the emulator and isolated Tailscale test coordination only. Production enrollment, deployment and device rollout remain separate.",
+          "kind": "human",
+          "name": "SIM-ONE owner"
+        },
+        "goal": "Which client, host topology and authenticated transport may a paired phone use?",
+        "id": "resolve-d20-remote-access",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-kit-decisions",
+            "name": "Pi Kit decisions",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "decision:d20-remote-access",
+            "format": "decision-record",
+            "name": "D20 Remote device access"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "doc/decisions/d20-remote-access.md",
+            "decisions.json",
+            "specification-manifest.json",
+            "artifact:pi-kit-decisions"
+          ],
+          "write": [
+            "doc/decisions/d20-remote-access.md"
+          ]
+        },
+        "resources": [
+          "project:resolve-d20-remote-access"
+        ],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "planning"
+        ],
+        "title": "Resolve D20 Remote device access",
+        "type": "decision"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "pi-phone",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "Reconnect restores two independent turns and their evidence. Revocation cuts all future access while desktop works.",
+            "evidence": "runtime:evidence/pi-phone/result.json",
+            "id": "verify-pi-phone",
+            "kind": "test"
+          },
+          {
+            "id": "embedded-transport-pilot",
+            "criterion": "Three independent emulator trials verify in-app enrollment, private authenticated delivery and revoked access without a separately installed Tailscale client. Keep physical G7 open.",
+            "kind": "test",
+            "evidence": "runtime:evidence/pi-phone/embedded-pilot.json"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Reconnect restores two independent turns and their evidence. Revocation cuts all future access while desktop works.",
+          "max_attempts": 2,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Enroll, continue, disconnect and revoke a real phone in the selected mode. Recheck decisions across devices. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V1 V2 V3 V4 V5 V6 V7 V9 V10 V11 in the acceptance matrix. Use existing worktree and private Linux staging. Qualify with deterministic fixtures and three independent Astra sessions. Preserve read-only grants. D20 governs physical access. No public deployment. Start with isolated Android emulator trials using Pi Kit Capacitor and Tailscale tsnet on the host and phone. Keep app enrollment separate from session grants. No enrollment in a real tailnet or deployment. Record the pilot separately from physical G7 acceptance.",
+          "kind": "agent",
+          "name": "SIM-ONE integration maintainer"
+        },
+        "goal": "Enroll, continue, disconnect and revoke a real phone in the selected mode. Recheck decisions across devices.",
+        "id": "pi-phone",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-desktop",
+            "name": "G6 · A5–A6 | Verify Pi Kit Electron with Astra",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-authorize-build",
+            "name": "Review proposed Pi Kit implementation",
+            "required": true
+          },
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "decision:d20-remote-access",
+            "name": "D20 Remote device access",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-client",
+            "name": "Pi Kit client",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-access",
+            "name": "Pi Kit access",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-plan",
+            "name": "Pi Kit plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-acceptance",
+            "name": "Pi Kit acceptance",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:pi-phone",
+            "format": "application/json",
+            "name": "G7 · B1–B2 | Prove physical handoff"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "AGENTS.md",
+            "src",
+            "tui/ratatui",
+            "tests",
+            "scripts",
+            "package.json",
+            "docs/architecture",
+            "artifact:pi-desktop",
+            "artifact:pi-authorize-build",
+            "artifact:implementation-plan",
+            "decision:d20-remote-access",
+            "artifact:pi-kit-client",
+            "artifact:pi-kit-access",
+            "artifact:pi-kit-plan",
+            "artifact:pi-kit-acceptance",
+            "clients/pi-kit",
+            "doc/decisions/d19-turn-control.md",
+            "src/tests",
+            "doc/pi-kit/shared-sessions.md"
+          ],
+          "write": [
+            "clients/pi-kit",
+            "src/api/routes",
+            "scripts",
+            "src/tests"
+          ]
+        },
+        "resources": [
+          "project:pi-phone"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Updates only the authorized worktree slice and its review evidence.",
+          "level": "reversible",
+          "rollback": "Restore only this slice from its pre-change worktree revision and invalidate dependent evidence."
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "integration"
+        ],
+        "title": "G7 · B1–B2 | Prove physical handoff",
+        "type": "work"
+      }
+    }
+  ],
+  "invalidate": {
+    "nodes": [
+      "resolve-d20-remote-access",
+      "pi-phone"
+    ],
+    "artifacts": [
+      "decision:d20-remote-access",
+      "artifact:pi-phone"
+    ]
+  },
+  "approval": null
+}

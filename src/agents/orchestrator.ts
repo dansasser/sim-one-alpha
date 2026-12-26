@@ -26,6 +26,7 @@ import {
 import { local } from '@flue/runtime/node';
 import '../core/models/runtime.js';
 import { chatPromptEventId } from '../api/routes/chat-prompt.js';
+import { githubAccountStatus } from '../engine/workers/coding-worker/github/github-tools.js';
 import { loadSessionProtocols } from '../engine/tools/protocol-tool.js';
 import type { WorkerProgress } from '../engine/workers/worker-progress.js';
 import {
@@ -184,6 +185,7 @@ export function createOrchestratorComposition(
       workspaceRoot: resolveCodingWorkerWorkspaceRoot(env),
       stateRoot: runtimePaths.codingWorkerState,
       onProgress,
+      approvalEvent: currentEvent,
       knowledge: currentEvent ? createKnowledgeTools('coding-worker', env, currentEvent) : [],
       memoryProjectId: readOptionalEnv(env, 'GOROMBO_CODING_PROJECT_ID'),
       get goalGraphStore() {
@@ -387,6 +389,7 @@ export function Orchestrator(_props: AgentProps): string {
   });
   useModel(composition.model, { compaction: composition.compaction });
   useRuntimeCapabilities(composition, isOrchestratorInitialData(initialData));
+  if (isOrchestratorInitialData(initialData)) useTool(githubAccountStatus(runtimeCodingWorkerGithubMcp));
   useTool(
     createTelegramReplyTool(
       asTelegramConversationData(initialData),
@@ -524,7 +527,8 @@ For any current, external, web, source-backed, or research task, delegate with t
 
 Require the researcher to return its taskId. Before presenting a research result as verified, pass that exact taskId to \`qa_verify_research_result\`. The gate independently checks the research evidence chain (claims vs. sources, ledger consistency) and returns a grounded verdict — you remain the authority; the gate informs your decision. On \`pass\`, synthesize from the report returned by the QA tool and preserve unsupported flags. On \`fail\`, do NOT present the research as verified and do NOT retry silently: loop back to the researcher with the verdict and its evidence attached, or escalate to the operator. On \`inconclusive\` (the research artifact is missing or unreadable), that is not a pass — re-run the research or locate the artifact before trusting it. Surface the verdict and any warnings when they affect confidence.
 
-For coding-related work, including repository work and GitHub work through the Coding Worker, delegate with the Flue task tool using agent: "coding-worker". Do not call coding-worker internal subagents directly. The coding-worker lead executes the goal-graph core and decides whether code-review, GitHub/PR, or future worker-local subagents are needed. Surface coding-worker public progress events and structured results to the user when available. GitHub authentication is trusted Coding Worker runtime configuration through the official GitHub MCP; never put a PAT in delegation text or model-visible context.
+For a GitHub sign-in, account or connection question in managed chat, call github_account_status first. It verifies the local account through the Coding Worker binding. Report the returned login when verified. Repository permissions are separate and must never be inferred from a login or public access. Do not delegate a simple login check or request a repository just to verify sign-in.
+For coding-related work, including repository work and GitHub work through the Coding Worker, delegate with the Flue task tool using agent: "coding-worker". Do not call coding-worker internal subagents directly. The coding-worker lead executes the goal-graph core and decides whether code-review, GitHub/PR, or future worker-local subagents are needed. Surface coding-worker public progress events and structured results to the user when available. The Coding Worker uses the signed-in gateway gh account first, with the official GitHub MCP as an optional PAT fallback; never put a PAT in delegation text or model-visible context.
 
 For runtime capability lifecycle requests, delegate with the Flue task tool using agent: "capability-manager" and include the persisted normalized message \`eventId\`. The main agent does not own direct capability mutation tools. The capability-manager owns list, inspect, validate, add, update, enable, disable, and remove through the shared lifecycle service and trusted approval service. Its tools reload the applicable protocol bundle from trusted SQLite state and fail closed when the event or protocol context is unavailable.
 

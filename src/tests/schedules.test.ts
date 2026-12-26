@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 /**
  * Three-surface verification for the schedules subsystem (plan §12).
  *
@@ -32,7 +34,7 @@ import { ScheduleManager } from '../engine/schedules/schedule-manager.js';
 import { installScheduleTelemetry, getScheduleProgressReporter } from '../engine/schedules/schedule-telemetry.js';
 
 function tempDbPath(): string {
-  return `/tmp/sim-one-schedules-3surface-${Date.now()}-${Math.floor(Math.random() * 1e6)}.sqlite`;
+  return join(tmpdir(), `sim-one-schedules-3surface-${Date.now()}-${Math.floor(Math.random() * 1e6)}.sqlite`);
 }
 
 function wait(ms: number): Promise<void> {

@@ -5,7 +5,13 @@ export const apiSecretHeaderName = 'x-api-secret';
 const loopbackAddresses = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 export const requireApiSecret: MiddlewareHandler = async (c, next) => {
-  if (isLoopbackRequest(c)) {
+  // A scoped reader is never an operator, even when its host adapter is on loopback.
+  if (/^Bearer simone_session_/i.test(c.req.header('authorization') ?? '') ||
+      c.req.header(apiSecretHeaderName)?.startsWith('simone_session_')) {
+    return c.json({ error: 'Unauthorized' }, 401);
+  }
+  if (isLoopbackRequest(c) && !c.req.header('origin') && !c.req.header('sec-fetch-site')
+      && !c.req.header('authorization') && !c.req.header(apiSecretHeaderName)) {
     await next();
     return;
   }

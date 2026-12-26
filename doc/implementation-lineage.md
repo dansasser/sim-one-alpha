@@ -145,3 +145,9 @@ one work member, serialize overlaps, map every release ID to behavioral
 evidence, and consume every current resolved decision and required
 specification. No external plan digest or plan directory is an execution
 dependency.
+
+## Pi Kit client proposal
+
+[Phase Zero](pi-kit/README.md) · [Assignments](pi-kit/plan.md) · [Decisions](pi-kit/decisions.md) · [Acceptance](pi-kit/acceptance.md)
+
+The separately authorized experiment tests read-only replay. Any future client work consumes this implementation plan, the relevant specifications and a distinct implementation authorization. The proposal does not change the fixed beta ledger, terminal delivery target or distribution authority. Existing approvals cannot be reused against a different graph checksum. Keep the original release path independent of client qualification and optional alerts.

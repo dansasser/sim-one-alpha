@@ -1,4 +1,4 @@
-import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
   createGoromboRuntimePaths,
@@ -8,15 +8,25 @@ import {
 export const githubPatEnvironmentKey = 'GITHUB_PERSONAL_ACCESS_TOKEN';
 export const githubPatFileEnvironmentKey = 'SIM_ONE_GITHUB_TOKEN_FILE';
 
-export function readGithubPat(
-  env: Record<string, unknown> = process.env,
-): string | undefined {
+export function readGithubPat(env: Record<string, unknown> = process.env): string | undefined {
   const value = env[githubPatEnvironmentKey];
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+// Only directories created by this process can be retired. No cleanup
+// target comes from an environment variable or a caller-supplied path.
+const temporary = new Map<string, string>();
+export async function releaseGithubCredential(env?: Record<string, string>) {
+  const key = env?.[githubPatFileEnvironmentKey];
+  const directory = key && temporary.get(key);
+  if (!key || !directory) return;
+  temporary.delete(key);
+  await rm(directory, { recursive: true, force: true });
+}
+
 export async function createGithubGitCredentialEnv(
   env: Record<string, unknown> = process.env,
+  ephemeral = false,
 ): Promise<Record<string, string>> {
   const token = readGithubPat(env);
   if (!token) {
@@ -27,30 +37,36 @@ export async function createGithubGitCredentialEnv(
     throw error;
   }
 
-  const runtimePaths = createGoromboRuntimePaths(
-    resolveGoromboRuntimeRoot({ env }),
-  );
-  const helperDirectory = resolve(runtimePaths.auth, 'github');
+  const runtimePaths = createGoromboRuntimePaths(resolveGoromboRuntimeRoot({ env }));
+  const root = resolve(runtimePaths.auth, 'github');
+  await mkdir(root, { recursive: true, mode: 0o700 });
+  const helperDirectory = ephemeral ? await mkdtemp(resolve(root, 'git-')) : root;
   const helperModule = resolve(helperDirectory, 'git-askpass.mjs');
   const helperCommand = resolve(helperDirectory, 'git-askpass.cmd');
   const tokenFile = resolve(helperDirectory, 'git-token');
 
-  await mkdir(helperDirectory, { recursive: true, mode: 0o700 });
-  await chmod(helperDirectory, 0o700);
-  await writeFile(helperModule, askpassModule, { mode: 0o700 });
-  await chmod(helperModule, 0o700);
-  await writeFile(tokenFile, `${token}\n`, { mode: 0o600 });
-  await chmod(tokenFile, 0o600);
+  if (ephemeral) temporary.set(tokenFile, helperDirectory);
+  try {
+    await mkdir(helperDirectory, { recursive: true, mode: 0o700 });
+    await chmod(helperDirectory, 0o700);
+    await writeFile(helperModule, askpassModule, { mode: 0o700 });
+    await chmod(helperModule, 0o700);
+    await writeFile(tokenFile, `${token}\n`, { mode: 0o600 });
+    await chmod(tokenFile, 0o600);
 
-  if (process.platform === 'win32') {
-    await writeFile(helperCommand, askpassCommand, { mode: 0o700 });
+    if (process.platform === 'win32') {
+      await writeFile(helperCommand, askpassCommand, { mode: 0o700 });
+    }
+
+    return {
+      GIT_ASKPASS: process.platform === 'win32' ? helperCommand : helperModule,
+      GIT_TERMINAL_PROMPT: '0',
+      [githubPatFileEnvironmentKey]: tokenFile,
+    };
+  } catch (error) {
+    await releaseGithubCredential({ [githubPatFileEnvironmentKey]: tokenFile });
+    throw error;
   }
-
-  return {
-    GIT_ASKPASS: process.platform === 'win32' ? helperCommand : helperModule,
-    GIT_TERMINAL_PROMPT: '0',
-    [githubPatFileEnvironmentKey]: tokenFile,
-  };
 }
 
 const askpassModule = `#!/usr/bin/env node

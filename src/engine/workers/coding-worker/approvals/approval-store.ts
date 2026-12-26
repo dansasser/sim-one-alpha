@@ -10,7 +10,7 @@ import type {
 
 export interface CodingApprovalStore {
   getRecord(requestId: string): Promise<CodingApprovalRecord | undefined>;
-  upsertRecord(record: CodingApprovalRecord): Promise<void>;
+  upsertRecord(record: CodingApprovalRecord, guard?: (current: CodingApprovalRecord | undefined) => void): Promise<void>;
   listRecords(taskId?: string): Promise<CodingApprovalRecord[]>;
 }
 
@@ -22,7 +22,8 @@ export class InMemoryCodingApprovalStore implements CodingApprovalStore {
     return record ? cloneRecord(record) : undefined;
   }
 
-  async upsertRecord(record: CodingApprovalRecord): Promise<void> {
+  async upsertRecord(record: CodingApprovalRecord, guard?: (current: CodingApprovalRecord | undefined) => void): Promise<void> {
+    guard?.(this.#records.get(record.request.id));
     this.#records.set(record.request.id, cloneRecord(record));
   }
 
@@ -48,10 +49,11 @@ export class JsonFileCodingApprovalStore implements CodingApprovalStore {
     });
   }
 
-  async upsertRecord(record: CodingApprovalRecord): Promise<void> {
+  async upsertRecord(record: CodingApprovalRecord, guard?: (current: CodingApprovalRecord | undefined) => void): Promise<void> {
     return this.#withFileLock(async () => {
       const records = await this.readRecords();
       const index = records.findIndex((entry) => entry.request.id === record.request.id);
+      guard?.(records[index]);
       if (index >= 0) {
         records[index] = cloneRecord(record);
       } else {

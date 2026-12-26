@@ -310,12 +310,15 @@ GOROMBO_APPROVAL_ROOT
 GITHUB_PERSONAL_ACCESS_TOKEN
 ```
 
-Approval records default to `<runtime-root>/approvals/`, outside the Coding
-Worker workspace. The official GitHub MCP reads
-`GITHUB_PERSONAL_ACCESS_TOKEN` only from the trusted gateway environment.
-General shell tools, model instructions, transcripts, and connector payloads do
-not receive it. Public GitHub HTTPS clone is attempted anonymously before a
-command-scoped credentialed retry.
+Approval records default to `<runtime-root>/approvals/` outside the workspace.
+
+1. On the computer and OS running the SIM-ONE gateway, check `gh auth status --hostname github.com`. For a WSL gateway run this inside WSL, even when the desktop runs on Windows.
+2. If needed, run `gh auth login --hostname github.com` yourself. Confirm the intended account and start or restart SIM-ONE. Never paste a credential into chat.
+3. Use the same Coding Worker from the TUI or desktop. Ask it to list issues on a repository your account can read. Writes still require action-specific approval.
+
+SIM-ONE uses the gateway user's local CLI account. It does not import ambient `GH_TOKEN` or `GITHUB_TOKEN`. When no signed-in CLI is available at startup, the optional `GITHUB_PERSONAL_ACCESS_TOKEN` in the private owner configuration enables the official GitHub MCP through Flue. A failed request never switches accounts automatically. Without authentication, public clones still work with local approval.
+
+GitHub HTTPS clones try anonymous access first. A scoped Git helper supplies private access only to approved Git commands. General shell tools, model instructions, transcripts, and connector payloads do not receive the account credential. The local Electron workbench uses the shared gateway for GitHub operations.
 
 ## Runtime Capabilities
 

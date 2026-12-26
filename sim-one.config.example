@@ -120,7 +120,7 @@ TELEGRAM_BOT_USERNAME=
 TELEGRAM_MENTION_PATTERNS=
 
 # GitHub
-# secret; fine-grained PAT required for Coding Worker GitHub operations
+# secret; optional fine-grained PAT fallback when the gateway has no signed-in gh
 GITHUB_PERSONAL_ACCESS_TOKEN=
 
 # RunPod chat and image generation
