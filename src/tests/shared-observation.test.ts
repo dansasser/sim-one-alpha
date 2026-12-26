@@ -30,6 +30,17 @@ function project(snapshot: FlueConversationSnapshot, generation = 1) {
   return publicWindow(session, page, [snapshot], generation);
 }
 
+test('a trusted coding disposition supersedes unsupported output, including on replay', () => {
+  const snapshot = fixture('I found 15 files in /tmp');
+  const summary = 'Directory listing failed because the workspace was unavailable.';
+  snapshot.messages[0]!.parts.push({ type: 'data-coding-disposition',
+    data: { status: 'failed', summary, taskId: 'private-task', raw: 'private error' } });
+  const read = project(snapshot);
+  assert.equal(read.exchanges[0]?.assistant?.text, summary);
+  assert.deepEqual(project(snapshot), read);
+  assert.doesNotMatch(JSON.stringify(read), /private|15 files/);
+});
+
 test('replayed windows are stable and new generations, incarnations and offsets invalidate the checkpoint', () => {
   const snapshot = fixture();
   const value = project(snapshot);

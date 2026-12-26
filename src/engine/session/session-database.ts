@@ -125,6 +125,7 @@ export interface SessionNormalizedMessageRecord {
   sessionId: string;
   event: NormalizedMessageEvent;
   delivery: AgentDeliveryReference;
+  admissionFailed?: true;
   legacyDeliveryId?: string;
 }
 
@@ -826,8 +827,13 @@ export class GoromboSessionDatabase {
         `SELECT event_id, session_id, connector, message_kind, text, received_at, actor_id,
                 actor_display_name, conversation_id, thread_id, client_id, project_id,
                 workflow, task, delivery_kind, delivery_id, delivery_submission_id,
-                delivery_instance_id, delivery_uid, delivery_stream_url, delivery_offset, accepted_at
-         FROM normalized_message_events
+                delivery_instance_id, delivery_uid, delivery_stream_url, delivery_offset, accepted_at,
+                EXISTS (
+                  SELECT 1 FROM session_turns t
+                  WHERE t.event = input.event_id AND t.session = input.session_id
+                    AND t.submission IS NULL AND t.state = 'failed'
+                ) AS admission_failed
+         FROM normalized_message_events AS input
          WHERE session_id = ?
            AND delivery_kind = 'direct-agent'
            AND (
@@ -2081,6 +2087,7 @@ function toSessionNormalizedMessageRecord(row: NormalizedMessageEventRow): Sessi
   return {
     sessionId: row.session_id ?? '',
     event: toNormalizedMessageEvent(row),
+    ...(row.admission_failed === 1 && !delivery.submissionId ? { admissionFailed: true as const } : {}),
     delivery,
     ...(typeof row.delivery_id === 'string' ? { legacyDeliveryId: row.delivery_id } : {}),
   };
@@ -2182,6 +2189,7 @@ interface ImageArtifactRow {
 }
 
 interface NormalizedMessageEventRow {
+  admission_failed?: number;
   event_id: string;
   session_id: string | null;
   connector: string;

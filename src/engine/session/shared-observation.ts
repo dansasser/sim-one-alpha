@@ -44,6 +44,7 @@ export function publicWindow(
   const steps = new Map<string, string[]>();
   const previews = new Map<string, string>();
   const summaries = new Map<string, string>();
+  const codingOutcomes = new Map<string, string>();
   const finalText = new Map<string, string>();
   for (const snapshot of snapshots) for (const message of snapshot.messages) {
     if (!message.submissionId || message.role !== 'assistant' || message.purpose !== 'assistant' || message.display !== 'visible') continue;
@@ -83,6 +84,17 @@ export function publicWindow(
         }
         continue;
       }
+      if (part.type === 'data-coding-disposition') {
+        // This writer receives a public result from the worker's verification
+        // path. Never substitute a model's account of an unsuccessful tool.
+        const result = part.data as { status?: unknown; summary?: unknown } | null;
+        if (result && typeof result.status === 'string' &&
+            ['blocked', 'awaiting_approval', 'failed', 'cloned'].includes(result.status) &&
+            typeof result.summary === 'string' && result.summary.trim()) {
+          codingOutcomes.set(submission, result.summary.trim().slice(0, 2000));
+        }
+        continue;
+      }
       if (part.type === 'data-reasoning-summary') {
         // Opt-in display contract for a provider summary. Never copy a reasoning part.
         const summary = part.data as { visibility?: unknown; text?: unknown } | null;
@@ -118,22 +130,24 @@ export function publicWindow(
     const settled = settlements.get(row.submissionId);
     const complete = settled?.outcome === 'completed';
     const failed = row.status === 'failed' || settled?.outcome === 'aborted' || settled?.outcome === 'failed';
-    const final = answer && finalText.get(answer.id);
+    const verified = codingOutcomes.get(row.submissionId);
+    const final = verified ?? (answer && finalText.get(answer.id));
+    const answerId = answer?.id ?? (verified ? 'coding:' + row.submissionId : undefined);
     const empty = complete && row.prompt?.visibility === 'user' && !final?.trim();
-    const show = complete && !failed && answer && final && !answers.has(answer.id);
-    if (show) answers.add(answer.id);
+    const show = complete && !failed && answerId && final && !answers.has(answerId);
+    if (show) answers.add(answerId);
     return {
       id: row.id, status: empty || failed ? 'failed' : complete ? 'completed' : 'running',
       ...(row.prompt?.visibility === 'user' ? { startedAt: row.prompt.receivedAt } : {}),
-      ...(!settled && !failed && row.prompt?.visibility === 'user' && previews.get(row.submissionId)
-        ? { preview: previews.get(row.submissionId) } : {}),
+      ...(!settled && !failed && row.prompt?.visibility === 'user' && (verified || previews.get(row.submissionId))
+        ? { preview: verified ?? previews.get(row.submissionId) } : {}),
       ...(summaries.has(row.submissionId) ? { summary: summaries.get(row.submissionId) } : {}),
       ...(steps.has(row.submissionId) ? { progress: steps.get(row.submissionId) } : {}),
       ...(failed ? { reason: 'SIM-ONE could not finish this turn.' } : {}),
       ...(settled?.outcome === 'aborted' ? { reason: 'Turn stopped.' } : {}),
       ...(empty ? { reason: 'No answer was returned.' } : {}),
       ...(row.prompt?.visibility === 'user' ? { prompt: { id: row.prompt.id, text: row.prompt.text } } : {}),
-      ...(show ? { assistant: { id: answer.id, text: final } } : {}),
+      ...(show ? { assistant: { id: answerId, text: final } } : {}),
     };
   });
   const positions = snapshots.map(s => [s.conversationId, s.incarnation, s.offset]);

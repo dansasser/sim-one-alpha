@@ -11,6 +11,8 @@ import { requireApiSecret } from '../api/middleware/api-secret.js';
 import { normalizeWebApiMessage } from '../api/connectors/web-api.js';
 import { goromboPersistenceRuntime } from '../db.js';
 import { GoromboSessionDatabase } from '../engine/session/session-database.js';
+import { loadSessionTranscriptPage } from '../engine/session/session-transcript.js';
+import { publicWindow } from '../engine/session/shared-observation.js';
 
 const owner = { actorId: 'owner', conversationId: 'conversation', threadId: 'thread' };
 const host = { API_SECRET: 'local-fixture', incoming: { socket: { remoteAddress: '127.0.0.1' } } };
@@ -86,6 +88,31 @@ test('an empty child inherits the approved project across restart, rotation and 
   message(child, 'other');
   assert.equal(db.grants.authorizeById(next.grantId, 'changed', child), undefined);
   assert.equal(db.grants.resolve(next.token, 'changed', child), null);
+});
+
+test('failed desktop admission survives reopening without a Flue receipt or settlement', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'admission-'));
+  const path = join(dir, 'sessions.sqlite');
+  let db = new GoromboSessionDatabase(path);
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  const id = db.createChatSession({ ...owner, origin: 'tui' }).sessionId;
+  const session = { id, projectId: 'default' };
+  const event = normalizeWebApiMessage({ ...owner, connector: 'tui', text: 'test' });
+  db.turns.reserve({ session: id, intent: randomUUID(), digest: 'digest', event: event.id,
+    generation: 0, instance: id, grantId: 'test', submission: null, state: 'reserved', model: 'test' },
+    () => db.recordNormalizedMessageEvent({ sessionId: id, event, deliveryKind: 'direct-agent' }));
+  const read = async () => publicWindow(session, await loadSessionTranscriptPage({
+    session, sessionDatabase: db, generations: [], snapshots: [], limit: 20,
+  }), [], 0);
+  const pending = await read();
+  assert.equal(pending.exchanges[0]?.status, 'running');
+  assert.ok(db.turns.transition(event.id, 'failed', 'reserved'));
+  db.close();
+  db = new GoromboSessionDatabase(path);
+  const failed = await read();
+  assert.equal(failed.exchanges[0]?.status, 'failed');
+  assert.equal(failed.exchanges[0]?.assistant, undefined);
+  assert.notEqual(failed.cursor, pending.cursor);
 });
 
 test('original event identity is mandatory and mixed projects fail closed', t => {

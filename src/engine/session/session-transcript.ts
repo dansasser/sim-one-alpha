@@ -238,6 +238,7 @@ function buildTranscriptEntries(
         prompt: publicPrompt,
         assistant,
         settlement,
+        admissionFailed: prompt.admissionFailed,
       }),
     });
   }
@@ -302,6 +303,7 @@ function buildTranscriptEntries(
 }
 
 function createExchange(input: {
+  admissionFailed?: boolean;
   submissionId: string;
   prompt?: ChatTranscriptPrompt;
   assistant?: FlueConversationMessage;
@@ -312,7 +314,7 @@ function createExchange(input: {
   const assistantCompleted = input.assistant?.parts.some(
     (part) => part.type === 'text' && part.state === 'done' && part.text.length > 0,
   ) ?? false;
-  const status = input.settlement?.outcome === 'failed' || input.settlement?.outcome === 'aborted'
+  const status = input.admissionFailed || input.settlement?.outcome === 'failed' || input.settlement?.outcome === 'aborted'
     ? 'failed'
     : input.settlement?.outcome === 'completed' || assistantCompleted
       ? 'completed'
