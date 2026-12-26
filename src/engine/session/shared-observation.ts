@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createFlueClient } from '@flue/sdk';
-import { agentConversationUrl, type FlueConversationSnapshot } from './flue-conversation.js';
+import { agentConversationUrl, readCodingOutcome, type FlueConversationSnapshot } from './flue-conversation.js';
 import type { FlueConversationRequester } from './flue-conversation-loader.js';
 import type { ChatTranscriptPage } from './session-transcript.js';
 
@@ -48,6 +48,8 @@ export function publicWindow(
   const finalText = new Map<string, string>();
   for (const snapshot of snapshots) for (const message of snapshot.messages) {
     if (!message.submissionId || message.role !== 'assistant' || message.purpose !== 'assistant' || message.display !== 'visible') continue;
+    const outcome = readCodingOutcome(message);
+    if (outcome) codingOutcomes.set(message.submissionId, outcome);
     // A single Flue message can include narration, a tool and a final response.
     // Flue can emit a second answer after verification. The last completed
     // text block owns the final reply. Deltas within it have already been folded.
@@ -81,17 +83,6 @@ export function publicWindow(
         if (!items.includes('Session instructions loaded') && items.length < 48) {
           items.unshift('Session instructions loaded');
           steps.set(submission, items);
-        }
-        continue;
-      }
-      if (part.type === 'data-coding-disposition') {
-        // This writer receives a public result from the worker's verification
-        // path. Never substitute a model's account of an unsuccessful tool.
-        const result = part.data as { status?: unknown; summary?: unknown } | null;
-        if (result && typeof result.status === 'string' &&
-            ['blocked', 'awaiting_approval', 'failed', 'cloned'].includes(result.status) &&
-            typeof result.summary === 'string' && result.summary.trim()) {
-          codingOutcomes.set(submission, result.summary.trim().slice(0, 2000));
         }
         continue;
       }
@@ -130,7 +121,7 @@ export function publicWindow(
     const settled = settlements.get(row.submissionId);
     const complete = settled?.outcome === 'completed';
     const failed = row.status === 'failed' || settled?.outcome === 'aborted' || settled?.outcome === 'failed';
-    const verified = codingOutcomes.get(row.submissionId);
+    const verified = codingOutcomes.get(settled?.answeredBySubmissionId ?? row.submissionId);
     const final = verified ?? (answer && finalText.get(answer.id));
     const answerId = answer?.id ?? (verified ? 'coding:' + row.submissionId : undefined);
     const empty = complete && row.prompt?.visibility === 'user' && !final?.trim();

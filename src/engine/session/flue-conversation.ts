@@ -85,6 +85,22 @@ export function readMessageText(message: FlueConversationMessage): string {
     .join('');
 }
 
+// Use only the orchestrator's recorded result for this submission. A later
+// text block may narrate a successful action even after a tool failed.
+export function readCodingOutcome(message: FlueConversationMessage): string | undefined {
+  if (message.role !== 'assistant' || message.purpose !== 'assistant' || message.display !== 'visible') return;
+  const recorded = (value: unknown) => {
+    if (!isRecord(value) || typeof value.status !== 'string' ||
+        !['blocked', 'awaiting_approval', 'failed', 'cloned'].includes(value.status) ||
+        typeof value.summary !== 'string' || !value.summary.trim()) return;
+    return value.summary.trim().slice(0, 2_000);
+  };
+  const part = message.parts.findLast(item => item.type === 'data-coding-disposition');
+  const summary = part?.type === 'data-coding-disposition' ? recorded(part.data) : undefined;
+  const metadata = message.metadata?.simOne;
+  return summary ?? (isRecord(metadata) ? recorded(metadata.codingDisposition) : undefined);
+}
+
 export function estimateConversationTokens(snapshots: readonly FlueConversationSnapshot[]): number {
   return snapshots.reduce(
     (total, snapshot) => total + snapshot.messages.reduce(

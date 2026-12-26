@@ -9,6 +9,7 @@ import type {
 } from './session-database.js';
 import {
   agentConversationUrl,
+  readCodingOutcome,
   readMessageText,
   type FlueConversationMessage,
   type FlueConversationPart,
@@ -191,6 +192,7 @@ function buildTranscriptEntries(
     generations.map((generation) => generation.compactionSubmissionId).filter(isString),
   );
   const assistantBySubmission = new Map<string, FlueConversationMessage>();
+  const codingOutcomes = new Map<string, string>();
   const settlementBySubmission = new Map<string, FlueConversationSnapshot['settlements'][number]>();
   const assistantSequence = new Map<string, number>();
   let sequence = 0;
@@ -209,6 +211,8 @@ function buildTranscriptEntries(
         continue;
       }
       assistantBySubmission.set(message.submissionId, message);
+      const outcome = readCodingOutcome(message);
+      if (outcome) codingOutcomes.set(message.submissionId, outcome);
       assistantSequence.set(message.submissionId, sequence++);
     }
   }
@@ -238,6 +242,7 @@ function buildTranscriptEntries(
         prompt: publicPrompt,
         assistant,
         settlement,
+        codingOutcome: codingOutcomes.get(answerSubmissionId ?? submissionId),
         admissionFailed: prompt.admissionFailed,
       }),
     });
@@ -264,6 +269,7 @@ function buildTranscriptEntries(
       exchange: createExchange({
         submissionId,
         assistant,
+        codingOutcome: codingOutcomes.get(submissionId),
         settlement: settlementBySubmission.get(submissionId),
       }),
     });
@@ -303,6 +309,7 @@ function buildTranscriptEntries(
 }
 
 function createExchange(input: {
+  codingOutcome?: string;
   admissionFailed?: boolean;
   submissionId: string;
   prompt?: ChatTranscriptPrompt;
@@ -310,7 +317,7 @@ function createExchange(input: {
   settlement?: FlueConversationSnapshot['settlements'][number];
 }): ChatTranscriptExchange {
   const activities = input.assistant ? projectActivities(input.assistant) : [];
-  const text = input.assistant ? readMessageText(input.assistant) : '';
+  const text = input.codingOutcome ?? (input.assistant ? readMessageText(input.assistant) : '');
   const assistantCompleted = input.assistant?.parts.some(
     (part) => part.type === 'text' && part.state === 'done' && part.text.length > 0,
   ) ?? false;

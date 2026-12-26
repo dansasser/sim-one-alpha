@@ -39,6 +39,24 @@ test('a trusted coding disposition supersedes unsupported output, including on r
   assert.equal(read.exchanges[0]?.assistant?.text, summary);
   assert.deepEqual(project(snapshot), read);
   assert.doesNotMatch(JSON.stringify(read), /private|15 files/);
+  assert.equal(projectSessionTranscript({ session, prompts: [], snapshots: [snapshot] })
+    .exchanges[0]?.assistant?.text, summary);
+});
+
+test('restored outcomes survive later narration and joined prompts without affecting another turn', () => {
+  const snapshot = fixture('made up');
+  const summary = 'No files verified.';
+  const original = snapshot.messages[0]!;
+  snapshot.messages.unshift({ ...original, id: 'earlier', parts: [],
+    metadata: { simOne: { codingDisposition: { status: 'blocked', summary, taskId: 'private' } } } });
+  snapshot.messages.push({ ...original, id: 'unrelated', submissionId: 'next',
+    parts: [{ type: 'text', state: 'done', text: 'separate' }] });
+  snapshot.settlements.unshift({ submissionId: 'joined', answeredBySubmissionId: 'first', outcome: 'completed' });
+  snapshot.settlements.push({ submissionId: 'next', outcome: 'completed' });
+  const answers = project(snapshot).exchanges.flatMap(row => row.assistant?.text ?? []);
+  assert.deepEqual(answers, [summary, 'separate']);
+  const page = projectSessionTranscript({ session, prompts: [], snapshots: [snapshot] });
+  assert.deepEqual(page.exchanges.map(row => row.assistant?.text), [summary, 'separate']);
 });
 
 test('replayed windows are stable and new generations, incarnations and offsets invalidate the checkpoint', () => {
