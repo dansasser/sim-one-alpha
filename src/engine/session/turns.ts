@@ -7,6 +7,20 @@ export interface Turn {
   grantId: string; submission: string | null; state: TurnState; model: string;
 }
 
+export interface ApprovalBinding {
+  sourceEvent: string;
+  requestId: string;
+  revision: string;
+}
+
+export interface ApprovalContinuation extends ApprovalBinding {
+  session: string;
+  intent: string;
+  grantId: string;
+  event: string | null;
+  state: 'waiting' | 'admitted' | 'cancelled' | 'revoked' | 'expired' | 'stale';
+}
+
 const active = "state IN ('reserved','running','stopping','uncertain')";
 export const fingerprint = (text: string) => createHash('sha256').update(text).digest('hex');
 
@@ -20,7 +34,16 @@ export class SessionTurns {
       generation INTEGER NOT NULL, instance TEXT NOT NULL, grantId TEXT NOT NULL,
       submission TEXT, state TEXT NOT NULL, model TEXT NOT NULL,
       PRIMARY KEY(session, intent));
-      CREATE UNIQUE INDEX IF NOT EXISTS one_active_turn ON session_turns(session) WHERE ` + active);
+      CREATE UNIQUE INDEX IF NOT EXISTS one_active_turn ON session_turns(session) WHERE ${active};
+      CREATE TABLE IF NOT EXISTS session_approval_continuations (
+        requestId TEXT PRIMARY KEY, revision TEXT NOT NULL,
+        session TEXT NOT NULL REFERENCES chat_sessions(session_id) ON DELETE CASCADE,
+        sourceEvent TEXT NOT NULL REFERENCES session_turns(event) ON DELETE CASCADE,
+        grantId TEXT NOT NULL, intent TEXT NOT NULL, state TEXT NOT NULL,
+        event TEXT UNIQUE REFERENCES session_turns(event) ON DELETE CASCADE,
+        UNIQUE(session, intent));
+      CREATE UNIQUE INDEX IF NOT EXISTS one_waiting_approval
+        ON session_approval_continuations(session) WHERE state = 'waiting';`);
   }
 
   get(session: string, intent: string) {
@@ -38,17 +61,68 @@ export class SessionTurns {
       .get(session) as unknown as Turn | undefined;
   }
 
-  reserve(turn: Turn, save: () => void) {
+  // Only an active, server-created continuation may supply authority to a worker.
+  // A chat message or a user-provided request ID cannot create this relationship.
+  approvalFor(event: string): ApprovalBinding | undefined {
+    const row = this.db.prepare(`SELECT a.sourceEvent, a.requestId, a.revision
+      FROM session_approval_continuations a JOIN session_turns t ON t.event = a.event
+      WHERE a.event = ? AND a.state = 'admitted' AND t.state IN ('reserved','running')
+        AND a.session = t.session AND a.intent = t.intent AND a.grantId = t.grantId`).get(event);
+    return row ? { sourceEvent: String(row.sourceEvent), requestId: String(row.requestId),
+      revision: String(row.revision) } : undefined;
+  }
+
+  continuation(requestId: string) {
+    return this.db.prepare('SELECT * FROM session_approval_continuations WHERE requestId = ?')
+      .get(requestId) as unknown as ApprovalContinuation | undefined;
+  }
+
+  waiting(session?: string) {
+    return this.db.prepare("SELECT * FROM session_approval_continuations WHERE state = 'waiting'" +
+      (session ? ' AND session = ?' : '')).all(...(session ? [session] : [])) as unknown as ApprovalContinuation[];
+  }
+
+  // Called under the approval store's compare-and-set lock, before its atomic
+  // replacement. A crash here leaves an inert intent. Recovery requires the
+  // matching persisted decision from the same grant, including its exact UUID.
+  prepareApproval(input: Omit<ApprovalContinuation, 'event' | 'state'>) {
+    if (this.get(input.session, input.intent)) throw Error('Approval intent already used.');
+    this.db.prepare(`INSERT INTO session_approval_continuations
+      (requestId, revision, session, sourceEvent, grantId, intent, state) VALUES (?, ?, ?, ?, ?, ?, 'waiting')`)
+      .run(input.requestId, input.revision, input.session, input.sourceEvent, input.grantId, input.intent);
+  }
+
+  endWaiting(input: ApprovalContinuation, state: 'cancelled' | 'expired' | 'revoked' | 'stale' | 'uncommitted') {
+    const operation = state === 'uncommitted' ? 'DELETE FROM session_approval_continuations'
+      : 'UPDATE session_approval_continuations SET state = ?';
+    this.db.prepare(operation + " WHERE requestId = ? AND intent = ? AND state = 'waiting'")
+      .run(...(state === 'uncommitted' ? [] : [state]), input.requestId, input.intent);
+  }
+
+  reserve(turn: Turn, save: () => void, continuation?: ApprovalContinuation) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const prior = this.get(turn.session, turn.intent);
       if (prior) return prior.digest === turn.digest && prior.grantId === turn.grantId ? prior : 'conflict';
       if (this.pending(turn.session).length) return 'busy';
+      const waiting = this.waiting(turn.session)[0];
+      if (waiting || continuation) {
+        if (!waiting || !continuation || waiting.requestId !== continuation.requestId ||
+            waiting.revision !== continuation.revision || waiting.intent !== turn.intent ||
+            waiting.grantId !== turn.grantId || waiting.sourceEvent !== continuation.sourceEvent) return 'busy';
+        const source = this.last(turn.session);
+        if (source?.event !== waiting.sourceEvent || source.state !== 'completed' ||
+            source.instance !== turn.instance || source.generation !== turn.generation) return 'conflict';
+      }
       this.db.prepare(`INSERT INTO session_turns
         (session,intent,digest,event,generation,instance,grantId,state,model)
         VALUES (?,?,?,?,?,?,?,?,?)`).run(turn.session, turn.intent, turn.digest, turn.event,
           turn.generation, turn.instance, turn.grantId, turn.state, turn.model);
       save();
+      if (waiting) {
+        this.db.prepare(`UPDATE session_approval_continuations SET state = 'admitted', event = ?
+          WHERE requestId = ? AND state = 'waiting'`).run(turn.event, waiting.requestId);
+      }
       this.db.exec('COMMIT');
       return turn;
     } finally {
