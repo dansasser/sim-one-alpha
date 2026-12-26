@@ -117,6 +117,25 @@ test('a thrown or unsuccessful shell call suppresses invented worker output and 
   }
 });
 
+test('streamed provider reads count as one model turn, and valid tools reset the attempt budget', async () => {
+  const { run, outcomes, record } = delegated();
+  const inspect = run.wrap(defineTool({ name: 'coding_repo_list_files', description: 'inspect',
+    run: () => JSON.stringify({ files: ['fixture.js'] }) }));
+  await interceptCodingTask({ type: 'tool', toolName: 'task', toolCallId: 'parent' }, {}, async () => {
+    bindCodingRun(run);
+    return interceptCodingTask({ type: 'task', taskId: 'child' }, { conversationId: 'child' }, async () => {
+      for (let i = 0; i < 6; i++) {
+        for (let part = 0; part < 80; part++) {
+          await interceptCodingTask({ type: 'model', turnId: String(i) }, {}, async () => undefined);
+        }
+        if (i === 2) await runToolDirect(inspect, {});
+      }
+    });
+  });
+  assert.equal((await record())?.status, 'completed');
+  assert.deepEqual(outcomes, []);
+});
+
 test('validation-only turns and cancellation between tools leave a terminal record', async () => {
   for (const cancel of [false, true]) {
     const { run, outcomes, record } = delegated();
