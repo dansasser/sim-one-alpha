@@ -171,11 +171,18 @@ test('recovery needs the durable matching decision, never an uncommitted intent'
   const prepared = { session: f.session, sourceEvent: f.source, grantId: f.owner.grantId,
     requestId: f.request.id, intent: f.approve.intent, revision: f.approve.revision };
   db.turns.prepareApproval(prepared);
+  const firstAttempt = db.turns.continuation(f.request.id)!;
   f.restart();
   assert.equal((await f.status()).actions[0].status, 'pending');
   assert.equal(f.dispatched.length, 1);
   assert.equal(db.turns.continuation(f.request.id), undefined);
   db.turns.prepareApproval(prepared);
+  const retry = db.turns.continuation(f.request.id)!;
+  assert.notEqual(firstAttempt.attempt, retry.attempt);
+  // A second recovery reader returns after the identical intent was retried.
+  db.turns.endWaiting(firstAttempt, 'uncommitted');
+  db.turns.endWaiting(firstAttempt, 'cancelled');
+  assert.equal(db.turns.continuation(f.request.id)?.state, 'waiting');
   const actor = 'desktop:' + f.owner.grantId;
   await f.service.recordDecision({ requestId: f.request.id, approved: true, decidedBy: actor,
     principal: { id: actor, roles: ['operator'] }, reason: 'resume:' + f.approve.intent });

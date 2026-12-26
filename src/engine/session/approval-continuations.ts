@@ -67,7 +67,7 @@ export async function reconcileApproval(db: GoromboSessionDatabase, pending: App
   const { sourceEvent, requestId, session, revision, intent, grantId } = pending;
   const record = await createSharedCodingApprovalService(env).getRecord(requestId);
   const saved = db.turns.continuation(requestId);
-  if (saved?.state !== 'waiting' || saved.intent !== intent || saved.grantId !== grantId) return;
+  if (saved?.state !== 'waiting' || saved.attempt !== pending.attempt || saved.intent !== intent || saved.grantId !== grantId) return;
   const end = (state: Parameters<typeof db.turns.endWaiting>[1]) => db.turns.endWaiting(pending, state);
   if (record?.status === 'pending' || !record) return end('uncommitted');
   if (record.status === 'expired' || isExpired(record.request)) return end('expired');

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
 export type TurnState = 'reserved' | 'running' | 'stopping' | 'completed' | 'failed' | 'stopped' | 'uncertain';
@@ -14,6 +14,7 @@ export interface ApprovalBinding {
 }
 
 export interface ApprovalContinuation extends ApprovalBinding {
+  attempt: string | null;
   session: string;
   intent: string;
   grantId: string;
@@ -36,7 +37,7 @@ export class SessionTurns {
       PRIMARY KEY(session, intent));
       CREATE UNIQUE INDEX IF NOT EXISTS one_active_turn ON session_turns(session) WHERE ${active};
       CREATE TABLE IF NOT EXISTS session_approval_continuations (
-        requestId TEXT PRIMARY KEY, revision TEXT NOT NULL,
+        requestId TEXT PRIMARY KEY, revision TEXT NOT NULL, attempt TEXT,
         session TEXT NOT NULL REFERENCES chat_sessions(session_id) ON DELETE CASCADE,
         sourceEvent TEXT NOT NULL REFERENCES session_turns(event) ON DELETE CASCADE,
         grantId TEXT NOT NULL, intent TEXT NOT NULL, state TEXT NOT NULL,
@@ -44,6 +45,9 @@ export class SessionTurns {
         UNIQUE(session, intent));
       CREATE UNIQUE INDEX IF NOT EXISTS one_waiting_approval
         ON session_approval_continuations(session) WHERE state = 'waiting';`);
+    if (!this.db.prepare('PRAGMA table_info(session_approval_continuations)').all().some(col => col.name === 'attempt')) {
+      this.db.exec('ALTER TABLE session_approval_continuations ADD COLUMN attempt TEXT');
+    }
   }
 
   get(session: string, intent: string) {
@@ -85,18 +89,20 @@ export class SessionTurns {
   // Called under the approval store's compare-and-set lock, before its atomic
   // replacement. A crash here leaves an inert intent. Recovery requires the
   // matching persisted decision from the same grant, including its exact UUID.
-  prepareApproval(input: Omit<ApprovalContinuation, 'event' | 'state'>) {
+  prepareApproval(input: Omit<ApprovalContinuation, 'event' | 'state' | 'attempt'>) {
     if (this.get(input.session, input.intent)) throw Error('Approval intent already used.');
     this.db.prepare(`INSERT INTO session_approval_continuations
-      (requestId, revision, session, sourceEvent, grantId, intent, state) VALUES (?, ?, ?, ?, ?, ?, 'waiting')`)
-      .run(input.requestId, input.revision, input.session, input.sourceEvent, input.grantId, input.intent);
+      (requestId, revision, session, sourceEvent, grantId, intent, attempt, state) VALUES (?, ?, ?, ?, ?, ?, ?, 'waiting')`)
+      .run(input.requestId, input.revision, input.session, input.sourceEvent, input.grantId, input.intent, randomUUID());
   }
 
   endWaiting(input: ApprovalContinuation, state: 'cancelled' | 'expired' | 'revoked' | 'stale' | 'uncommitted') {
     const operation = state === 'uncommitted' ? 'DELETE FROM session_approval_continuations'
       : 'UPDATE session_approval_continuations SET state = ?';
-    this.db.prepare(operation + " WHERE requestId = ? AND intent = ? AND state = 'waiting'")
-      .run(...(state === 'uncommitted' ? [] : [state]), input.requestId, input.intent);
+    // A slow recovery read may refer to a rolled-back attempt of the same
+    // intent. It must never delete or cancel the owner's subsequent retry.
+    this.db.prepare(operation + " WHERE requestId = ? AND intent = ? AND attempt IS ? AND state = 'waiting'")
+      .run(...(state === 'uncommitted' ? [] : [state]), input.requestId, input.intent, input.attempt);
   }
 
   reserve(turn: Turn, save: () => void, continuation?: ApprovalContinuation) {
@@ -107,7 +113,7 @@ export class SessionTurns {
       if (this.pending(turn.session).length) return 'busy';
       const waiting = this.waiting(turn.session)[0];
       if (waiting || continuation) {
-        if (!waiting || !continuation || waiting.requestId !== continuation.requestId ||
+        if (!waiting || !continuation || waiting.requestId !== continuation.requestId || waiting.attempt !== continuation.attempt ||
             waiting.revision !== continuation.revision || waiting.intent !== turn.intent ||
             waiting.grantId !== turn.grantId || waiting.sourceEvent !== continuation.sourceEvent) return 'busy';
         const source = this.last(turn.session);
