@@ -1,0 +1,119 @@
+// Run beside the installed adapter in the pinned Pi Kit backend's Vitest suite.
+import { EventType } from '@ag-ui/client';
+import { EventSchemas } from '@ag-ui/core/schemas';
+import { firstValueFrom, toArray } from 'rxjs';
+import { afterEach, expect, it, vi } from 'vitest';
+import { SimOneEngine } from './sim-one-engine';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+function fixture(ownerDecisions = true) {
+  vi.stubEnv('PI_KIT_TOKEN', 'local-fixture-only');
+  vi.stubEnv('PI_KIT_PORT', '12345');
+  const engine = new SimOneEngine({
+    gateway: 'http://127.0.0.1:12345', grant: 'simone_session_' + 'a'.repeat(43), cwd: 'scope', ownerDecisions,
+  });
+  const action = {
+    id: 'request', revision: 'a'.repeat(64), status: 'pending', source: 'original', type: 'repo.clone',
+    summary: 'Clone repository', target: 'repos/demo', remote: 'https://example.invalid/demo.git',
+    project: 'project', risk: 'Network and files', canResume: true,
+    expires: new Date(Date.now() + 60000).toISOString(),
+  };
+  const posted: Record<string, unknown>[] = [];
+  const fetch = vi.fn(async (url: string, init: RequestInit) => {
+    if (url.includes('/observe?')) return Response.json({
+      cursor: 'cursor', page: {}, exchanges: [{ status: 'completed', prompt: { id: 'original', text: 'Review' },
+        assistant: { id: 'answer', text: 'Approval required.' } }],
+    });
+    if (url.endsWith('/status')) return Response.json({ permissions: ['send', 'decide'], actions: [action] });
+    if (url.endsWith('/decision')) {
+      const body = JSON.parse(String(init.body));
+      posted.push(body);
+      action.status = body.cancelled ? 'cancelled' : body.approved ? 'approved' : 'denied';
+      if (body.resume) Object.assign(action, { continuation: { state: 'completed', execution: 'cloned' } });
+      return Response.json({ approved: body.approved });
+    }
+    throw Error('Unexpected request');
+  });
+  vi.stubGlobal('fetch', fetch);
+  const connect = () => firstValueFrom(engine.connect({ threadId: 'thread' } as never).pipe(toArray()));
+  const answer = (interruptId: string, value?: string, threadId = 'thread') =>
+    firstValueFrom(engine.run({ threadId, input: { threadId, runId: 'resume', messages: [], resume: [
+      value ? { interruptId, status: 'resolved', payload: { value } } : { interruptId, status: 'cancelled' },
+    ] } } as never).pipe(toArray()));
+  return { engine, action, connect, answer, posted, fetch };
+}
+
+it('presents the full review and consumes one thread-bound decision without replaying the prompt', async () => {
+  const f = fixture();
+  const events = await f.connect();
+  const dialog = f.engine.state('thread').dialogs[0];
+  expect(EventSchemas.safeParse(events.at(-1)).success).toBe(true);
+  expect(events.at(-1)).toMatchObject({ type: EventType.RUN_FINISHED,
+    outcome: { type: 'interrupt', interrupts: [{ id: dialog.id, reason: 'pi.ui.select' }] } });
+  expect(dialog.request.options).toEqual(['Deny', 'Allow once and continue']);
+  for (const value of [f.action.target, f.action.remote, f.action.revision, f.action.expires, 'project', 'thread'])
+    expect(dialog.request.message).toContain(value);
+  expect((await f.answer(dialog.id, 'Allow once and continue', 'other')).at(-1)?.type).toBe(EventType.RUN_ERROR);
+  const result = await f.answer(dialog.id, 'Allow once and continue');
+  expect(JSON.stringify(result)).toContain('confirmed the repository clone');
+  expect(f.posted).toEqual([{ request: f.action.id, revision: f.action.revision, approved: true, resume: true,
+    intent: expect.any(String) }]);
+  expect(f.engine.state('thread').dialogs).toHaveLength(0);
+  expect((await f.answer(dialog.id, 'Allow once and continue')).at(-1)?.type).toBe(EventType.RUN_ERROR);
+  expect(f.posted).toHaveLength(1);
+});
+
+it('distinguishes cancellation, denial and an expired prompt, with no implied approval', async () => {
+  for (const choice of ['deny', 'cancel', 'expire']) {
+    const f = fixture();
+    if (choice === 'expire') f.action.expires = new Date(Date.now() - 10).toISOString();
+    await f.connect();
+    const dialog = f.engine.state('thread').dialogs[0];
+    if (choice === 'expire') f.action.status = 'expired';
+    const result = await f.answer(dialog.id, choice === 'deny' ? 'Deny' : undefined);
+    expect(f.posted).toHaveLength(choice === 'expire' ? 0 : 1);
+    if (choice !== 'expire') expect(f.posted[0].approved).toBe(false);
+    expect(JSON.stringify(result)).toContain(choice === 'deny' ? 'denied' : choice === 'cancel' ? 'cancelled' : 'expired');
+  }
+});
+
+it('keeps ordinary bindings free of decision details and refuses workspace drift', async () => {
+  const f = fixture(false);
+  await f.connect();
+  expect(f.engine.state('thread').dialogs).toHaveLength(0);
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+  await expect(f.engine.create('other')).rejects.toMatchObject({ status: 400 });
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+});
+
+it('does not direct a stale or duplicate stop to a different turn', async () => {
+  const f = fixture();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const stops: unknown[] = [];
+  f.fetch.mockImplementation(async (url, init) => {
+    if (url.endsWith('/turns')) return Response.json({ receipt: 'original', generation: 0, state: 'running' });
+    if (url.endsWith('/stop')) {
+      stops.push(JSON.parse(String(init.body)));
+      return Response.json({ error: 'Turn changed.' }, { status: 409 });
+    }
+    await gate;
+    return Response.json({ cursor: 'cursor', page: {}, exchanges: [] });
+  });
+  const stream = f.engine.run({ threadId: 'thread', input: { threadId: 'thread', runId: 'live',
+    messages: [{ role: 'user', content: 'Read fixture' }] } } as never).subscribe();
+  try {
+    await vi.waitFor(() => expect(f.engine.state('thread').running).toBe(true));
+    const stop = (runId: string) => f.engine.stop({ threadId: 'thread', runId } as never);
+    expect(await stop('stale')).toBe(false);
+    expect(await Promise.all([stop('live'), stop('live')])).toEqual([false, false]);
+    expect(stops).toEqual([{ receipt: 'original', generation: 0, confirm: true }]);
+  } finally {
+    stream.unsubscribe();
+    release();
+  }
+});
