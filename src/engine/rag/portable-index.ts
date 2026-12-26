@@ -86,6 +86,18 @@ export interface IndexHit {
   provenance: Record<string, unknown>;
 }
 
+// Node resolves the preview symlink to the staged package. That package
+// shares the source manifest's name but ships engine/ directly, without src/.
+export function portableBridgePath(moduleUrl: string, runtimeRoot: string): string {
+  const relative = 'engine/rag/portable/bridge.py';
+  const installed = join(runtimeRoot, 'sim-one-alpha', relative);
+  if (isPathInsideRuntimeRoot(moduleUrl, runtimeRoot)) return installed;
+  const project = findSourceProjectRoot(moduleUrl);
+  if (!project) return installed;
+  const packaged = join(project, relative);
+  return existsSync(packaged) ? packaged : join(project, 'src', relative);
+}
+
 export class PortableIndex {
   readonly root: string;
   private readonly script: string;
@@ -93,9 +105,7 @@ export class PortableIndex {
     if (!/^[0-9a-f]{24}$/.test(collection)) throw new Error('Invalid collection.');
     const base = resolveGoromboRuntimeRoot({ env });
     this.root = join(base, 'doc-indexes', collection);
-    const source = isPathInsideRuntimeRoot(import.meta.url, base) ? undefined : findSourceProjectRoot(import.meta.url);
-    this.script = join(source ? join(source, 'src') : join(base, 'sim-one-alpha'),
-      'engine/rag/portable/bridge.py');
+    this.script = portableBridgePath(import.meta.url, base);
   }
 
   private async call<T>(request: object): Promise<T> {

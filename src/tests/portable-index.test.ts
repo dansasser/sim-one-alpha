@@ -4,11 +4,25 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { collectionId, PortableIndex, retentionProposal } from '../engine/rag/portable-index.js';
+import { collectionId, portableBridgePath, PortableIndex, retentionProposal } from '../engine/rag/portable-index.js';
 import { DuckDuckGoSearchProvider } from '../engine/rag/duckduckgo.js';
 import { extractPage } from '../engine/rag/public-page.js';
 import type { NormalizedMessageEvent } from '../core/types/index.js';
 import type { ResearchRunRecord } from '../engine/workers/researcher/research/research-run-store.js';
+
+test('the Doc Index bridge follows the loaded package in a split preview and the source tree in development', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'split-layout-'));
+  t.after(() => rm(dir, { force: true, recursive: true }));
+  const home = join(dir, 'local', '.gorombo');
+  const pkg = join(dir, 'build', 'sim-one-alpha');
+  const bridge = 'engine/rag/portable/bridge.py';
+  await mkdir(join(pkg, 'engine/rag/portable'), { recursive: true });
+  await writeFile(join(pkg, 'package.json'), JSON.stringify({ name: 'sim-one-alpha' }));
+  await writeFile(join(pkg, bridge), '');
+  assert.equal(portableBridgePath(join(pkg, 'orchestrator.mjs'), home), join(pkg, bridge));
+  assert.equal(portableBridgePath(join(home, 'sim-one-alpha/app.mjs'), home), join(home, 'sim-one-alpha', bridge));
+  assert.equal(portableBridgePath(import.meta.url, home), join(process.cwd(), 'src', bridge));
+});
 
 test('DuckDuckGo topic discovery accepts external leads, keeps site restrictions and excludes provider pages', async () => {
   const calls: string[] = [];

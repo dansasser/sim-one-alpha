@@ -64,8 +64,17 @@ export class LanceDbVectorStore implements VectorStore {
     }
 
     const ids = records.map((record) => record.id).filter(Boolean);
-    const arrowRecords = makeArrowTable(records as unknown as Record<string, unknown>[]);
-    const table = await this.openOrCreateTable(collection, records);
+    const rows = records as unknown as Record<string, unknown>[];
+    // An empty list has no element type for Arrow to infer. Derive the same
+    // list<string> schema as a tagged record, then encode only the real rows.
+    const emptyTags = (r: VectorRecord) => Array.isArray(r.metadata.tags) && r.metadata.tags.length === 0;
+    const schema = collection === 'knowledge_base' && records.some(emptyTags)
+      ? makeArrowTable(records.map(r => ({
+          ...r, metadata: emptyTags(r) ? { ...r.metadata, tags: [''] } : r.metadata,
+        }))).schema
+      : undefined;
+    const arrowRecords = makeArrowTable(rows, { schema });
+    const table = await this.openOrCreateTable(collection, arrowRecords);
 
     if (ids.length > 0) {
       await table.delete(createIdFilter(ids));
@@ -150,7 +159,7 @@ export class LanceDbVectorStore implements VectorStore {
     return db.openTable(collection);
   }
 
-  private async openOrCreateTable(collection: string, sampleRecords: VectorRecord[]) {
+  private async openOrCreateTable(collection: string, sampleRecords: ReturnType<typeof makeArrowTable>) {
     const db = await this.getConnection();
     const names = await db.tableNames();
     if (names.includes(collection)) {
@@ -160,10 +169,7 @@ export class LanceDbVectorStore implements VectorStore {
     }
 
     try {
-      const table = await db.createTable(
-        collection,
-        makeArrowTable(sampleRecords as unknown as Record<string, unknown>[]),
-      );
+      const table = await db.createTable(collection, sampleRecords);
       await this.ensureKeywordIndex(collection, table);
       return table;
     } catch (error) {

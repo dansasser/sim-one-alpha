@@ -28,6 +28,20 @@ function createTestStore() {
   return { store, dir };
 }
 
+test('first write without tags preserves an empty list alongside subsequent tagged knowledge', async t => {
+  const { store, dir } = createTestStore();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const input = { title: 'Preference', content: 'Delegate directly', actorId: 'owner',
+    conversationId: 'desktop', source: 'agent_tool', createdBy: 'owner' };
+  const first = await store.add(input);
+  const second = await store.add({ ...input, title: 'Follow up', content: 'Verify results', tags: ['work'] });
+  const reopened = new LanceDbVectorStore({ path: dir });
+  const hits = await reopened.search('knowledge_base', new Array(384).fill(0.1), { limit: 2 });
+  assert.equal(hits.length, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(hits.find(h => h.id === first.id)?.metadata.tags)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(hits.find(h => h.id === second.id)?.metadata.tags)), ['work']);
+});
+
 test('LanceDbKnowledgeStore adds a vectorized knowledge record', async () => {
   const { store, dir } = createTestStore();
 
