@@ -2,7 +2,7 @@
 
 Use the original Pi Kit Electron window, sidebar, composer and transcript with a local SIM-ONE gateway. [D17](../../doc/decisions/d17-client-binding.md) describes the binding. This worktree supplies a **development build**. Installation, remote phone access and distribution have separate decisions.
 
-The [Android transport pilot](mobile/README.md) covers emulator enrollment and read-only session access. It runs separately from this desktop launcher.
+The [Android pilot](mobile/README.md) runs separately from this launcher. Its read-only trial checks enrollment and session identity. Its paired workbench trial lets an owner share one existing chat for five minutes. Pairing alone grants no chat access.
 
 ## Build the Windows application
 

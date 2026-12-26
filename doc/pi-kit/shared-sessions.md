@@ -15,7 +15,7 @@ A configured host operator secret is required. Each viewer gets a unique, opaque
 Use a local, non-forwarded request without a browser Origin and include the configured `x-api-secret`. Never give that secret to a viewer. All examples use placeholder field names.
 
 1. Choose the exact session ID from the existing owner session list. Read `GET /api/chat/sessions/{id}/grants`. This dry run returns a scope, permissions, collection notice and grant inventory without creating a grant. Review the title, project and collection key. A missing session, ambiguous identity, mixed project history, archived session or unsupported connector is unavailable.
-2. Issue `POST /api/chat/sessions/{id}/grants` only for an approved scope. Supply `label` (1–80 characters), `revision` from the preview and `ttlSeconds` (1–86,400). The optional `permissions` array can include `send`, `stop`, `decide` and `create`. Omission preserves read-only behavior. A changed scope returns 409. The 201 response returns `grantId`, `expiresAt` in epoch milliseconds and the token once.
+2. Issue `POST /api/chat/sessions/{id}/grants` only for an approved scope. Supply `label` (1–80 characters), `revision` from the preview and `ttlSeconds` (1–86,400). The optional `permissions` array can include `send`, `stop`, `decide`, `rename` and `create`. Omission preserves read-only behavior. A changed scope returns 409. The 201 response returns `grantId`, `expiresAt` in epoch milliseconds and the token once.
 3. Review the inventory with the same GET. It shows label, issue time, expiry, last access and revocation. It cannot reveal the token. Use a separate grant for each reader.
 4. Revoke via `DELETE /api/chat/sessions/{id}/grants/{grantId}`. The operation is idempotent. The reader loses access on its next check, including the final check of a pending transcript or knowledge request. Data already received by a reader cannot be recalled.
 
@@ -41,10 +41,15 @@ Every path below is relative to `/api/shared/sessions`. The gateway rechecks sco
 |---|---|---|
 | POST on the collection | create | `intent`, `title`. Creates a session with independent history in the same project and collection. The TUI selection stays unchanged. |
 | POST `/{id}/turns` | send | `intent`, `text`. HTTP 202 acknowledges admission. |
+| POST `/{id}/rename` | rename | `title`. The existing session keeps its identity and knowledge collection. |
 | GET `/{id}/turns/{intent}` | original grant | Recover the existing receipt without submitting another task. |
-| GET `/{id}/status` | scoped access | Current model, turn and receipt. Approval details require decide. |
+| GET `/{id}/status` | scoped access | Current model, turn and receipt. Approval details require a local client with decide. |
 | POST `/{id}/stop` | stop | `receipt`, `generation`, `confirm: true`. A stale stop conflicts. Already completed effects stand. |
-| POST `/{id}/decision` | decide | `request`, `revision`, `approved`, `intent`. Only the matching pending coding action can be settled. |
+| POST `/{id}/decision` | local decide | `request`, `revision`, `approved`, `intent`. Use `cancelled: true` with a refusal to cancel. A continuation also requires send. |
+
+For an eligible clone, review its remote, branch, destination and risk before sending `approved: true` and `resume: true`. The gateway waits for the original turn to complete and checks the grant again. It runs only the stored operation. Reopen the same session after a disconnect to check the continuation and its Git evidence. A completed chat turn alone cannot establish that a checkout exists. Older requests without saved arguments and other actions can record a decision only.
+
+The [Android pilot](../../clients/pi-kit/mobile/README.md#paired-workbench) uses a separate, short-lived send grant. Pairing a device does not give it the desktop grant or permission to decide actions.
 
 [Decision D19](../decisions/d19-turn-control.md) permits one active turn per session. Another session can work independently. Sending different content under an existing intent or sending while busy returns a conflict. Identical retries retrieve the existing receipt. Closing the desktop view leaves a submitted task running. After gateway restart, pending work is reconciled through the Flue SDK when API traffic resumes. If admission cannot be confirmed, the receipt remains uncertain and blocks automatic resubmission. Inspect the saved turn and Flue state before further action.
 
