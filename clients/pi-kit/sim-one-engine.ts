@@ -117,7 +117,7 @@ interface Row {
   progress?: string[];
   summary?: string;
   preview?: string;
-  prompt?: { id: string; text: string };
+  prompt?: { id: string; text: string; continuation?: boolean };
   assistant?: { id: string; text: string };
   reason?: string;
 }
@@ -329,7 +329,7 @@ export class SimOneEngine {
       const snapshot = (rows: Row[]) => {
         rendered = rows;
         const messages = rows.flatMap((row) => [
-          ...(row.prompt ? [{ role: 'user', id: 'user-' + row.prompt.id, content: row.prompt.text }] : []),
+          ...(row.prompt && !row.prompt.continuation ? [{ role: 'user', id: 'user-' + row.prompt.id, content: row.prompt.text }] : []),
           ...(row.prompt && (row.status === 'running' || row.progress?.length || row.summary)
             ? [
                 {

@@ -113,7 +113,7 @@ export function publicWindow(
     }
   }
   const exchanges = page.exchanges.filter(row =>
-    !internal.has(row.submissionId) && (row.prompt?.visibility === 'user' || row.assistant)
+    !internal.has(row.submissionId) && (row.prompt?.visibility === 'user' || row.prompt?.continuation || row.assistant)
   ).map(row => {
     const answer = row.assistant;
     // A completed text part can still be followed by a tool call. Only Flue's
@@ -124,7 +124,7 @@ export function publicWindow(
     const verified = codingOutcomes.get(settled?.answeredBySubmissionId ?? row.submissionId);
     const final = verified ?? (answer && finalText.get(answer.id));
     const answerId = answer?.id ?? (verified ? 'coding:' + row.submissionId : undefined);
-    const empty = complete && row.prompt?.visibility === 'user' && !final?.trim();
+    const empty = complete && (row.prompt?.visibility === 'user' || row.prompt?.continuation) && !final?.trim();
     const show = complete && !failed && answerId && final && !answers.has(answerId);
     if (show) answers.add(answerId);
     return {
@@ -138,6 +138,7 @@ export function publicWindow(
       ...(settled?.outcome === 'aborted' ? { reason: 'Turn stopped.' } : {}),
       ...(empty ? { reason: 'No answer was returned.' } : {}),
       ...(row.prompt?.visibility === 'user' ? { prompt: { id: row.prompt.id, text: row.prompt.text } } : {}),
+      ...(row.prompt?.continuation ? { prompt: { id: row.prompt.id, text: '', continuation: true } } : {}),
       ...(show ? { assistant: { id: answerId, text: final } } : {}),
     };
   });

@@ -5,7 +5,7 @@ import { goromboPersistenceRuntime } from '../../db.js';
 import { configureRuntimeModels } from '../../core/models/index.js';
 import type { NormalizedMessageEvent } from '../../core/types/index.js';
 import { fingerprint, type Turn } from '../../engine/session/turns.js';
-import { actionView, canContinue, currentSource, reconcileApproval, revisionOf } from '../../engine/session/approval-continuations.js';
+import { actionView, canContinue, currentSource, finishInterruptedClone, reconcileApproval, revisionOf } from '../../engine/session/approval-continuations.js';
 import { reconcileCloneCheckpoint } from '../../engine/workers/coding-worker/session/approval-checkpoint.js';
 import type { ChatSessionResolution } from '../../engine/session/session-routing.js';
 import type { Access } from '../../engine/session/session-grants.js';
@@ -102,6 +102,7 @@ export function registerDesktopRoutes(app: Hono, run: Run,
   // No dependence on the caller's socket after admission. An unacknowledged
   // reservation is never silently submitted again.
   async function recover(turn: Turn, env: Record<string, unknown>) {
+    const bound = turns.approvalFor(turn.event);
     if (!turn.submission) {
       turns.transition(turn.event, 'uncertain');
       return;
@@ -115,6 +116,8 @@ export function registerDesktopRoutes(app: Hono, run: Run,
       const outcome = (error as { outcome?: string })?.outcome;
       turns.transition(turn.event, outcome ? receiptState(error) : 'uncertain');
     }
+    if (bound) await finishInterruptedClone(db, bound.requestId, env)
+      .catch(() => console.warn('Unable to reconcile an interrupted checkout.'));
   }
   // Recover at gateway initialization, before accepting new turns.
   let initialized = false;
@@ -218,7 +221,14 @@ export function registerDesktopRoutes(app: Hono, run: Run,
     const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
     const allowed = localDecision(c) && grant.permissions.includes('decide');
     if (allowed) await resumePending(env, id);
-    const records = allowed ? await createSharedCodingApprovalService(env).listRecords() : [];
+    const service = allowed ? createSharedCodingApprovalService(env) : undefined;
+    const records = await service?.listRecords() ?? [];
+    for (const [i, record] of records.entries()) {
+      if (!service || record.execution?.status !== 'running' ||
+          turns.continuation(record.request.id)?.session !== id) continue;
+      await finishInterruptedClone(db, record.request.id, env);
+      records[i] = await service.getRecord(record.request.id) ?? record;
+    }
     if (!resolve(c, id)) return c.json({ error: 'Access ended.' }, 404);
     const actions = records.map(record => actionView(db, grant, record, env)).filter(action => action !== undefined);
     const recent = actions.filter(a => a.status !== 'pending').slice(-5);

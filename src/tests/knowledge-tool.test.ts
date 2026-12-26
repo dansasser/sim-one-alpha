@@ -56,6 +56,9 @@ test('project-filtered vector and keyword reads keep legacy entries unassigned a
   }]);
   const input = { title: text, content: text, actorId: 'owner', conversationId: 'tui',
     source: 'agent_tool', createdBy: 'owner' };
+  const scope = { filters: { actor_id: 'owner', conversation_id: 'tui', project_id: 'original' } };
+  assert.deepEqual(await index.search('knowledge_base', vector, scope), []);
+  assert.deepEqual(await index.searchKeyword('knowledge_base', text, scope), []);
   const first = await store.add({ ...input, projectId: 'original' });
   const next = await store.add({ ...input, projectId: 'other' });
   const reopened = new LanceDbVectorStore({ path: dir });

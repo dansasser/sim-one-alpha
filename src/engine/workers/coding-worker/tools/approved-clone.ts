@@ -100,6 +100,9 @@ export async function executeApprovedClone(
   if (canonical.dedupeKey !== request.dedupeKey) return failed(unavailable);
   const eventId = continuation?.eventId ?? request.taskId;
   const prior = await approvalService.getRecord(request.id);
+  if (continuation && prior?.execution?.eventId === eventId && prior.execution.status === 'running') {
+    return failed('An earlier checkout attempt is unconfirmed. Inspect the destination before trying again.');
+  }
   if (prior?.execution?.eventId === eventId && prior.execution.status === 'cloned' &&
       JSON.stringify(prior.request) === JSON.stringify(request) && await sandbox.existsWorkspace(request.target + '/.git')) {
     return { status: 'cloned' as const, summary: prior.execution.summary ?? 'The approved repository checkout was already verified.' };

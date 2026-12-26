@@ -76,15 +76,8 @@ export class LanceDbVectorStore implements VectorStore {
       : undefined;
     const arrowRecords = makeArrowTable(rows, { schema });
     const table = await this.openOrCreateTable(collection, arrowRecords);
-    if (collection === 'knowledge_base' && records.some(r => r.project_id !== undefined) &&
-        !(await table.schema()).fields.some(field => field.name === 'project_id')) {
-      // Do not attribute older, ambiguous records to the first project that
-      // opens this DB. Retain them in the unassigned scope.
-      try {
-        await table.addColumns([{ name: 'project_id', valueSql: "CAST('' AS STRING)" }]);
-      } catch (error) {
-        if (!(await table.schema()).fields.some(field => field.name === 'project_id')) throw error;
-      }
+    if (collection === 'knowledge_base' && records.some(r => r.project_id !== undefined)) {
+      await this.ensureKnowledgeProject(table);
     }
 
     if (ids.length > 0) {
@@ -101,6 +94,9 @@ export class LanceDbVectorStore implements VectorStore {
       return [];
     }
 
+    if (collection === 'knowledge_base' && options.filters?.project_id !== undefined) {
+      await this.ensureKnowledgeProject(table);
+    }
     const builder = table.query().nearestTo(query);
     if (options.limit) {
       builder.limit(Math.max(1, Math.floor(options.limit)));
@@ -121,6 +117,9 @@ export class LanceDbVectorStore implements VectorStore {
       return [];
     }
 
+    if (collection === 'knowledge_base' && options.filters?.project_id !== undefined) {
+      await this.ensureKnowledgeProject(table);
+    }
     await this.ensureKeywordIndex(collection, table);
 
     const builder = table.query().fullTextSearch(query, { columns: ['content'] });
@@ -148,6 +147,17 @@ export class LanceDbVectorStore implements VectorStore {
     }
 
     await table.delete(createIdFilter(ids));
+  }
+
+  private async ensureKnowledgeProject(table: NonNullable<Awaited<ReturnType<typeof this.openTable>>>) {
+    if ((await table.schema()).fields.some(field => field.name === 'project_id')) return;
+    // An older database may first be opened by a reader. Keep old rows
+    // unassigned rather than attributing them to whichever project opened it.
+    try {
+      await table.addColumns([{ name: 'project_id', valueSql: "CAST('' AS STRING)" }]);
+    } catch (error) {
+      if (!(await table.schema()).fields.some(field => field.name === 'project_id')) throw error;
+    }
   }
 
   private async getConnection() {

@@ -2,6 +2,7 @@ import { resolveCodingWorkspaceRoot } from '../../core/config/runtime-root.js';
 import { createSharedCodingApprovalService } from '../approvals/shared-approval-service.js';
 import { isExpired, requiresCodingApproval } from '../workers/coding-worker/approvals/approval-policy.js';
 import type { CodingApprovalRequest, CodingApprovalRecord } from '../workers/coding-worker/approvals/approval-types.js';
+import { reconcileCloneCheckpoint } from '../workers/coding-worker/session/approval-checkpoint.js';
 import type { GoromboSessionDatabase } from './session-database.js';
 import type { Access } from './session-grants.js';
 import { fingerprint, type ApprovalContinuation } from './turns.js';
@@ -68,7 +69,11 @@ export async function reconcileApproval(db: GoromboSessionDatabase, pending: App
   const record = await createSharedCodingApprovalService(env).getRecord(requestId);
   const saved = db.turns.continuation(requestId);
   if (saved?.state !== 'waiting' || saved.attempt !== pending.attempt || saved.intent !== intent || saved.grantId !== grantId) return;
-  const end = (state: Parameters<typeof db.turns.endWaiting>[1]) => db.turns.endWaiting(pending, state);
+  const end = async (state: Parameters<typeof db.turns.endWaiting>[1]) => {
+    db.turns.endWaiting(pending, state);
+    if (record && state !== 'uncommitted') await reconcileCloneCheckpoint(record, env, state)
+      .catch(() => console.warn('Unable to record the end of a waiting clone.'));
+  };
   if (record?.status === 'pending' || !record) return end('uncommitted');
   if (record.status === 'expired' || isExpired(record.request)) return end('expired');
   if (record.status !== 'approved' || !record.decision?.approved ||
@@ -82,4 +87,23 @@ export async function reconcileApproval(db: GoromboSessionDatabase, pending: App
   if (source.state === 'running') return;
   if (source.state !== 'completed') return end('cancelled');
   admit(grant, pending);
+}
+
+// A recovered Flue submission may settle without re-entering a worker that
+// was killed after claiming the checkout. Never repeat that filesystem write.
+export async function finishInterruptedClone(db: GoromboSessionDatabase, requestId: string,
+  env: Record<string, unknown>) {
+  const binding = db.turns.continuation(requestId);
+  if (!binding?.event || binding.state !== 'admitted') return;
+  const turn = db.turns.get(binding.session, binding.intent);
+  if (turn?.event !== binding.event || !['completed', 'failed', 'stopped'].includes(turn.state)) return;
+  const service = createSharedCodingApprovalService(env);
+  const saved = await service.getRecord(requestId);
+  if (!saved || saved.execution?.status !== 'running' || saved.execution.eventId !== turn.event ||
+      saved.request.actionType !== 'repo.clone' || revisionOf(saved.request) !== binding.revision ||
+      saved.request.metadata?.simOneEvent !== binding.sourceEvent) return;
+  await service.settleClone(saved.request, turn.event, { status: 'failed',
+    summary: 'Checkout was interrupted before verification. Inspect the destination before trying again.' });
+  const result = await service.getRecord(requestId);
+  if (result) await reconcileCloneCheckpoint(result, env);
 }

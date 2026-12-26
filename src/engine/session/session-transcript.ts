@@ -23,6 +23,7 @@ export interface ChatTranscriptPrompt {
   text: string;
   receivedAt: string;
   visibility: 'user' | 'internal';
+  continuation?: true;
 }
 
 export interface ChatTranscriptActivity {
@@ -413,6 +414,9 @@ function toPublicTranscriptPrompt(
   if (internal) {
     return undefined;
   }
+  if (prompt.approvalContinuation) return {
+    id: prompt.event.id, text: '', receivedAt: prompt.event.receivedAt, visibility: 'internal', continuation: true,
+  };
   return {
     id: prompt.event.id,
     text: prompt.event.text,

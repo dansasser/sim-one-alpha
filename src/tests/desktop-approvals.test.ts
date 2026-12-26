@@ -166,6 +166,22 @@ for (const outcome of ['complete', 'stop', 'revoke'] as const) {
   });
 }
 
+test('a completed recovery with an interrupted claim requires inspection and cannot repeat the clone', async t => {
+  const f = await fixture(t);
+  assert.equal((await f.call('/decision', f.approve)).status, 200);
+  const next = f.dispatched.at(-1)!;
+  assert.ok(next.binding);
+  const history = db.listNormalizedMessageEventsForSession({ sessionId: f.session, limit: 5 });
+  assert.ok(history.find(item => item.event.id === next.event)?.approvalContinuation);
+  assert.ok(!history.find(item => item.event.id === f.source)?.approvalContinuation);
+  await f.service.claimClone(f.request, next.event);
+  f.restart();
+  assert.equal((await f.status()).actions[0].continuation.execution, 'failed');
+  assert.match((await f.service.getRecord(f.request.id))?.execution?.summary ?? '', /Inspect the destination/);
+  assert.equal((await f.call('/decision', f.approve)).status, 200);
+  assert.equal(f.dispatched.length, 2);
+});
+
 test('recovery needs the durable matching decision, never an uncommitted intent', async t => {
   const f = await fixture(t);
   const prepared = { session: f.session, sourceEvent: f.source, grantId: f.owner.grantId,
