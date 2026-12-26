@@ -201,3 +201,105 @@ index 72ab20b..9063e16 100644
      }
      if (!['GET', 'HEAD'].includes(req.method ?? '')) return Http.json(res, 405, { error: 'Method not allowed' });
      if (path === '/phone' || (path === '/' && !device)) return this.files.pairingPage(res, req.method === 'HEAD');
+diff --git a/libs/chat/data/src/lib/chat.store.spec.ts b/libs/chat/data/src/lib/chat.store.spec.ts
+index da02495..bcfcc2b 100644
+--- a/libs/chat/data/src/lib/chat.store.spec.ts
++++ b/libs/chat/data/src/lib/chat.store.spec.ts
+@@ -255,6 +255,34 @@ describe('ChatStore', () => {
+     }
+   });
+
++  it('only offers mobile text submission on an explicitly writable SIM-ONE device thread', async () => {
++    vi.stubGlobal('piKit', undefined);
++    const meta = document.createElement('meta');
++    meta.name = 'pi-kit-connection';
++    meta.content = 'device';
++    document.head.append(meta);
++    try {
++      threads.open(thread('mobile', { harness: { kind: 'sim-one' }, historyOnly: false }));
++      const chat = await make();
++      chat.setDraft('hello');
++      expect(chat.remoteAgent()).toBe(true);
++      expect(chat.canSend()).toBe(true);
++      for (const blocked of [
++        thread('reader', { harness: { kind: 'sim-one' }, historyOnly: true }),
++        thread('unknown', { harness: { kind: 'sim-one' } }),
++        thread('acp', { harness: { kind: 'acp', agentId: 'codex' }, historyOnly: false }),
++      ]) {
++        threads.open(blocked);
++        TestBed.tick();
++        chat.setDraft('hello');
++        expect(chat.canSend()).toBe(false);
++      }
++    } finally {
++      meta.remove();
++      vi.unstubAllGlobals();
++    }
++  });
++
+   it('loads the stats, the commands and the models of the selected thread', async () => {
+     const chat = await make();
+     expect(chat.threadId()).toBe('t1');
+diff --git a/libs/chat/data/src/lib/chat/with-chat-composer-view.ts b/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
+index 2d85e87..b1d75e1 100644
+--- a/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
++++ b/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
+@@ -1,5 +1,5 @@
+ import { inject, resource } from '@angular/core';
+-import { cloudWorkbenchHost, canRunLocalEngines, acpProvidersOptions, unwrap } from '@pi-kit/api';
++import { cloudWorkbenchHost, canRunLocalEngines, isDeviceConnection, acpProvidersOptions, unwrap } from '@pi-kit/api';
+ import { AcpActivityStore } from '@pi-kit/threads/api';
+ import { ThreadEngines, engineKey } from '@pi-kit/data-access';
+ import { Language } from '@pi-kit/i18n';
+@@ -29,6 +29,12 @@ export function withChatComposerView<_>() {
+       const remoteAgent = computed(
+         () => !!localAgentThread() && !canRunLocalEngines() && !(cloudWorkbenchHost() && localAgentThread()?.cloudAcp),
+       );
++      // A granted SIM-ONE thread accepts text on the host. Keep remote controls and local engines restricted.
++      const remoteReadOnly = computed(() => {
++        const thread = localAgentThread();
++        return remoteAgent() &&
++          !(isDeviceConnection() && thread?.harness?.kind === 'sim-one' && thread.historyOnly === false);
++      });
+       const engines = inject(ThreadEngines);
+       const agentName = computed(() => engines.name(localAgentThread()?.harness));
+       // Ask only for the selected local session. An engine switch on the same thread
+@@ -99,6 +105,7 @@ export function withChatComposerView<_>() {
+       return {
+         localAgentThread,
+         remoteAgent,
++        remoteReadOnly,
+         agentName,
+         // The composer and the sidebar should agree while a change is still part of the draft.
+         agentOptions: computed(() => {
+@@ -174,7 +181,7 @@ export function withChatComposerView<_>() {
+                 : translate('chat.withChatComposerView.noCommandMatches'),
+         ),
+         placeholder: computed(() => {
+-          if (remoteAgent()) return translate('chat.composerToolbar.remoteAcp', { name: agentName() });
++          if (remoteReadOnly()) return translate('chat.composerToolbar.remoteAcp', { name: agentName() });
+           const override = store.placeholderOverride();
+           return localAgentThread()
+             ? translate('chat.composerField.messageToAgent', { name: agentName() })
+@@ -190,7 +197,7 @@ export function withChatComposerView<_>() {
+         canSend: computed(
+           () =>
+             hasThread() &&
+-            !remoteAgent() &&
++            !remoteReadOnly() &&
+             (!localAgentThread() ||
+               (!localAgentThread()?.historyOnly &&
+                 !store.running() &&
+diff --git a/libs/chat/feature-composer/src/lib/composer-field.ts b/libs/chat/feature-composer/src/lib/composer-field.ts
+index a29055f..6383e9e 100644
+--- a/libs/chat/feature-composer/src/lib/composer-field.ts
++++ b/libs/chat/feature-composer/src/lib/composer-field.ts
+@@ -60,7 +60,7 @@ import { UiStore } from '@pi-kit/data-access';
+             ? ('chat.composerField.messageToAgent' | transloco: { name: chat.agentName() })
+             : ('chat.composerField.messageToPi' | transloco)
+         "
+-        [readOnly]="!!chat.localAgentThread()?.historyOnly || chat.remoteAgent()"
++        [readOnly]="!!chat.localAgentThread()?.historyOnly || chat.remoteReadOnly()"
+         autocomplete="off"
+         autocapitalize="off"
+         spellcheck="false"
