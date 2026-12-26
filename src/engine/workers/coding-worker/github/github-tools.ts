@@ -17,6 +17,7 @@ import {
 } from '../../../../engine/workers/coding-worker/tools/sandbox-runtime.js';
 import { evaluateGitApproval } from '../../../../engine/workers/coding-worker/tools/coding-git-tools.js';
 import { evaluateRepoApproval } from '../../../../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
+import { cloneApprovalInput } from '../tools/approved-clone.js';
 import type { CodingWorkspaceTargetInput } from '../../../../engine/workers/coding-worker/repo/workspace-target.js';
 import type { CodingGithubAction, CodingGithubResult } from '../../../../core/schemas/coding-worker.js';
 import type {
@@ -560,7 +561,7 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
     defineTool({
       name: 'coding_github_request_approval',
       description:
-        'Create an approval request for a GitHub, git, or repo side effect. This tool does not perform the side effect.',
+        'Request approval without performing the operation. For repo.clone provide remoteUrl and target repos/<slug>, or use coding_repo_clone to request the same decision.',
       input: v.object({
         taskId: v.optional(v.string()),
         actionType: v.union([
@@ -587,11 +588,19 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
         reason: v.string(),
         risk: v.string(),
         target: v.optional(v.string()),
+        remoteUrl: v.optional(v.string()),
+        pullRequestNumber: v.optional(v.number()),
+        slug: v.optional(v.string()),
+        branch: v.optional(v.string()),
+        owner: v.optional(v.string()),
+        repo: v.optional(v.string()),
+        defaultBranch: v.optional(v.string()),
       }),
       run: async ({ data: args }) => {
         const taskId = readString(args.taskId) ?? 'unknown';
         return withGithubToolProgress(options, taskId, 'approve_request', 'Request approval', async () => {
-          const request = await approvalService.createRequest({
+          const request = await approvalService.createRequest(args.actionType === 'repo.clone'
+            ? cloneApprovalInput(options.workspaceRoot ?? options.sandbox?.workspaceRoot ?? '', args) : {
             taskId,
             actionType: args.actionType,
             summary: args.summary,

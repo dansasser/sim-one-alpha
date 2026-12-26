@@ -1,6 +1,6 @@
 import { runToolForText as runTool } from '../engine/tools/direct-tool-runner.js';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -17,8 +17,8 @@ test('public GitHub HTTPS clone succeeds anonymously without loading PAT credent
   let credentialLoads = 0;
   const sandbox = {
     workspaceRoot,
-    existsWorkspace: async () => false,
-    mkdirWorkspace: async () => undefined,
+    existsWorkspace: async (path: string) => path.endsWith('/.git') && calls.length === 1,
+    mkdirWorkspace: async (path: string) => mkdirSync(join(workspaceRoot, path)),
     resolveWorkspacePath: (path: string) => join(workspaceRoot, path),
     execFile: async (_file: string, args: string[], options?: { env?: Record<string, string> }) => {
       calls.push({ args, env: options?.env });
@@ -77,8 +77,8 @@ test('private GitHub HTTPS clone retries with command-scoped PAT credentials', a
   const calls: Array<{ env?: Record<string, string> }> = [];
   const sandbox = {
     workspaceRoot,
-    existsWorkspace: async () => false,
-    mkdirWorkspace: async () => undefined,
+    existsWorkspace: async (path: string) => path.endsWith('/.git') && calls.length === 2,
+    mkdirWorkspace: async (path: string) => mkdirSync(join(workspaceRoot, path)),
     resolveWorkspacePath: (path: string) => join(workspaceRoot, path),
     execFile: async (_file: string, _args: string[], options?: { env?: Record<string, string> }) => {
       calls.push({ env: options?.env });

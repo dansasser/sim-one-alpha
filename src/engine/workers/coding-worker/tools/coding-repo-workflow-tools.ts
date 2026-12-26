@@ -1,6 +1,6 @@
 import { defineTool, type ToolDefinition } from '@flue/runtime';
 import * as v from 'valibot';
-import { rm } from 'node:fs/promises';
+import { cloneApprovalInput, executeApprovedClone } from './approved-clone.js';
 import {
   createInMemoryCodingApprovalService,
   type CodingApprovalService,
@@ -25,12 +25,7 @@ import {
   createFlueLocalCodingSandbox,
   type CodingSandboxRuntime,
 } from '../../../../engine/workers/coding-worker/tools/sandbox-runtime.js';
-import {
-  githubCredentialOptions,
-  githubAnonymousCredentialOptions,
-  githubUrlCredentialOptions,
-  isManagedGithubHttpsRemote,
-} from './github-credential-utils.js';
+import { githubCredentialOptions } from './github-credential-utils.js';
 
 export interface CodingRepoWorkflowToolsOptions extends CodingWorkspaceTargetInput {
   env?: Record<string, string | undefined>;
@@ -159,85 +154,26 @@ export function createCodingRepoWorkflowTools(options: CodingRepoWorkflowToolsOp
       description:
         'Approval-gated git clone into workspaceRoot/repos/<slug> and registration in the coding-worker repo registry.',
       input: v.object({
-        taskId: v.string(),
+        taskId: v.optional(v.string()),
         remoteUrl: v.string(),
+        pullRequestNumber: v.optional(v.number()),
         slug: v.optional(v.string()),
         branch: v.optional(v.string()),
         owner: v.optional(v.string()),
         repo: v.optional(v.string()),
         defaultBranch: v.optional(v.string()),
       }),
-      run: async ({ data: args }) => {
-        const remoteUrl = normalizeRepoUrl(requireString(args.remoteUrl, 'remoteUrl'));
-        const slug = normalizeProjectSlug(readString(args.slug) ?? repoSlugFromRemote(remoteUrl));
-        const branch = readString(args.branch);
-        if (branch) {
-          normalizeGitRef(branch, 'branch');
-        }
-        const repoRelativePath = `repos/${slug}`;
-        const approval = await evaluateRepoApproval(approvalService, options, {
-          taskId: requireString(args.taskId, 'taskId'),
-          actionType: 'repo.clone',
-          summary: `Clone ${remoteUrl} into ${repoRelativePath}.`,
-          reason: 'Cloning creates a local repository checkout inside the coding workspace.',
-          risk: 'This creates files under the configured workspace root and may run git network access.',
-          target: repoRelativePath,
-        });
-        if (!approval.evaluation.allowed) {
-          return toToolJson({ blocked: true, ...approval });
-        }
+      run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
-        if (await sandbox.existsWorkspace(repoRelativePath)) {
-          return toToolJson({
-            status: 'failed',
-            summary: 'Clone target already exists.',
-            repoRelativePath,
-          });
+        const request = await approvalService.createRequest(cloneApprovalInput(sandbox.workspaceRoot, args));
+        const evaluation = await approvalService.evaluateRequest(request);
+        if (!evaluation.allowed) {
+          if (evaluation.status === 'pending') emitApprovalRequested(options, request, evaluation.reason);
+          return toToolJson({ blocked: true, request, evaluation });
         }
-        await sandbox.mkdirWorkspace('repos', { recursive: true });
-        const repoPath = sandbox.resolveWorkspacePath(repoRelativePath);
-        let clone = await sandbox.execFile(
-          'git',
-          ['clone', ...(branch ? ['--branch', branch] : []), '--', remoteUrl, repoPath],
-          {
-            timeoutSeconds: 300,
-            ...githubAnonymousCredentialOptions(),
-          },
-        );
-        if (
-          clone.exitCode !== 0
-          && options.githubGitEnv
-          && isManagedGithubHttpsRemote(remoteUrl)
-        ) {
-          await rm(repoPath, { recursive: true, force: true });
-          clone = await sandbox.execFile(
-            'git',
-            ['clone', ...(branch ? ['--branch', branch] : []), '--', remoteUrl, repoPath],
-            {
-              timeoutSeconds: 300,
-              ...(await githubUrlCredentialOptions(remoteUrl, options.githubGitEnv)),
-            },
-          );
-        }
-        let record: CodingRegisteredRepo | undefined;
-        if (clone.exitCode === 0) {
-          const registry = await getRepoRegistry();
-          record = createRegisteredRepo({
-            slug,
-            repoRelativePath,
-            repoPath,
-            remoteUrl,
-            owner: readString(args.owner),
-            repo: readString(args.repo),
-            defaultBranch: readString(args.defaultBranch) ?? branch,
-          });
-          await registry.upsert(record);
-        }
-        return toToolJson({
-          status: clone.exitCode === 0 ? 'cloned' : 'failed',
-          repo: record,
-          clone,
-        });
+        return toToolJson(await executeApprovedClone(request, {
+          approvalService, sandbox, repoRegistry: await getRepoRegistry(), githubGitEnv: options.githubGitEnv, signal,
+        }));
       },
     }),
     defineTool({
@@ -570,27 +506,6 @@ function normalizeRepoWorkspaceRelativePath(value: string): string {
     throw new Error('repoRelativePath must point to workspaceRoot/repos/<slug> or workspaceRoot/projects/<slug>.');
   }
   return normalized;
-}
-
-function normalizeRepoUrl(value: string): string {
-  if (!value.trim() || value.includes('\0') || value.startsWith('-')) {
-    throw new Error(`Invalid git remoteUrl: ${value}`);
-  }
-  try {
-    const parsed = new URL(value);
-    if (parsed.username || parsed.password) {
-      throw new Error('Git remote URLs with embedded credentials are not allowed.');
-    }
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('embedded credentials')) throw error;
-  }
-  return value;
-}
-
-function repoSlugFromRemote(remoteUrl: string): string {
-  const withoutTrailingSlash = remoteUrl.replace(/[\\/]+$/, '');
-  const lastSegment = withoutTrailingSlash.split(/[/:\\]/).filter(Boolean).at(-1) ?? 'repo';
-  return normalizeProjectSlug(lastSegment.replace(/\.git$/i, ''));
 }
 
 function requireString(value: unknown, name: string): string {

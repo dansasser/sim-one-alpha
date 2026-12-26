@@ -459,7 +459,7 @@ function settleLoop(
 ): GoalLoopAdvanceResult {
   return {
     signal,
-    loop: { ...loop, phase: 'stuck' },
+    loop: { ...loop, phase: 'stuck', reason: signal.body },
     graph,
     phase: 'stuck',
     settled: true,

@@ -87,6 +87,7 @@ function createInternalToolsets(options: CodingWorkerInternalSubagentsOptions): 
     approvalService: options.approvalService,
   });
   const githubTools = createCodingGitHubTools({
+    ...commonTarget,
     client: options.githubClient,
     approvalService: options.approvalService,
   });

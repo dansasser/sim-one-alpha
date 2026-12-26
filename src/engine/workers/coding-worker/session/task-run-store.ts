@@ -1,5 +1,7 @@
 ﻿import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
+import { rename, rm } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import * as v from 'valibot';
 import { GoalGraphRunStateSchema } from '../../../../core/schemas/goal-graph.js';
 import type { GoalGraphRunState } from '../../../../core/schemas/goal-graph.js';
@@ -132,7 +134,13 @@ export class JsonFileCodingTaskRunStore implements CodingTaskRunStore {
 
   private async writeRecords(records: CodingTaskRunRecord[]): Promise<void> {
     await mkdir(dirname(this.filePath), { recursive: true });
-    await writeFile(this.filePath, `${JSON.stringify(records, null, 2)}\n`, 'utf8');
+    const temp = this.filePath + '.' + randomUUID() + '.tmp';
+    try {
+      await writeFile(temp, `${JSON.stringify(records, null, 2)}\n`, { mode: 0o600 });
+      await rename(temp, this.filePath);
+    } finally {
+      await rm(temp, { force: true });
+    }
   }
 }
 

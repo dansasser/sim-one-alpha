@@ -263,7 +263,7 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
         cwd: v.optional(v.string()),
         timeoutSeconds: v.optional(v.number()),
       }),
-      run: async ({ data: args }) => {
+      run: async ({ data: args, signal }) => {
         const command = requireString(args.command, 'command');
         const policy = evaluateCodingShellCommand(command);
         if (!policy.allowed) {
@@ -276,6 +276,7 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
 
         const sandbox = await getSandbox();
         const result = await sandbox.exec(command, {
+          signal,
           cwd: readString(args.cwd),
           timeoutSeconds: readPositiveInteger(args.timeoutSeconds) ?? 120,
         });
