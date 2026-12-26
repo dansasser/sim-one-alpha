@@ -9,7 +9,7 @@ export const origin = 'https://simone.fixture.ts.net';
 
 export async function startPilot({ root, directory, owner, gateway, desktopGrant }) {
   root = resolve(root);
-  const pin = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  const pin = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true }).trim();
   if (pin !== '3eca54c859bb0b4de4f381ce4ccb8cc271a1182d' ||
       !readFileSync(join(root, 'libs/shared/service-host/src/remote-gateway.ts'), 'utf8').includes('this.options.simOne'))
     throw Error('Expected a staged Pi Kit 1.1.0 mobile host');

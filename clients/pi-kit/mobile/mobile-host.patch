@@ -303,3 +303,15 @@ index a29055f..6383e9e 100644
          autocomplete="off"
          autocapitalize="off"
          spellcheck="false"
+diff --git a/e2e/support/instance.ts b/e2e/support/instance.ts
+index 35d1505..47624ae 100644
+--- a/e2e/support/instance.ts
++++ b/e2e/support/instance.ts
+@@ -96,6 +96,7 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
+     url = `http://127.0.0.1:${port}`;
+   let log = '';
+   const child = spawn(process.execPath, [...(options.args ?? []), join(root, 'dist/apps/backend/main.js')], {
++    windowsHide: true,
+     env: {
+       PATH: process.env['PATH'],
+       HOME: join(directory, 'home'),
