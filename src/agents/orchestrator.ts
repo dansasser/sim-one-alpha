@@ -89,9 +89,9 @@ import {
 } from '../channels/telegram-client.js';
 import {
   createCodingWorkerSubagent,
-  resumeCodingClone,
   runtimeCodingWorkerGithubMcp,
 } from '../engine/workers/coding-worker/coding-worker.js';
+import { resumeCodingClone } from '../engine/workers/coding-worker/session/resume-coding-clone.js';
 import { createCapabilityManagerSubagent } from '../engine/workers/capability-manager/capability-manager.js';
 import { createResearcherSubagent } from '../engine/workers/researcher/researcher.js';
 import { createKnowledgeTools } from '../engine/tools/rag-tool.js';

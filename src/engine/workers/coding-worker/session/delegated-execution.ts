@@ -32,7 +32,7 @@ function readOnly(tool: string, data: Record<string, unknown>) {
   // Restrict the verification exemption to plain inspection commands. This
   // classification never authorizes execution or replaces sandbox policy.
   return tool === 'coding_shell_run' && typeof data.command === 'string' &&
-    /^(?:pwd|ls|git (?:status|branch|rev-parse|log|diff))(?:\s+(?:--?[\w-]+|\.|HEAD))*$/.test(data.command.trim());
+    /^(?:pwd|ls(?: +-[a-zA-Z]+)?(?: +\.)?|git (?:status(?: +(?:--short|--branch|--porcelain))*|branch --show-current|rev-parse HEAD))$/.test(data.command.trim());
 }
 
 function object(value: unknown): Record<string, unknown> {
@@ -47,6 +47,10 @@ function inspect(tool: string, result: unknown) {
   const payload = Array.isArray(output.actions) ? object(object(output.actions[0]).payload) : output;
   const evaluation = object(payload.evaluation);
   const request = object(payload.request);
+  const exitCode = tool === 'coding_repo_git_state' ? object(output.status).exitCode : output.exitCode;
+  if (tool !== 'coding_shell_run' && typeof exitCode === 'number' && exitCode !== 0) {
+    return { failed: true, summary: 'The inspection exited with code ' + exitCode + '. Check the selected repository.' };
+  }
   if (payload.available === false || payload.verified === false || payload.error) {
     return { failed: true, summary: 'The requested repository information could not be verified. Check repository access and the requested reference.' };
   }
@@ -88,6 +92,7 @@ function inspect(tool: string, result: unknown) {
 export class DelegatedCodingRun {
   private queue: Promise<unknown> = Promise.resolve();
   private disposition?: CodingDisposition;
+  private initialized = false;
   private turnsWithoutTools = 0;
   private lastFailure?: string;
   private streak = 0;
@@ -106,9 +111,11 @@ export class DelegatedCodingRun {
   }
 
   async start(sessionId?: string) {
+    if (this.initialized) return;
     const { store, port, taskId } = this.resolve(sessionId);
     const record = await store.get(taskId);
     if (!record) await port.mutate(state => state);
+    this.initialized = true;
     if (record?.goalGraph?.loop.phase === 'stuck') {
       const status = record.status === 'awaiting_approval' || record.status === 'failed' ? record.status : 'blocked';
       const event = record.events.at(-1);
@@ -142,7 +149,9 @@ export class DelegatedCodingRun {
       run: ctx => {
         const run = this.queue.then(async () => {
           const { taskId, store, port } = this.resolve();
-          if (!await store.get(taskId)) await this.start();
+          // Flue may reattach a child directly to a pending tool batch.
+          // Restore terminal checkpoints even when there is no new task start.
+          if (!this.initialized) await this.start();
           if (ctx.signal?.aborted) await this.stop('failed', interrupted);
           if (this.disposition) return { terminate: true, output: this.disposition.summary };
           this.turnsWithoutTools = 0;
@@ -162,6 +171,7 @@ export class DelegatedCodingRun {
             const enoent = object(caught).code === 'ENOENT';
             observation = { failed: true, summary: enoent
               ? missing + (tool.name === 'coding_shell_run' ? ' No shell output was produced.' : '')
+              : clone ? 'A clone needs an explicit remoteUrl, a matching destination and a valid branch. Check those arguments.'
               : 'The coding tool failed. Check the requested path, arguments and permissions.' };
           }
           // Never persist command text, untrusted output, file contents, raw

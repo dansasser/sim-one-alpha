@@ -25,11 +25,8 @@ import { local } from '@flue/runtime/node';
 import '../../../core/models/runtime.js';
 import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
 import { join, relative, resolve as resolvePath, sep } from 'node:path';
-import type { ApprovalBinding } from '../../session/turns.js';
 import { getCodingInternalSubagentComposition } from './subagents/profile-factory.js';
 import { bindCodingRun, DelegatedCodingRun, type CodingDisposition } from './session/delegated-execution.js';
-import { executeApprovedClone } from './tools/approved-clone.js';
-import { JsonFileCodingRepoRegistry } from './repo/repo-registry.js';
 import {
   assertPathInsideRuntimeRoot,
   createGoromboRuntimePaths,
@@ -562,38 +559,6 @@ export function prepareCodingWorkspace(workspaceRoot: string, env?: Record<strin
   }
 }
 
-/** Flue approval continuation called only after the parent resolves the new
- * trusted delivery and loads its protocols. Git and registry writes stay here. */
-export async function resumeCodingClone(
-  eventId: string, binding: ApprovalBinding, signal: AbortSignal,
-  env: Record<string, unknown> = process.env,
-): Promise<CodingDisposition> {
-  const runtimeRoot = resolveGoromboRuntimeRoot({ env });
-  const workspaceRoot = resolveCodingWorkspaceRoot({ env });
-  const approvalService = createSharedCodingApprovalService(env);
-  const approvalRoot = resolveApprovalRoot({ approvalRoot: readOptionalEnv(env, 'GOROMBO_APPROVAL_ROOT'),
-    env: { GOROMBO_RUNTIME_ROOT: runtimeRoot } }, workspaceRoot);
-  if (!approvalRoot) throw new Error('Missing coding-worker approval storage root.');
-  assertApprovalRootOutsideWorkspace(approvalRoot, workspaceRoot);
-  const record = await approvalService.getRecord(binding.requestId);
-  const taskId = record?.request.taskId ?? 'coding-clone';
-  const failed = { taskId, status: 'failed' as const,
-    summary: 'The reviewed clone could not run. Check the approval, workspace and repository access.' };
-  if (!record || record.status !== 'approved') return failed;
-  try {
-    prepareCodingWorkspace(workspaceRoot, env);
-    const sandbox = await createFlueLocalCodingSandbox({ workspaceRoot, sessionId: taskId,
-      env: { GOROMBO_RUNTIME_ROOT: runtimeRoot } });
-    const repoRegistry = JsonFileCodingRepoRegistry.atStateRoot(createGoromboRuntimePaths(runtimeRoot).codingWorkerState);
-    const { status, summary } = await executeApprovedClone(record.request, {
-      approvalService, sandbox, repoRegistry, signal, githubGitEnv: runtimeCodingWorkerGithubMcp.githubGitEnv,
-    }, { ...binding, eventId });
-    return { status, summary, taskId };
-  } catch {
-    return failed;
-  }
-}
-
 function resolveCodingWorkerStateRoot(options: CodingWorkerSubagentOptions): string {
   const runtimeRoot = resolveGoromboRuntimeRoot({ env: options.env });
   const stateRoot = resolveRuntimePath(options.stateRoot ?? 'coding-worker', {
@@ -619,7 +584,7 @@ function resolveApprovalRoot(
   ).approvals;
 }
 
-function assertApprovalRootOutsideWorkspace(approvalRoot: string, workspaceRoot: string | undefined): void {
+export function assertApprovalRootOutsideWorkspace(approvalRoot: string, workspaceRoot: string | undefined): void {
   if (!workspaceRoot) {
     return;
   }
