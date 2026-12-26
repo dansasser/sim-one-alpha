@@ -6,7 +6,8 @@ import type { NormalizedMessageEvent } from '../../core/types/index.js';
 
 const store = sharedKnowledgeStore;
 
-export const addKnowledgeTool = defineTool({
+export function createAddKnowledgeTool(env: Record<string, unknown>, currentEvent?: () => string | undefined) {
+  return defineTool({
   name: 'add_knowledge',
   description:
     'Add a piece of knowledge to the searchable vector knowledge base. Use this when the user shares a fact, preference, instruction, or context that should be remembered and retrievable later.',
@@ -17,6 +18,9 @@ export const addKnowledgeTool = defineTool({
     tags: v.optional(v.array(v.string())),
   }),
   run: async ({ data: { eventId, title, content, tags } }) => {
+    // A valid event belonging to a different open chat is not authority to
+    // write that chat's knowledge. Flue owns the currently delivered event.
+    if (currentEvent && currentEvent() !== eventId) throw new Error('Knowledge requires the active chat event.');
     const event = getTrustedKnowledgeEvent(eventId);
 
     const actorId = event.actor.id;
@@ -27,6 +31,7 @@ export const addKnowledgeTool = defineTool({
       content: String(content),
       actorId,
       conversationId,
+      projectId: event.context?.projectId || String(env.GOROMBO_CODING_PROJECT_ID || 'default'),
       tags: Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === 'string') : undefined,
       source: 'agent_tool',
       createdBy: actorId,
@@ -34,7 +39,10 @@ export const addKnowledgeTool = defineTool({
 
     return JSON.stringify({ record });
   },
-});
+  });
+}
+
+export const addKnowledgeTool = createAddKnowledgeTool(process.env);
 
 export function rememberKnowledgeEvent(event: NormalizedMessageEvent): void {
   goromboPersistenceRuntime.sessionDatabase.recordNormalizedMessageEvent({

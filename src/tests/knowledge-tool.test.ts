@@ -42,6 +42,30 @@ test('first write without tags preserves an empty list alongside subsequent tagg
   assert.deepEqual(JSON.parse(JSON.stringify(hits.find(h => h.id === second.id)?.metadata.tags)), ['work']);
 });
 
+test('project-filtered vector and keyword reads keep legacy entries unassigned after upgrade', async t => {
+  const { store, dir } = createTestStore();
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  const index = new LanceDbVectorStore({ path: dir });
+  const text = 'isolationmarker';
+  const vector = new Array(384).fill(0.1);
+  await index.upsert('knowledge_base', [{
+    id: 'legacy', chunk_key: 'legacy', source: 'agent_knowledge', title: text, content: text,
+    actor_id: 'owner', conversation_id: 'tui', vector,
+    metadata: { tags: ['old'], source: 'agent_tool', createdBy: 'owner' },
+    updated_at: new Date().toISOString(),
+  }]);
+  const input = { title: text, content: text, actorId: 'owner', conversationId: 'tui',
+    source: 'agent_tool', createdBy: 'owner' };
+  const first = await store.add({ ...input, projectId: 'original' });
+  const next = await store.add({ ...input, projectId: 'other' });
+  const reopened = new LanceDbVectorStore({ path: dir });
+  for (const [project, expected] of [['original', first.id], ['other', next.id], ['', 'legacy']]) {
+    const opts = { filters: { actor_id: 'owner', conversation_id: 'tui', project_id: project } };
+    assert.deepEqual((await reopened.search('knowledge_base', vector, opts)).map(row => row.id), [expected]);
+    assert.deepEqual((await reopened.searchKeyword('knowledge_base', text, opts)).map(row => row.id), [expected]);
+  }
+});
+
 test('LanceDbKnowledgeStore adds a vectorized knowledge record', async () => {
   const { store, dir } = createTestStore();
 

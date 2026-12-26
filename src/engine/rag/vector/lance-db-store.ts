@@ -12,6 +12,7 @@ export interface VectorRecord {
   vector: number[];
   actor_id?: string;
   conversation_id?: string;
+  project_id?: string;
   session_name?: string;
   thread_id?: string;
   metadata: Record<string, unknown>;
@@ -75,6 +76,16 @@ export class LanceDbVectorStore implements VectorStore {
       : undefined;
     const arrowRecords = makeArrowTable(rows, { schema });
     const table = await this.openOrCreateTable(collection, arrowRecords);
+    if (collection === 'knowledge_base' && records.some(r => r.project_id !== undefined) &&
+        !(await table.schema()).fields.some(field => field.name === 'project_id')) {
+      // Do not attribute older, ambiguous records to the first project that
+      // opens this DB. Retain them in the unassigned scope.
+      try {
+        await table.addColumns([{ name: 'project_id', valueSql: "CAST('' AS STRING)" }]);
+      } catch (error) {
+        if (!(await table.schema()).fields.some(field => field.name === 'project_id')) throw error;
+      }
+    }
 
     if (ids.length > 0) {
       await table.delete(createIdFilter(ids));

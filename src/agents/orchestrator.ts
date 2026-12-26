@@ -45,8 +45,8 @@ import {
 import { calculateContextBudget } from '../engine/session/context-budget.js';
 import { renderContinuationContext } from '../engine/session/continuation-context.js';
 import type { OrchestratorInitialData } from '../engine/session/direct-agent-session.js';
+import { createAddKnowledgeTool } from '../engine/tools/knowledge-tool.js';
 import {
-  addKnowledgeTool,
   loadProtocolsTool,
   retrieveMemoryTool,
   generateImageTool,
@@ -150,7 +150,7 @@ export function createOrchestratorComposition(
   const tools: ToolDefinition[] = [
     loadProtocolsTool,
     retrieveMemoryTool,
-    addKnowledgeTool,
+    createAddKnowledgeTool(env, currentEvent),
     createChecklistTool,
     updateChecklistTool,
     addChecklistItemTool,

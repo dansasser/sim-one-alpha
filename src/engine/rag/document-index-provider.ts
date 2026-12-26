@@ -127,7 +127,9 @@ function buildCollectionFilters(
     return { skip: true, filters: {} };
   }
 
-  const filters: Record<string, unknown> = {};
+  // Same TUI actor and conversation can be used by several projects. Apply
+  // this predicate before both vector ranking and keyword fallback.
+  const filters: Record<string, unknown> = { project_id: query.projectId ?? '' };
   if (query.actorId) {
     filters.actor_id = query.actorId;
   }

@@ -84,6 +84,7 @@ test('document-index provider allows scoped knowledge_base queries', async () =>
     text: 'query',
     actorId: 'user-1',
     conversationId: 'thread-1',
+    projectId: 'original',
     limit: 5,
     caller: 'orchestrator',
   });
@@ -94,6 +95,7 @@ test('document-index provider allows scoped knowledge_base queries', async () =>
   assert.deepEqual((knowledgeSearch.options as { filters?: Record<string, unknown> }).filters, {
     actor_id: 'user-1',
     conversation_id: 'thread-1',
+    project_id: 'original',
   });
 
   const keywordKnowledgeSearch = keywordSearches.find((s) => s.collection === 'knowledge_base');
@@ -101,5 +103,6 @@ test('document-index provider allows scoped knowledge_base queries', async () =>
   assert.deepEqual((keywordKnowledgeSearch.options as { filters?: Record<string, unknown> }).filters, {
     actor_id: 'user-1',
     conversation_id: 'thread-1',
+    project_id: 'original',
   });
 });

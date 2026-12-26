@@ -66,7 +66,8 @@ export function createKnowledgeTools(role: Role, env: Env, currentEvent?: Curren
         });
         const result = await retrieveContext({
           eventId: event.id, actorId: event.actor.id, conversationId: event.conversation.id,
-          threadId: event.conversation.threadId, projectId: event.context?.projectId,
+          threadId: event.conversation.threadId,
+          projectId: event.context?.projectId || String(env.GOROMBO_CODING_PROJECT_ID || 'default'),
           caller: role, text: data.text, providers, limit: 8, webFetch: 'never',
         }, {
           env, memoryRouter: owner ? await getMemoryRouter() : undefined,
