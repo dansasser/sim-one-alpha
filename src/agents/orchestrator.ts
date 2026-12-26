@@ -192,6 +192,7 @@ export function createOrchestratorComposition(
       onProgress,
       onDisposition,
       approvalEvent: currentEvent,
+      approvalDelivery: () => typeof scopeId === 'function' ? scopeId() : scopeId,
       approvalRoot: readOptionalEnv(env, 'GOROMBO_APPROVAL_ROOT'),
       knowledge: currentEvent ? createKnowledgeTools('coding-worker', env, currentEvent) : [],
       memoryProjectId: readOptionalEnv(env, 'GOROMBO_CODING_PROJECT_ID'),

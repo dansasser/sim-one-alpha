@@ -13,6 +13,7 @@ import { InMemoryCodingRepoRegistry } from '../engine/workers/coding-worker/repo
 import { InMemoryCodingTaskRunStore, JsonFileCodingTaskRunStore, type CodingTaskRunStore } from '../engine/workers/coding-worker/session/task-run-store.js';
 import { bindCodingRun, DelegatedCodingRun, interceptCodingTask, type CodingDisposition } from '../engine/workers/coding-worker/session/delegated-execution.js';
 import { cloneApprovalInput, executeApprovedClone } from '../engine/workers/coding-worker/tools/approved-clone.js';
+import { reconcileCloneCheckpoint } from '../engine/workers/coding-worker/session/approval-checkpoint.js';
 import { createCodingRepoWorkflowTools } from '../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
 import type { CodingSandboxRuntime } from '../engine/workers/coding-worker/tools/sandbox-runtime.js';
 
@@ -157,6 +158,32 @@ test('validation-only turns and cancellation between tools leave a terminal reco
 const remoteUrl = 'https://github.com/example/project.git';
 const cloneData = { taskId: 'task', remoteUrl, slug: 'project', branch: 'test-branch' };
 const operator = { approved: true, decidedBy: 'tester', principal: { id: 'tester', roles: ['operator'] } };
+
+test('a durable owner decision settles the matching worker exactly once without certifying a goal', async t => {
+  for (const status of ['cloned', 'failed', 'denied'] as const) {
+    const { workspaceRoot, root, env } = fixture(t);
+    const scope = '10203040-5020-4410-8212-abcdef012345';
+    const store = JsonFileCodingTaskRunStore.atStateRoot(join(root, 'coding-worker', 'deliveries', scope));
+    const worker = createCodingWorkerComposition({ workspaceRoot, env,
+      approvalEvent: () => 'original', approvalDelivery: () => scope });
+    const { run, record } = delegated(workspaceRoot, store);
+    await runToolDirect(run.wrap(worker.tools.find(tool => tool.name === 'coding_repo_clone')!), cloneData);
+    const [approval] = await createFileCodingApprovalService(join(root, 'approvals')).listRecords();
+    assert.equal(approval.request.metadata?.simOneDelivery, scope);
+    const saved = status === 'denied' ? { ...approval, status } : {
+      ...approval, status: 'approved' as const,
+      execution: { eventId: 'continued', status, updatedAt: new Date().toISOString(), summary: 'Git result' },
+    };
+    await reconcileCloneCheckpoint({ ...saved, request: { ...approval.request, id: 'other' } }, env);
+    assert.equal((await record())?.status, 'awaiting_approval');
+    await reconcileCloneCheckpoint(saved, env);
+    await reconcileCloneCheckpoint(saved, env);
+    const checkpoint = await record();
+    assert.equal(checkpoint?.status, status === 'denied' ? 'blocked' : status);
+    assert.equal(checkpoint?.events.filter(e => e.type === 'coding.approval.completed').length, 1);
+    assert.notEqual(checkpoint?.goalGraph?.loop.phase, 'done');
+  }
+});
 
 test('explicit clone request and automatic clone produce one exact, event-bound decision across parallel stores', async t => {
   const { root, workspaceRoot, env } = fixture(t);

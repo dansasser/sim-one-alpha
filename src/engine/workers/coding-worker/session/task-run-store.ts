@@ -22,6 +22,7 @@ export type CodingTaskRunStatus =
   | 'reviewing'
   | 'github'
   | 'awaiting_approval'
+  | 'cloned'
   | 'completed'
   | 'blocked'
   | 'failed';
@@ -230,6 +231,7 @@ function isTaskRunStatus(value: unknown): value is CodingTaskRunStatus {
     value === 'reviewing' ||
     value === 'github' ||
     value === 'awaiting_approval' ||
+    value === 'cloned' ||
     value === 'completed' ||
     value === 'blocked' ||
     value === 'failed'

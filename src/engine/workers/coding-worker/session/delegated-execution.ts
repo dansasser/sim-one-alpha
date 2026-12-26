@@ -118,7 +118,8 @@ export class DelegatedCodingRun {
     if (!record) await port.mutate(state => state);
     this.initialized = true;
     if (record?.goalGraph?.loop.phase === 'stuck') {
-      const status = record.status === 'awaiting_approval' || record.status === 'failed' ? record.status : 'blocked';
+      const status = record.status === 'awaiting_approval' || record.status === 'failed' || record.status === 'cloned'
+        ? record.status : 'blocked';
       const event = record.events.at(-1);
       this.disposition = { taskId, status, summary: event?.summary ?? noEvidence };
       this.publish?.(this.disposition);

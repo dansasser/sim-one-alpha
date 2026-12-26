@@ -98,6 +98,7 @@ export interface CodingWorkerSubagentOptions extends CodingWorkspaceTargetInput 
    */
   approvalRoot?: string;
   approvalEvent?: (() => string | undefined) | undefined;
+  approvalDelivery?: () => string;
   /** Explicit goal-loop budget profile override; auto-detected when omitted. */
   goalGraphProfile?: GoalLoopBudgetProfile;
   /** Explicit goal-loop budget override; D16 profile values when omitted. */
@@ -345,9 +346,11 @@ export function createCodingWorkerComposition(
   const approvalService = createSharedCodingApprovalService({ GOROMBO_APPROVAL_ROOT: approvalRoot });
   const create = approvalService.createRequest.bind(approvalService);
   approvalService.createRequest = input => {
-    const { simOneEvent: _ignored, ...metadata } = input.metadata ?? {};
+    const { simOneEvent: _ignored, simOneDelivery: _ignoredScope, ...metadata } = input.metadata ?? {};
     const event = resolvedOptions.approvalEvent?.();
-    return create({ ...input, metadata: event ? { ...metadata, simOneEvent: event } : metadata });
+    const scope = event && input.actionType === 'repo.clone' ? resolvedOptions.approvalDelivery?.() : undefined;
+    return create({ ...input, metadata: event ? { ...metadata, simOneEvent: event,
+      ...(scope ? { simOneDelivery: scope } : {}) } : metadata });
   };
   const githubMcp = resolveGithubMcp(resolvedOptions);
   const githubClient = resolvedOptions.githubClient ?? githubMcp.client;

@@ -6,6 +6,7 @@ import { configureRuntimeModels } from '../../core/models/index.js';
 import type { NormalizedMessageEvent } from '../../core/types/index.js';
 import { fingerprint, type Turn } from '../../engine/session/turns.js';
 import { actionView, canContinue, currentSource, reconcileApproval, revisionOf } from '../../engine/session/approval-continuations.js';
+import { reconcileCloneCheckpoint } from '../../engine/workers/coding-worker/session/approval-checkpoint.js';
 import type { ChatSessionResolution } from '../../engine/session/session-routing.js';
 import type { Access } from '../../engine/session/session-grants.js';
 import { createSharedCodingApprovalService } from '../../engine/approvals/shared-approval-service.js';
@@ -220,9 +221,16 @@ export function registerDesktopRoutes(app: Hono, run: Run,
     const records = allowed ? await createSharedCodingApprovalService(env).listRecords() : [];
     if (!resolve(c, id)) return c.json({ error: 'Access ended.' }, 404);
     const actions = records.map(record => actionView(db, grant, record, env)).filter(action => action !== undefined);
+    const recent = actions.filter(a => a.status !== 'pending').slice(-5);
+    for (const action of recent) {
+      const record = records.find(item => item.request.id === action.id);
+      if (record) await reconcileCloneCheckpoint(record, env, action.continuation?.state ?? action.status)
+        .catch(() => console.warn('Unable to reconcile a clone checkpoint.'));
+    }
+    if (!resolve(c, id)) return c.json({ error: 'Access ended.' }, 404);
     return c.json({ permissions: grant.permissions, model: configureRuntimeModels(env).selectedModelCard.displayName,
       active: visible(turns.pending(id)[0]), last: visible(turns.last(id)),
-      actions: [...actions.filter(a => a.status === 'pending'), ...actions.filter(a => a.status !== 'pending').slice(-5)] });
+      actions: [...actions.filter(a => a.status === 'pending'), ...recent] });
   });
 
   app.post('/api/shared/sessions/:id/decision', async c => {
@@ -244,6 +252,8 @@ export function registerDesktopRoutes(app: Hono, run: Run,
     const reason = (resume ? 'resume:' : cancelled ? 'cancel:' : '') + intent;
     const result = async () => {
       if (resume) await resumePending(env, id);
+      else await service.getRecord(request).then(saved => saved && reconcileCloneCheckpoint(saved, env))
+        .catch(() => console.warn('Unable to update the original clone checkpoint.'));
       if (!resolve(c, id)?.permissions.includes('decide')) return c.json({ error: 'Access ended.' }, 403);
       return c.json({ approved });
     };

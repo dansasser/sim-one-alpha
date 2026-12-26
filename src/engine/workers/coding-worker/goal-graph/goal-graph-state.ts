@@ -148,7 +148,7 @@ function applyProjections(record: CodingTaskRunRecord, state: GoalGraphRunState)
     return;
   }
   // Working: keep a settled record settled; otherwise the run is implementing.
-  const settled: CodingTaskRunStatus[] = ['completed', 'blocked', 'failed'];
+  const settled: CodingTaskRunStatus[] = ['completed', 'blocked', 'failed', 'cloned'];
   if (!settled.includes(record.status)) {
     record.status = 'implementing';
   }
