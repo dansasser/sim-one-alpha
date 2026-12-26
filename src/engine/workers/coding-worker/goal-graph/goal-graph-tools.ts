@@ -386,6 +386,7 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
             ],
           };
           await port.mutate((previous) => ({ ...previous, lastCheck }));
+          if (options.delegate) await runGoalGraphSeam({ append() {} }, options);
           return {
             output: {
               passed: false,

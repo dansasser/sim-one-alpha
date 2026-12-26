@@ -1,9 +1,12 @@
 'use agent';
 
 import { attemptModel, usageCoverage } from '../engine/session/execution.js';
+import { goromboPersistenceRuntime } from '../db.js';
+import type { CodingDisposition } from '../engine/workers/coding-worker/session/delegated-execution.js';
 
 import {
   type AgentProps,
+  type AgentStartContext,
   type McpConnectionDefinition,
   type SandboxFactory,
   type Skill,
@@ -86,6 +89,7 @@ import {
 } from '../channels/telegram-client.js';
 import {
   createCodingWorkerSubagent,
+  resumeCodingClone,
   runtimeCodingWorkerGithubMcp,
 } from '../engine/workers/coding-worker/coding-worker.js';
 import { createCapabilityManagerSubagent } from '../engine/workers/capability-manager/capability-manager.js';
@@ -133,6 +137,7 @@ export function createOrchestratorComposition(
   onReviewed?: (taskId: string, verdict: string) => void,
   onProgress?: (progress: WorkerProgress) => void,
   currentEvent?: () => string | undefined,
+  onDisposition?: (outcome: CodingDisposition) => void,
 ): OrchestratorComposition {
   const resolvedRuntimeCapabilities = resolveRuntimeCapabilitySnapshot(
     env,
@@ -185,7 +190,9 @@ export function createOrchestratorComposition(
       workspaceRoot: resolveCodingWorkerWorkspaceRoot(env),
       stateRoot: runtimePaths.codingWorkerState,
       onProgress,
+      onDisposition,
       approvalEvent: currentEvent,
+      approvalRoot: readOptionalEnv(env, 'GOROMBO_APPROVAL_ROOT'),
       knowledge: currentEvent ? createKnowledgeTools('coding-worker', env, currentEvent) : [],
       memoryProjectId: readOptionalEnv(env, 'GOROMBO_CODING_PROJECT_ID'),
       get goalGraphStore() {
@@ -260,7 +267,7 @@ function codingDeliveryStore(env: Record<string, unknown>, scopeId: string) {
 
 // The parent alone owns ingress verification and the protocol lifecycle.
 // Bind knowledge to the event accepted by this hook, including on a rerender.
-function useSessionProtocols(onDelivery: () => void) {
+function useSessionProtocols(onDelivery: (eventId: string, ctx: AgentStartContext) => Promise<void>) {
   const initialData = useInitialData<OrchestratorInitialData | TelegramConversationData | undefined>();
   const delivery = useDelivery();
   const [savedEvent, setEvent] = usePersistentState<string>('active-event', '');
@@ -294,7 +301,7 @@ function useSessionProtocols(onDelivery: () => void) {
     }
     setEvent(eventId);
     setTelegram(directTelegram ?? null);
-    onDelivery();
+    await onDelivery(eventId, ctx);
   });
   return { initialData, replyBinding, currentEvent: () => eventId || undefined };
 }
@@ -312,7 +319,15 @@ export function Orchestrator(_props: AgentProps): string {
     'coding-verification', [],
   );
   let codingVerification = savedVerification;
-  const { initialData, replyBinding, currentEvent } = useSessionProtocols(() => {
+  const [savedDisposition, setDisposition] = usePersistentState<CodingDisposition | null>('coding-disposition', null);
+  let disposition = savedDisposition;
+  const writeDisposition = useDataWriter('coding-disposition');
+  const publishDisposition = (outcome: CodingDisposition) => {
+    disposition = outcome;
+    setDisposition(outcome);
+    writeDisposition(outcome);
+  };
+  const { initialData, replyBinding, currentEvent } = useSessionProtocols(async (eventId, ctx) => {
     steps = [];
     setSteps(steps);
     codingVerification = [];
@@ -321,6 +336,17 @@ export function Orchestrator(_props: AgentProps): string {
     reviewed = [];
     setScopeId(scopeId);
     setReviewed(reviewed);
+    disposition = null;
+    setDisposition(null);
+    // The trusted event was admitted to this session and its protocols
+    // were loaded above. No instruction or model argument grants execution.
+    const binding = eventId && goromboPersistenceRuntime.sessionDatabase.turns.approvalFor(eventId);
+    if (binding) {
+      const outcome = await resumeCodingClone(eventId, binding, ctx.signal);
+      publishDisposition(outcome);
+      ctx.append({ kind: 'signal', type: 'coding-approval-result', tagName: 'orchestrator-context',
+        body: JSON.stringify(outcome) });
+    }
   });
   const activeScope = () => {
     if (!scopeId) throw new Error('No active worker delivery.');
@@ -346,14 +372,15 @@ export function Orchestrator(_props: AgentProps): string {
       steps = [...steps, progress].slice(-48);
       setSteps(steps);
       publish({ steps: steps.filter(item => item.taskId.startsWith('research-') === research) });
-    }, currentEvent);
+    }, currentEvent, publishDisposition);
   useAgentFinish(async (ctx) => {
     if (!scopeId || !ctx.response.toolCalls.some((call) => call.tool === 'task')) return;
     const codingRuns = await codingDeliveryStore(process.env, scopeId).list();
     for (const run of codingRuns) {
       if (reviewed.includes(run.taskId)) continue;
       const state = run.goalGraph;
-      const verified = run.status === 'completed' && state?.loop.phase === 'done'
+      const inspected = run.status === 'completed' && run.events.at(-1)?.status === 'inspected';
+      const verified = inspected || run.status === 'completed' && state?.loop.phase === 'done'
         && state.lastCheck?.passed && state.lastCheck.workspaceDigest
         && state.lastCheck.workspaceDigest === await workspaceDigest(resolveCodingWorkerWorkspaceRoot(process.env));
       markReviewed(run.taskId);
@@ -361,7 +388,7 @@ export function Orchestrator(_props: AgentProps): string {
       codingVerification = [...codingVerification, { taskId: run.taskId, verified: Boolean(verified) }];
       setVerification(codingVerification);
       verification({ worker: 'Coding', verdict: verified ? 'pass' : 'fail' });
-      if (verified) continue;
+      if (verified || disposition?.taskId === run.taskId) continue;
       ctx.append({
         kind: 'signal',
         type: 'coding-verification', tagName: 'orchestrator-context',
@@ -388,6 +415,11 @@ export function Orchestrator(_props: AgentProps): string {
     }
   });
   useModel(composition.model, { compaction: composition.compaction });
+  if (disposition) {
+    composition.subagents = composition.subagents.filter(agent => agent.name !== 'coding-worker');
+    composition.instructions += '\nThe coding operation stopped. Report only this recorded result without retrying or inferring output. ' +
+      JSON.stringify(disposition);
+  }
   useRuntimeCapabilities(composition, isOrchestratorInitialData(initialData));
   if (isOrchestratorInitialData(initialData)) useTool(githubAccountStatus(runtimeCodingWorkerGithubMcp));
   useTool(
@@ -404,6 +436,7 @@ export function Orchestrator(_props: AgentProps): string {
       ...usageCoverage(),
       toolCallCount: response.toolCalls.length,
       ...(codingVerification.length ? { codingVerification } : {}),
+      ...(disposition ? { codingDisposition: disposition } : {}),
     },
   }));
   return [

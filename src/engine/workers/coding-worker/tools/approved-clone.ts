@@ -1,0 +1,209 @@
+import { realpath } from 'node:fs/promises';
+import { basename, resolve } from 'node:path';
+import { fingerprint, type ApprovalBinding } from '../../../session/turns.js';
+import type { CodingApprovalRequest } from '../approvals/approval-types.js';
+import type { CodingApprovalService } from '../approvals/approval-service.js';
+import { createCodingApprovalRequest } from '../approvals/approval-policy.js';
+import { createRegisteredRepo, type CodingRepoRegistry } from '../repo/repo-registry.js';
+import { normalizeProjectSlug } from '../repo/workspace-target.js';
+import type { CodingSandboxRuntime } from './sandbox-runtime.js';
+import {
+  githubAnonymousCredentialOptions, githubUrlCredentialOptions, isManagedGithubHttpsRemote,
+} from './github-credential-utils.js';
+
+interface CloneInput {
+  taskId?: string;
+  remoteUrl?: string;
+  slug?: string;
+  target?: string;
+  branch?: string;
+  owner?: string;
+  repo?: string;
+  defaultBranch?: string;
+  pullRequestNumber?: number;
+}
+
+export function cloneApprovalInput(workspaceRoot: string, input: CloneInput) {
+  const { taskId, remoteUrl, branch, owner, repo, defaultBranch, pullRequestNumber } = input;
+  if (pullRequestNumber !== undefined && (!Number.isSafeInteger(pullRequestNumber) || pullRequestNumber < 1)) {
+    throw new Error('Invalid pull request number.');
+  }
+  if (!taskId?.trim() || !remoteUrl?.trim() || !workspaceRoot) {
+    throw new Error('A clone requires a task, workspace and explicit remoteUrl. Use coding_repo_clone.');
+  }
+  if (/^[\s-]|[\x00-\x1f\x7f?#]/.test(remoteUrl)) throw new Error('Invalid git remoteUrl.');
+  if (URL.canParse(remoteUrl)) {
+    const parsed = new URL(remoteUrl);
+    if (parsed.username || parsed.password) throw new Error('Git remote URLs with embedded credentials are not allowed.');
+  }
+  if (branch && (/\s/.test(branch) || branch.startsWith('-') || branch.includes('..'))) {
+    throw new Error('Invalid git branch.');
+  }
+  const inferred = remoteUrl.replace(/[\\/]+$/, '').split(/[/:\\]/).at(-1)?.replace(/\.git$/i, '');
+  const selected = input.target?.match(/^repos\/([^/]+)$/)?.[1];
+  const slug = normalizeProjectSlug(input.slug || selected || inferred || '');
+  const target = 'repos/' + slug;
+  if (input.target && input.target !== target) throw new Error('Clone target must match repos/<slug>.');
+  return {
+    taskId, actionType: 'repo.clone' as const, target,
+    summary: 'Clone ' + remoteUrl + (branch ? ' (branch ' + branch + ')' : '') + ' into ' + target + '.' +
+      (pullRequestNumber ? ' Compare HEAD with PR #' + pullRequestNumber + '.' : ''),
+    reason: 'Cloning creates a local repository checkout inside the coding workspace.',
+    risk: 'This creates files under the configured workspace root and may run git network access.',
+    metadata: {
+      workspaceRoot: resolve(workspaceRoot), remoteUrl, ...(branch ? { branch } : {}),
+      ...(pullRequestNumber ? { pullRequestNumber } : {}),
+      ...(owner ? { owner } : {}), ...(repo ? { repo } : {}), ...(defaultBranch ? { defaultBranch } : {}),
+    },
+  };
+}
+
+interface CloneExecution {
+  approvalService: CodingApprovalService;
+  sandbox: CodingSandboxRuntime;
+  repoRegistry: CodingRepoRegistry;
+  githubGitEnv?: () => Promise<Record<string, string>>;
+  signal?: AbortSignal;
+}
+
+function optionalString(value: unknown) {
+  return typeof value === 'string' ? value : undefined;
+}
+
+const failed = (summary: string) => ({ status: 'failed' as const, summary });
+const unavailable = 'The reviewed clone is unavailable, changed or already used. Review the repository and destination again.';
+
+/** A continuation replays the stored operation, never arguments from a model or a new message. */
+export async function executeApprovedClone(
+  request: CodingApprovalRequest, options: CloneExecution,
+  continuation?: ApprovalBinding & { eventId: string },
+) {
+  const { approvalService, sandbox, signal } = options;
+  const metadata = request.metadata;
+  if (!request.target || request.actionType !== 'repo.clone' || !metadata ||
+      metadata.workspaceRoot !== resolve(sandbox.workspaceRoot) || typeof metadata.remoteUrl !== 'string' ||
+      (continuation ? !continuation.sourceEvent || continuation.sourceEvent !== metadata.simOneEvent ||
+        !continuation.eventId || continuation.eventId === continuation.sourceEvent ||
+        continuation.requestId !== request.id || fingerprint(JSON.stringify(request)) !== continuation.revision
+        : metadata.simOneEvent !== undefined)) return failed(unavailable);
+
+  const { remoteUrl } = metadata;
+  const branch = optionalString(metadata.branch);
+  const input = cloneApprovalInput(sandbox.workspaceRoot, {
+    taskId: request.taskId, target: request.target, remoteUrl, branch, owner: optionalString(metadata.owner),
+    repo: optionalString(metadata.repo), defaultBranch: optionalString(metadata.defaultBranch),
+    pullRequestNumber: typeof metadata.pullRequestNumber === 'number' ? metadata.pullRequestNumber : undefined,
+  });
+  const canonical = createCodingApprovalRequest({
+    ...input, metadata: { ...input.metadata, ...(continuation ? { simOneEvent: continuation.sourceEvent } : {}) },
+  });
+  if (canonical.dedupeKey !== request.dedupeKey || canonical.summary !== request.summary) return failed(unavailable);
+  const eventId = continuation?.eventId ?? request.taskId;
+  const prior = await approvalService.getRecord(request.id);
+  if (prior?.execution?.eventId === eventId && prior.execution.status === 'cloned' &&
+      JSON.stringify(prior.request) === JSON.stringify(request) && await sandbox.existsWorkspace(request.target + '/.git')) {
+    return { status: 'cloned' as const, summary: 'The approved repository checkout was already verified.' };
+  }
+  signal?.throwIfAborted();
+  try {
+    // The store checks the exact request, live decision, expiry and non-use under its file lock.
+    await approvalService.claimClone(request, eventId);
+  } catch {
+    return failed(unavailable);
+  }
+  let outcome;
+  try {
+    outcome = await checkout(input, options, !!continuation);
+  } catch {
+    outcome = failed(signal?.aborted
+      ? 'Checkout interrupted. Inspect the destination before requesting a new clone.'
+      : 'Checkout could not be verified. Check the workspace, repository access and Git configuration.');
+  }
+  await approvalService.settleClone(request, eventId, outcome.status === 'failed' ? outcome.summary : undefined);
+  return outcome;
+}
+
+async function checkout(input: ReturnType<typeof cloneApprovalInput>, options: CloneExecution, verify: boolean) {
+  const { sandbox, githubGitEnv, signal } = options;
+  const { target: repoRelativePath, metadata: { remoteUrl, branch, owner, repo, defaultBranch } } = input;
+  signal?.throwIfAborted();
+  if (await sandbox.existsWorkspace(repoRelativePath)) return failed('Clone target already exists. Inspect the existing checkout.');
+  await sandbox.mkdirWorkspace('repos', { recursive: true });
+  // Do not follow a substituted repos directory outside the selected workspace.
+  const repoPath = sandbox.resolveWorkspacePath(repoRelativePath);
+  const repos = sandbox.resolveWorkspacePath('repos');
+  if (await realpath(repos) !== resolve(await realpath(sandbox.workspaceRoot), 'repos')) {
+    return failed('The repository directory does not resolve inside the approved workspace.');
+  }
+  const args = ['clone', ...(branch ? ['--branch', branch] : []), '--', remoteUrl, repoPath];
+  const common = { timeoutSeconds: 300, signal };
+  let clone = await sandbox.execFile('git', args, { ...common, ...githubAnonymousCredentialOptions() });
+  signal?.throwIfAborted();
+  if (clone.exitCode !== 0 && githubGitEnv && isManagedGithubHttpsRemote(remoteUrl) &&
+      !await sandbox.existsWorkspace(repoRelativePath)) {
+    clone = await sandbox.execFile('git', args, { ...common, ...(await githubUrlCredentialOptions(remoteUrl, githubGitEnv)) });
+  }
+  signal?.throwIfAborted();
+  if (clone.exitCode !== 0) {
+    return failed('Git clone exited with code ' + clone.exitCode + '. Check repository access, the branch and sandbox availability.');
+  }
+  if (!await sandbox.existsWorkspace(repoRelativePath + '/.git')) {
+    return failed('Git exited successfully but the checkout is missing. Inspect the approved destination.');
+  }
+  const record = createRegisteredRepo({
+    slug: repoRelativePath.slice('repos/'.length), repoRelativePath, repoPath, remoteUrl,
+    owner, repo, defaultBranch: defaultBranch ?? branch,
+  });
+  await options.repoRegistry.upsert(record);
+  const summary = verify ? await verifyCheckout(input, options) : 'The approved repository was cloned and its checkout was verified.';
+  return { status: 'cloned' as const, repo: record, summary };
+}
+
+// Only project bounded, validated identifiers. Git stderr, credentials, host
+// paths and the contents of changed files never reach the public response.
+async function verifyCheckout(input: ReturnType<typeof cloneApprovalInput>, options: CloneExecution) {
+  const { target, metadata: { remoteUrl, branch, pullRequestNumber } } = input;
+  const { sandbox, signal, githubGitEnv } = options;
+  const lines = ['Cloned into ' + target + '.'];
+  const read = async (args: string[], authenticated = false) => {
+    signal?.throwIfAborted();
+    const credentials = authenticated ? await githubUrlCredentialOptions(remoteUrl, githubGitEnv)
+      : githubAnonymousCredentialOptions();
+    const result = await sandbox.execFile('git', ['-C', sandbox.resolveWorkspacePath(target), ...args], {
+      signal, timeoutSeconds: 30, ...credentials,
+    });
+    return result.exitCode === 0 ? result.stdout.trim() : undefined;
+  };
+  try {
+    const origin = await read(['remote', 'get-url', 'origin']);
+    const actual = await read(['symbolic-ref', '--short', 'HEAD']);
+    const head = await read(['rev-parse', '--verify', 'HEAD']);
+    const status = await read(['status', '--porcelain']);
+    const remoteName = /^(?:https:\/\/|git@)[\w.-]+[/:][\w./-]{1,120}$/.test(remoteUrl)
+      ? remoteUrl : basename(remoteUrl);
+    lines.push(origin === remoteUrl ? 'Origin verified' + (/^[\w@.:/-]{1,155}$/.test(remoteName) ? ' ' + remoteName : '') + '.'
+      : 'Origin does not match the reviewed remote or could not be read.');
+    lines.push(actual && /^[\w./-]{1,120}$/.test(actual)
+      ? 'Branch ' + actual + (branch && actual !== branch ? ' differs from the requested branch.' : '.')
+      : 'Branch unverified.');
+    const sha = head && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(head) ? head : undefined;
+    lines.push(sha ? 'HEAD ' + sha + '.' : 'HEAD unverified.');
+    lines.push(status === undefined ? 'Git status unavailable.' : status ? 'Working tree dirty.' : 'Working tree clean.');
+    if (pullRequestNumber) {
+      const ref = 'refs/pull/' + pullRequestNumber + '/head';
+      let remote;
+      if (origin === remoteUrl && sha) {
+        const args = ['ls-remote', '--exit-code', '--', remoteUrl, ref];
+        const result = await read(args) ?? (githubGitEnv && isManagedGithubHttpsRemote(remoteUrl)
+          ? await read(args, true) : undefined);
+        const [hash, name] = result?.split(/\s+/) ?? [];
+        if (name === ref && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(hash ?? '')) remote = hash;
+      }
+      lines.push(!remote ? 'PR #' + pullRequestNumber + ' head could not be verified.'
+        : 'HEAD ' + (remote === sha ? 'matches' : 'does not match') + ' PR #' + pullRequestNumber + ' (' + remote + ').');
+    }
+  } catch {
+    lines.push('Checkout verification was interrupted. Verify the remaining Git state before proceeding.');
+  }
+  return lines.join(' ');
+}

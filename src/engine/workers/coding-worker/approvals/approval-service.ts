@@ -38,6 +38,8 @@ export interface CodingApprovalService {
   cancelRequest(requestId: string, reason?: string): Promise<CodingApprovalRecord>;
   resolveDecision(request: CodingApprovalRequest): Promise<CodingApprovalDecision | undefined>;
   evaluateRequest(request: CodingApprovalRequest): Promise<CodingApprovalEvaluation>;
+  claimClone(request: CodingApprovalRequest, eventId: string): Promise<void>;
+  settleClone(request: CodingApprovalRequest, eventId: string, failure?: string): Promise<void>;
 }
 
 export function createInMemoryCodingApprovalService(
@@ -59,6 +61,11 @@ class DefaultCodingApprovalService implements CodingApprovalService {
 
   async createRequest(input: CreateCodingApprovalRequestInput): Promise<CodingApprovalRequest> {
     const request = createCodingApprovalRequest(input);
+    if (request.actionType === 'repo.clone' && request.metadata?.remoteUrl && request.metadata.workspaceRoot) {
+      return (await this.store.getOrInsertClone({
+        request, status: 'pending', updatedAt: request.createdAt,
+      })).request;
+    }
     const existing = (await this.store.listRecords(request.taskId)).find(
       (record) => record.request.dedupeKey === request.dedupeKey,
     );
@@ -192,6 +199,36 @@ class DefaultCodingApprovalService implements CodingApprovalService {
     const record = await this.store.getRecord(request.id);
     const persistedRequest = record?.request ?? request;
     return evaluateCodingApproval(persistedRequest, record?.decision);
+  }
+
+  async claimClone(request: CodingApprovalRequest, eventId: string): Promise<void> {
+    const record = await this.store.getRecord(request.id);
+    if (!record || !eventId || request.actionType !== 'repo.clone') throw new Error('Missing clone approval.');
+    const updatedAt = new Date().toISOString();
+    await this.store.upsertRecord({
+      ...record, updatedAt, execution: { eventId, status: 'running', updatedAt },
+    }, current => {
+      if (!current || current.status !== 'approved' || current.execution ||
+          JSON.stringify(current.request) !== JSON.stringify(request) ||
+          !evaluateCodingApproval(current.request, current.decision).allowed) {
+        throw new Error('Clone approval unavailable, changed or already used.');
+      }
+    });
+  }
+
+  async settleClone(request: CodingApprovalRequest, eventId: string, failure?: string): Promise<void> {
+    const record = await this.store.getRecord(request.id);
+    if (!record) throw new Error('Missing clone approval.');
+    const updatedAt = new Date().toISOString();
+    await this.store.upsertRecord({
+      ...record, updatedAt,
+      execution: { eventId, updatedAt, status: failure ? 'failed' : 'cloned', ...(failure ? { reason: failure } : {}) },
+    }, current => {
+      if (current?.execution?.eventId !== eventId || current.execution.status !== 'running' ||
+          JSON.stringify(current.request) !== JSON.stringify(request)) {
+        throw new Error('No matching active clone.');
+      }
+    });
   }
 }
 

@@ -73,5 +73,12 @@ export interface CodingApprovalRecord {
   request: CodingApprovalRequest;
   status: CodingApprovalStatus;
   decision?: CodingApprovalDecision;
+  /** The decision and the actual checkout are separate, durable facts. */
+  execution?: {
+    eventId: string;
+    status: 'running' | 'cloned' | 'failed';
+    updatedAt: string;
+    reason?: string;
+  };
   updatedAt: string;
 }
