@@ -55,7 +55,7 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
     ));
 
   const db = goromboPersistenceRuntime.sessionDatabase;
-  const stopping = registerDesktopRoutes(app, (event, sessionResolution, runtimeEnv, headers, accepted) =>
+  const { stopping, checkWaiting } = registerDesktopRoutes(app, (event, sessionResolution, runtimeEnv, headers, accepted) =>
     runTurn(event, sessionResolution, runtimeEnv, headers, accepted), loadConversationSnapshot);
 
   app.post('/api/chat/events', requireApiSecret, async (c) => {
@@ -248,6 +248,8 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
     } catch (error) {
       if (tracked) db.turns.transition(event.id, receiptState(error));
       throw error;
+    } finally {
+      if (tracked) checkWaiting(runtimeEnv, sessionResolution.sessionId);
     }
   });
 

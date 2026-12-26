@@ -5,11 +5,12 @@ import { goromboPersistenceRuntime } from '../../db.js';
 import { configureRuntimeModels } from '../../core/models/index.js';
 import type { NormalizedMessageEvent } from '../../core/types/index.js';
 import { fingerprint, type Turn } from '../../engine/session/turns.js';
+import { actionView, canContinue, currentSource, reconcileApproval, revisionOf } from '../../engine/session/approval-continuations.js';
 import type { ChatSessionResolution } from '../../engine/session/session-routing.js';
 import type { Access } from '../../engine/session/session-grants.js';
 import { createSharedCodingApprovalService } from '../../engine/approvals/shared-approval-service.js';
 import { normalizeWebApiMessage } from '../connectors/web-api.js';
-import { readApiSecret, runtimeEnvForRequest, apiSecretHeaderName } from '../middleware/api-secret.js';
+import { readApiSecret, runtimeEnvForRequest, apiSecretHeaderName, isLoopbackRequest } from '../middleware/api-secret.js';
 import type { ChatEventRouteOptions } from './chat-events.js';
 
 const db = goromboPersistenceRuntime.sessionDatabase;
@@ -19,7 +20,8 @@ const create = v.strictObject({ intent, title });
 const rename = v.strictObject({ title });
 const send = v.strictObject({ intent, text: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(32000)) });
 const stop = v.strictObject({ receipt: v.string(), generation: v.number(), confirm: v.literal(true) });
-const decision = v.strictObject({ request: v.string(), revision: v.string(), approved: v.boolean(), intent });
+const decision = v.strictObject({ request: v.string(), revision: v.string(), approved: v.boolean(), intent,
+  resume: v.optional(v.literal(true)), cancelled: v.optional(v.literal(true)) });
 const root = '/api/shared/sessions';
 type Run = (event: NormalizedMessageEvent, session: ChatSessionResolution, env: Record<string, unknown>,
   headers: Headers, accepted: () => void) => Promise<{ result: { text: string } }>;
@@ -50,6 +52,10 @@ function sessionOf(grant: Access): ChatSessionResolution {
   return { sessionId: grant.sessionId, session: db.getChatSession(grant.sessionId)!, surface: 'tui', created: false };
 }
 
+function localDecision(c: Context) {
+  return isLoopbackRequest(c) && !c.req.header('sec-fetch-site');
+}
+
 async function instance(id: string) {
   const { Orchestrator } = await import('../../agents/orchestrator.js');
   return init(Orchestrator, { id });
@@ -60,6 +66,37 @@ export function registerDesktopRoutes(app: Hono, run: Run,
   const turns = db.turns;
   const stopping = new Set<string>();
   const headers = (env: Record<string, unknown>) => new Headers({ [apiSecretHeaderName]: readApiSecret(env)! });
+
+  // The waiting row survives a client disconnect between the owner's decision
+  // and the original response finishing. Only the winner of reserve may run.
+  async function resumePending(env: Record<string, unknown>, sessionId?: string) {
+    if (!readApiSecret(env)) return;
+    for (const item of turns.waiting(sessionId)) {
+      await reconcileApproval(db, item, env, (grant, pending) => {
+        const session = sessionOf(grant);
+        const { actorId, conversationId, threadId } = session.session;
+        const event = normalizeWebApiMessage({ connector: 'tui', actorId: actorId!, conversationId: conversationId!,
+          threadId, projectId: grant.projectId,
+          text: 'Continue the blocked repository clone using only the reviewed action. Verify and report its outcome.' });
+        const turn = makeTurn(event, pending.session, pending.intent, grant.grantId,
+          configureRuntimeModels(env).selectedModelCard.displayName);
+        const claim = turns.reserve(turn, () => db.recordNormalizedMessageEvent({
+          event, sessionId: pending.session, deliveryKind: 'direct-agent',
+        }), pending);
+        if (claim !== turn) return;
+        void run(event, session, env, headers(env), () => {})
+          .then(value => turns.transition(event.id, value.result.text.trim() ? 'completed' : 'failed'))
+          .catch(error => turns.transition(event.id, receiptState(error)))
+          .finally(() => checkWaiting(env, pending.session));
+      });
+    }
+  }
+
+  function checkWaiting(env: Record<string, unknown>, sessionId?: string) {
+    // A failed read leaves the intent in SQLite. The next authorized status
+    // read can reconcile it without re-sending any accepted submission.
+    void resumePending(env, sessionId).catch(() => console.warn('Unable to reconcile pending desktop approval.'));
+  }
 
   // No dependence on the caller's socket after admission. An unacknowledged
   // reservation is never silently submitted again.
@@ -83,7 +120,9 @@ export function registerDesktopRoutes(app: Hono, run: Run,
   app.use('/api/*', async (c, next) => {
     if (!initialized) {
       initialized = true;
-      for (const turn of turns.pending()) void recover(turn, runtimeEnvForRequest(c.env as Record<string, unknown> | undefined));
+      const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
+      for (const turn of turns.pending()) void recover(turn, env).finally(() => checkWaiting(env, turn.session));
+      checkWaiting(env);
     }
     if (c.req.path.startsWith(root)) c.header('Cache-Control', 'no-store');
     return next();
@@ -137,7 +176,7 @@ export function registerDesktopRoutes(app: Hono, run: Run,
       void run(event, session, env, headers(env), () => done(true))
         .then(value => turns.transition(event.id, value.result.text.trim() ? 'completed' : 'failed'))
         .catch(error => turns.transition(event.id, receiptState(error)))
-        .finally(() => done(false));
+        .finally(() => { done(false); checkWaiting(env, id); });
     });
     if (!resolve(c, id)) return c.json({ error: 'Access ended.' }, 403);
     return c.json(visible(turns.get(id, intent)), admitted ? 202 : 503);
@@ -176,15 +215,11 @@ export function registerDesktopRoutes(app: Hono, run: Run,
     const grant = resolve(c, id);
     if (!grant) return c.json({ error: 'Access ended.' }, 404);
     const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
-    const allowed = grant.permissions.includes('decide');
+    const allowed = localDecision(c) && grant.permissions.includes('decide');
+    if (allowed) await resumePending(env, id);
     const records = allowed ? await createSharedCodingApprovalService(env).listRecords() : [];
     if (!resolve(c, id)) return c.json({ error: 'Access ended.' }, 404);
-    const actions = records.flatMap(({ request, status }) => {
-      const eventId = request.metadata?.simOneEvent;
-      if (typeof eventId !== 'string' || !db.getSessionNormalizedMessageEvent({ sessionId: id, eventId })) return [];
-      return [{ id: request.id, revision: fingerprint(JSON.stringify(request)), status, type: request.actionType,
-        summary: request.summary, target: request.target, risk: request.risk, expires: request.expiresAt }];
-    });
+    const actions = records.map(record => actionView(db, grant, record, env)).filter(action => action !== undefined);
     return c.json({ permissions: grant.permissions, model: configureRuntimeModels(env).selectedModelCard.displayName,
       active: visible(turns.pending(id)[0]), last: visible(turns.last(id)),
       actions: [...actions.filter(a => a.status === 'pending'), ...actions.filter(a => a.status !== 'pending').slice(-5)] });
@@ -194,24 +229,52 @@ export function registerDesktopRoutes(app: Hono, run: Run,
     const id = c.req.param('id');
     const body = v.safeParse(decision, await c.req.json().catch(() => null));
     const grant = resolve(c, id);
-    if (!grant?.permissions.includes('decide')) return c.json({ error: 'Decision unavailable.' }, 403);
+    if (!localDecision(c) || !grant?.permissions.includes('decide')) return c.json({ error: 'Decision unavailable.' }, 403);
     if (!body.success) return c.json({ error: 'Invalid decision.' }, 400);
-    const { request, revision, approved, intent } = body.output;
-    const service = createSharedCodingApprovalService(runtimeEnvForRequest(c.env as Record<string, unknown> | undefined));
+    const { request, revision, approved, intent, resume, cancelled } = body.output;
+    if ((resume && !approved) || (cancelled && approved)) return c.json({ error: 'Invalid decision.' }, 400);
+    if (resume && !grant.permissions.includes('send')) return c.json({ error: 'Continuation unavailable.' }, 403);
+    const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
+    const service = createSharedCodingApprovalService(env);
     const prior = await service.getRecord(request);
     const eventId = prior?.request.metadata?.simOneEvent;
     const actor = 'desktop:' + grant.grantId;
     if (!prior || typeof eventId !== 'string' || !db.getSessionNormalizedMessageEvent({ sessionId: id, eventId })
-        || fingerprint(JSON.stringify(prior.request)) !== revision || !resolve(c, id)) return c.json({ error: 'Action changed.' }, 409);
-    if (prior.decision?.decidedBy === actor && prior.decision.reason === intent && prior.decision.approved === approved)
+        || revisionOf(prior.request) !== revision || !resolve(c, id)) return c.json({ error: 'Action changed.' }, 409);
+    const reason = (resume ? 'resume:' : cancelled ? 'cancel:' : '') + intent;
+    const result = async () => {
+      if (resume) await resumePending(env, id);
+      if (!resolve(c, id)?.permissions.includes('decide')) return c.json({ error: 'Access ended.' }, 403);
       return c.json({ approved });
+    };
+    if (prior.decision?.decidedBy === actor && prior.decision.reason === reason && prior.decision.approved === approved)
+      return result();
+    const action = actionView(db, grant, prior, env);
+    if (action?.status !== 'pending' || (resume && !action.canResume)) return c.json({ error: 'Action changed.' }, 409);
     try {
-      await service.recordDecision({ requestId: request, approved, decidedBy: actor, reason: intent,
+      await service.recordDecision({ requestId: request, approved, decidedBy: actor, reason,
         principal: { id: actor, roles: ['operator'] },
-        authorize: current => !!resolve(c, id)?.permissions.includes('decide') &&
-          fingerprint(JSON.stringify(current)) === revision });
-      return c.json({ approved });
-    } catch { return c.json({ error: 'Action changed or already decided.' }, 409); }
+        authorize: current => {
+          const access = resolve(c, id);
+          const source = currentSource(db, id, eventId);
+          if (!access?.permissions.includes('decide') || access.grantId !== grant.grantId ||
+              revisionOf(current) !== revision || !source || !['running', 'completed'].includes(source.state)) return false;
+          if (resume) {
+            if (!access.permissions.includes('send') || !canContinue(current, env)) return false;
+            turns.prepareApproval({ session: id, sourceEvent: eventId, requestId: request, revision, intent, grantId: grant.grantId });
+          }
+          return true;
+        } });
+    } catch {
+      // A concurrent exact retry may have won the file-store compare-and-set.
+      const saved = await service.getRecord(request);
+      if (saved?.decision?.decidedBy !== actor || saved.decision.reason !== reason ||
+          saved.decision.approved !== approved || revisionOf(saved.request) !== revision) {
+        checkWaiting(env, id);
+        return c.json({ error: 'Action changed or already decided.' }, 409);
+      }
+    }
+    return result();
   });
-  return stopping;
+  return { stopping, checkWaiting };
 }
