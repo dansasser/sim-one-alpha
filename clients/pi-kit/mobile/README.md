@@ -108,6 +108,29 @@ To prepare a separate Android workbench APK, create a private TLS directory usin
 
 Run `go test -mod=readonly -tags ts_omit_logtail ./...` inside this directory for the limited transport checks. The ordinary APK has no proxy, test trust or invitation handling.
 
+### Repeat the paired Android handoff
+
+Use the existing disposable x86_64 AVD named `simone_pilot`, started with `-no-window`, and install the debug workbench APK there. The trial refuses physical devices, other AVD names and emulators containing the Tailscale app. It clears only the pilot app and removes only the two reverse mappings it creates. Use the Windows Android CLI and ADB on PATH. No Electron launcher or browser is required.
+
+Use the same private certificate directory as the APK build. From WSL, build a Windows host executable with `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -mod=readonly -tags ts_omit_logtail -o "$out/host.exe" ./cmd/host` inside this directory. Use the same host across trials. New executables can trigger a Windows firewall dialog. No public firewall access is needed. The Pi Kit backend, coordinator, relay and tsnet host run on Windows. The SIM-ONE gateway and deterministic chat provider run on Linux. This trial requires normal WSL localhost forwarding and a disposable Linux build on the same temporary filesystem as the gateway test.
+
+From the SIM-ONE worktree in Windows PowerShell, set `$node` to Pi Kit's Windows Node executable, `$pi` to the staged Pi Kit checkout, `$hostExe` and `$tls` to Windows paths and `$serial` to the named headless emulator serial. Supply Linux paths for the Linux Node 22 executable and package directory.
+
+```powershell
+$env:SIM_ONE_LINUX_NODE = '/absolute/linux/path/to/node'
+$build = '/tmp/your-build/.gorombo'
+foreach ($scenario in 'first','second','third') {
+    $arguments = @('clients\pi-kit\mobile\emulator-trial.mjs', $pi, $build, $hostExe, $tls, $serial, $scenario)
+    $quoted = $arguments | ForEach-Object { '"' + $_ + '"' }
+    $trial = Start-Process -FilePath $node -WorkingDirectory $PWD.Path -ArgumentList $quoted -WindowStyle Hidden -PassThru -Wait `
+        -RedirectStandardOutput "$env:TEMP\simone-$scenario.out" -RedirectStandardError "$env:TEMP\simone-$scenario.err"
+    if ($trial.ExitCode) { throw "Check the $scenario trial log" }
+    Get-Content "$env:TEMP\simone-$scenario.out"
+}
+```
+
+Each run creates two sessions, seeds one with a desktop reply, opens Pi Kit's native pairing screen, matches the confirmation code and shares the selected chat through a separate five-minute grant. The second run chooses the opposite session. The trial verifies both replies on the device, checks the original conversation on the desktop, removes the device and verifies gateway revocation and continued desktop access. The owner actions are automated in this private fixture. They are not a production enrollment or approval user interface.
+
 ## Remaining G7 work
 
 The original transport trials verified a session ID only. The host tests alone do not demonstrate that an Android WebView used the embedded node. The isolated transport has no production enrollment service or persistent network identity. The test coordinator's approval method is available only in the fixture. A production design still needs to establish how each owner authorizes devices and renews or removes their identities. Internet routing through NAT, physical Android hardware, desktop packaging and three live Astra handoffs remain unverified. See the [acceptance matrix](../../../doc/pi-kit/acceptance.md) before expanding the scope.
