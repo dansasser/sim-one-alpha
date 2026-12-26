@@ -315,3 +315,28 @@ index 35d1505..47624ae 100644
      env: {
        PATH: process.env['PATH'],
        HOME: join(directory, 'home'),
+diff --git a/libs/chat/feature-composer/src/lib/model-picker.spec.ts b/libs/chat/feature-composer/src/lib/model-picker.spec.ts
+index 2c2c63a..003cee2 100644
+--- a/libs/chat/feature-composer/src/lib/model-picker.spec.ts
++++ b/libs/chat/feature-composer/src/lib/model-picker.spec.ts
+@@ -31,6 +31,7 @@ describe('ModelPicker effort slider', () => {
+     draft: signal(''),
+     localAgentThread: () => undefined,
+     remoteAgent: () => false,
++    remoteReadOnly: () => false,
+     followUp: signal(undefined),
+     caretRequest: signal<{ pos: number; n: number } | undefined>(undefined),
+     menuOpen: () => false,
+diff --git a/libs/chat/feature-composer/src/lib/thread-protection-picker.spec.ts b/libs/chat/feature-composer/src/lib/thread-protection-picker.spec.ts
+index 649a157..5224e9a 100644
+--- a/libs/chat/feature-composer/src/lib/thread-protection-picker.spec.ts
++++ b/libs/chat/feature-composer/src/lib/thread-protection-picker.spec.ts
+@@ -276,7 +276,7 @@ describe('ThreadProtectionPicker', () => {
+     browser.trigger.click();
+     await browser.fixture.whenStable();
+     expect(document.querySelector('[data-testid="protection-setup"]')).toBeNull();
+-    expect(document.querySelector('[data-testid="protection-setup-in-app"]')?.textContent).toContain('pi-kit app');
++    expect(document.querySelector('[data-testid="protection-setup-in-app"]')?.textContent).toContain('SIM-ONE Alpha app');
+   });
+
+   it('shows a read-only badge on remote owners', async () => {
