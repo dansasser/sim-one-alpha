@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { Observable } from 'rxjs';
-import { BadRequestException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { EventType, type BaseEvent } from '@ag-ui/client';
 import { interruptFinished, type PendingDialog } from '@pi-kit/pi-adapter';
 import { REPLAY_RESET_EVENT, THREAD_HYDRATION_EVENT, THREAD_HYDRATION_HEADER } from '@pi-kit/protocol';
@@ -177,11 +177,17 @@ export class SimOneEngine {
     });
     if (r.status === 204 && path.includes('/observe?')) return undefined as T;
     if (r.status === 409 && path.endsWith('/stop')) return false as T;
+    const accessEnded = [401, 403, 404].includes(r.status);
+    if (accessEnded) {
+      this.canSend = false;
+      this.reviews.clear();
+    }
+    const Failure = accessEnded ? ForbiddenException : r.status === 409 ? ConflictException : BadGatewayException;
     if (!r.ok)
-      throw Error(
+      throw new Failure(
         r.status === 409
           ? 'SIM-ONE session busy or changed.'
-          : [401, 403, 404].includes(r.status)
+          : accessEnded
             ? 'SIM-ONE access ended or unavailable.'
             : 'SIM-ONE request failed (' + r.status + ').',
       );

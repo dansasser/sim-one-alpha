@@ -67,6 +67,18 @@ it('presents the full review and consumes one thread-bound decision without repl
   expect(f.posted).toHaveLength(1);
 });
 
+it('revoked or expired access clears cached decisions and returns a controlled 403 for inventory', async () => {
+  for (const status of [401, 403, 404]) {
+    const f = fixture();
+    await f.connect();
+    expect(f.engine.state('thread').dialogs).toHaveLength(1);
+    vi.stubGlobal('fetch', async () => new Response(null, { status }));
+    await expect(f.engine.rows()).rejects.toMatchObject({ status: 403 });
+    expect(f.engine.state('thread').dialogs).toHaveLength(0);
+    expect(f.engine.state('thread').historyOnly).toBe(true);
+  }
+});
+
 it('distinguishes cancellation, denial and an expired prompt, with no implied approval', async () => {
   for (const choice of ['deny', 'cancel', 'expire']) {
     const f = fixture();
