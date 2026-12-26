@@ -1,5 +1,7 @@
 # Acceptance matrix and evidence
 
+The [desktop recovery scenarios](desktop-recovery.md) add regression cases for the integrated worker and the device grant. Record the commit, client, provider and actual actions exercised for every result.
+
 [Assignments](plan.md) · [Product](product.md) · [Access](access.md)
 
 **Unexecuted plan.** Each required row needs three independent trials per claimed surface and mode. Give each trial a clean data root, unique host and session identifiers, fresh clients and a separately recorded result. Retries inside a trial count as one trial. Use owner Ada, desktop D, phone P, independent account Ben in a separate browser profile, sessions S1 and S2 and two projects with different sentinel facts.
