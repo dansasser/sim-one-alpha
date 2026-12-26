@@ -39,7 +39,7 @@ if (!baseArg || !clientArg || !winNode || (mode && !check && !shortcut))
 const base = realpathSync(baseArg);
 const pi = realpathSync(clientArg);
 const stage = join(base, 'build');
-const permissionsForChat = ['send', 'create', 'stop', 'rename'];
+const permissionsForChat = ['send', 'create', 'stop', 'rename', ...(!check ? ['decide'] : [])];
 const state = check ? mkdtempSync(join(base, 'check-')) : join(base, 'local');
 const work = join(state, '.gorombo');
 const project = join(work, 'project');
@@ -95,6 +95,7 @@ async function start() {
     runtimeSettings,
     [
       'API_SECRET=' + apiSecret,
+      'GOROMBO_WORKSPACE_ROOT=' + JSON.stringify(project),
       ...Object.entries(ownerSettings)
         .filter(
           ([key, value]) =>
@@ -170,7 +171,7 @@ async function run(step, marker) {
     console.log('Open this local chat and its existing child chats with Ollie on Astra?');
     console.log('Chat', id, '   Project', scope.projectId || 'local');
     console.log(
-      'For up to 8 hours this app can read the chat, search its collection, start and rename chats, send and stop replies.',
+      'For up to 8 hours this app can read the chat, search its collection, start and rename chats, send and stop replies, and show actions for your approval.',
     );
     console.log('Collection', JSON.stringify(scope.collection));
     const prompt = createInterface({ input: process.stdin, output: process.stdout });

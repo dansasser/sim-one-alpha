@@ -10,7 +10,7 @@ export function personalHome(local = process.env.LOCALAPPDATA) {
 
 // Keep Pi Kit's cache, default Pi profile and instance lock out of other applications.
 // The gateway credential is never passed via argv, browser storage or a URL.
-export function profile(pi, gateway, grant, workspace, trial = false, shortcut = false, persistentHome) {
+export function profile(pi, gateway, grant, workspace, trial = false, shortcut = false, persistentHome, ownerDecisions = false) {
   const cwd = resolve(pi);
   const executable = createRequire(join(cwd, 'package.json'))('electron');
   const home = persistentHome ?? mkdtempSync(join(tmpdir(), 'simone-pikit-'));
@@ -34,7 +34,7 @@ export function profile(pi, gateway, grant, workspace, trial = false, shortcut =
   );
   const launch = mkdtempSync(join(tmpdir(), 'simone-binding-'));
   const binding = join(launch, 'binding.json');
-  writeFileSync(binding, JSON.stringify({ gateway, grant, cwd: project }), { mode: 0o600 });
+  writeFileSync(binding, JSON.stringify({ gateway, grant, cwd: project, ownerDecisions }), { mode: 0o600 });
   const env = {
     ...system,
     HOME: home,

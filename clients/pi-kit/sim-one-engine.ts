@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { Observable } from 'rxjs';
+import { BadRequestException } from '@nestjs/common';
 import { EventType, type BaseEvent } from '@ag-ui/client';
+import { interruptFinished, type PendingDialog } from '@pi-kit/pi-adapter';
 import { REPLAY_RESET_EVENT, THREAD_HYDRATION_EVENT, THREAD_HYDRATION_HEADER } from '@pi-kit/protocol';
 import type { AgentRunnerConnectRequest, AgentRunnerRunRequest, AgentRunnerStopRequest } from '@copilotkit/runtime/v2';
 import type { ThreadRow } from '../../db/threads.repository';
@@ -16,6 +18,7 @@ interface Binding {
   gateway: string;
   grant: string;
   cwd: string;
+  ownerDecisions?: boolean;
 }
 interface Session {
   id: string;
@@ -25,6 +28,88 @@ interface Receipt {
   receipt: string;
   generation: number;
   state: string;
+}
+interface Action {
+  id: string;
+  source: string;
+  project: string;
+  revision: string;
+  type: string;
+  status: string;
+  summary: string;
+  target?: string;
+  remote?: string;
+  branch?: string;
+  risk: string;
+  expires?: string;
+  canResume: boolean;
+  continuation?: { state: string; receipt?: string; generation?: number; execution?: string };
+}
+interface OwnerStatus {
+  permissions: string[];
+  actions: Action[];
+}
+interface Review {
+  action: Action;
+  dialog: PendingDialog;
+}
+
+// Pi Kit's select block focuses the first option. Approval always requires
+// choosing the second option. Esc/Cancel is an explicit negative decision.
+function reviewDialog(session: string, action: Action): PendingDialog {
+  const plain = (value: string) => value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ');
+  return {
+    id: 'sim-one:' + randomUUID(),
+    request: {
+      method: 'select',
+      agent: 'SIM-ONE Alpha',
+      ...(action.expires && { expiresAt: Date.parse(action.expires) }),
+      title: action.canResume ? 'Allow this repository clone and continue?' : 'Record a decision for this action?',
+      options: ['Deny', action.canResume ? 'Allow once and continue' : 'Record approval only'],
+      message: [
+        plain(action.summary),
+        'Action · ' + plain(action.type),
+        ...(action.remote ? ['Source · ' + plain(action.remote), 'Branch · ' + plain(action.branch || 'default')] : []),
+        'Target · ' + plain(action.target || 'See action description'),
+        'Risk · ' + plain(action.risk),
+        action.canResume
+          ? 'This allows only the reviewed clone. Additional actions need their own permission.'
+          : 'This decision will not restart the task. Automatic continuation is unavailable for this action.',
+        'Expires · ' + plain(action.expires || 'No expiry specified'),
+        'Project · ' + plain(action.project),
+        'Session · ' + session,
+        'Original turn · ' + plain(action.source),
+        'Revision · ' + action.revision,
+      ].join('\n'),
+    },
+  };
+}
+
+function decisionNotice(action: Action) {
+  switch (action.status) {
+    case 'denied': return 'Request denied. The blocked action did not run.';
+    case 'cancelled': return 'Request cancelled. The blocked action did not run.';
+    case 'expired': return 'Request expired. A fresh review is required.';
+    case 'stale': return 'The original turn changed. This request can no longer be approved.';
+    case 'approved': break;
+    default: return;
+  }
+  const next = action.continuation;
+  if (!next) return 'Approval recorded. No automatic continuation was requested.';
+  if (next.execution === 'cloned') return 'The Coding Worker confirmed the repository clone.';
+  if (next.execution === 'failed') return 'The Coding Worker reported that the clone failed.';
+  switch (next.state) {
+    case 'waiting': return 'Approved. Waiting for the original turn to finish.';
+    case 'revoked': return 'Access ended before the approved action could start.';
+    case 'expired': return 'Approval expired before the action could start.';
+    case 'stale': return 'The action or session changed. Continuation was blocked.';
+    case 'cancelled': return 'The original turn was interrupted. Continuation was cancelled.';
+    case 'reserved':
+    case 'running': return 'Approved. Continuing the original task.';
+    case 'stopping':
+    case 'stopped': return 'Continuation stopped. Earlier changes may still be present.';
+    default: return 'The clone is unconfirmed. Check the workspace before trying again.';
+  }
 }
 interface Row {
   status: string;
@@ -65,7 +150,8 @@ function intent(id: string, run: string) {
 
 export class SimOneEngine {
   readonly kind = 'sim-one';
-  private readonly pending = new Map<string, { run: string; turn: Receipt }>();
+  private readonly pending = new Map<string, { run: string; turn: Receipt; stopping?: boolean }>();
+  private readonly reviews = new Map<string, Review>();
   private readonly started = Date.now();
   private canSend = false;
   private readonly config = loadConfig();
@@ -90,6 +176,7 @@ export class SimOneEngine {
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
     });
     if (r.status === 204 && path.includes('/observe?')) return undefined as T;
+    if (r.status === 409 && path.endsWith('/stop')) return false as T;
     if (!r.ok)
       throw Error(
         r.status === 409
@@ -142,7 +229,8 @@ export class SimOneEngine {
   }
 
   async create(cwd: string, title?: string) {
-    if (cwd !== this.binding.cwd) throw Error('Choose the bound SIM-ONE workspace.');
+    if (cwd !== this.binding.cwd)
+      throw new BadRequestException('Open the SIM-ONE project in the sidebar and start the chat there.');
     const key = randomUUID();
     const { id } = await this.api<Session>('', { intent: key, title: title?.trim() || 'SIM-ONE · ' + key.slice(0, 8) });
     const row = (await this.rows()).find((row) => row.id === id);
@@ -155,7 +243,54 @@ export class SimOneEngine {
   }
 
   state(id: string) {
-    return { dialogs: [], running: this.pending.has(id), harnessOptions: [], historyOnly: !this.canSend };
+    const review = this.reviews.get(id);
+    return { dialogs: review ? [review.dialog] : [], running: this.pending.has(id), harnessOptions: [], historyOnly: !this.canSend };
+  }
+
+  private async ownerActions(id: string, signal: AbortSignal) {
+    if (this.binding.ownerDecisions !== true) return [];
+    const view = await this.api<OwnerStatus>(route(id) + '/status', undefined, signal);
+    return view.permissions.includes('decide') ? view.actions : [];
+  }
+
+  private present(id: string, actions: Action[]) {
+    const action = actions.find((item) => item.status === 'pending');
+    const prior = this.reviews.get(id);
+    if (prior && prior.action.revision === action?.revision && prior.action.canResume === action.canResume)
+      return prior.dialog;
+    const dialog = action ? reviewDialog(id, action) : undefined;
+    if (action && dialog) this.reviews.set(id, { action, dialog });
+    else this.reviews.delete(id);
+    if (dialog || prior) this.onListChange?.();
+    return dialog;
+  }
+
+  private async decide(id: string, input: AgentRunnerRunRequest['input'], signal: AbortSignal) {
+    const review = this.reviews.get(id);
+    const answer = input.resume?.[0];
+    if (this.binding.ownerDecisions !== true || !review || input.threadId !== id || !input.runId ||
+        input.resume?.length !== 1 || answer?.interruptId !== review.dialog.id)
+      throw Error('SIM-ONE review changed. Reopen the conversation.');
+    const cancelled = answer.status === 'cancelled';
+    const value = (answer.payload as { value?: unknown } | undefined)?.value;
+    const options = review.dialog.request.options!;
+    if (!cancelled && (answer.status !== 'resolved' || (value !== options[0] && value !== options[1])))
+      throw Error('SIM-ONE requires an explicit decision.');
+    const { action } = review;
+    const approved = !cancelled && value === options[1];
+    const key = intent(id, review.dialog.id);
+    // Consume the opaque, per-thread prompt before the first await. Never
+    // translate a retried resume or an old chat message into a fresh send.
+    this.reviews.delete(id);
+    this.onListChange?.();
+    // Pi Kit dismisses a timed-out dialog. Refresh the read-only status
+    // instead of recording a decision on behalf of the absent owner.
+    if (action.expires && Date.parse(action.expires) <= Date.now()) return { key, action };
+    await this.api(route(id) + '/decision', {
+      request: action.id, revision: action.revision, approved, intent: key,
+      ...(cancelled && { cancelled: true }), ...(approved && action.canResume && { resume: true }),
+    }, signal);
+    return { key, action };
   }
 
   private async history(id: string, latest: History) {
@@ -189,7 +324,10 @@ export class SimOneEngine {
       const start = () => emit({ type: EventType.RUN_STARTED, threadId, runId });
       const abort = new AbortController();
       let hydrated = false;
+      let actions: Action[] = [];
+      let rendered: Row[] | undefined;
       const snapshot = (rows: Row[]) => {
+        rendered = rows;
         const messages = rows.flatMap((row) => [
           ...(row.prompt ? [{ role: 'user', id: 'user-' + row.prompt.id, content: row.prompt.text }] : []),
           ...(row.prompt && (row.status === 'running' || row.progress?.length || row.summary)
@@ -211,6 +349,11 @@ export class SimOneEngine {
           ...(row.status === 'failed' && row.prompt
             ? [{ role: 'assistant', id: 'error-' + row.prompt.id, content: row.reason || 'Turn failed.' }]
             : []),
+          ...actions.flatMap((action) => {
+            if (action.source !== row.prompt?.id) return [];
+            const notice = decisionNotice(action);
+            return notice ? [{ role: 'assistant', id: 'decision-' + action.revision, content: 'SIM-ONE · ' + notice }] : [];
+          }),
         ]);
         if ((this.counts.get(threadId) ?? 0) !== messages.length) {
           this.counts.set(threadId, messages.length);
@@ -297,11 +440,37 @@ export class SimOneEngine {
         }
       };
 
+      const track = async (turn: Receipt, key: string) => {
+        this.pending.set(threadId, { run: runId, turn });
+        try {
+          await follow(turn, route(threadId) + '/turns/' + key);
+        } finally {
+          if (this.pending.get(threadId)?.run === runId) this.pending.delete(threadId);
+        }
+      };
+
       void (async () => {
         if (!input) {
           emit({ type: EventType.CUSTOM, name: REPLAY_RESET_EVENT, value: { reset: true, running: false } });
           start();
           await follow();
+        } else if (input.resume?.length) {
+          start();
+          const { key, action } = await this.decide(threadId, input, abort.signal);
+          const continuation = async () => {
+            actions = await this.ownerActions(threadId, abort.signal);
+            return actions.find((item) => item.id === action.id && item.revision === action.revision)?.continuation;
+          };
+          let next = await continuation();
+          // The original turn can finish just after the approval is saved.
+          // Observe the existing intent only. Never post it a second time.
+          while (next?.state === 'waiting') {
+            await wait(400, undefined, { signal: abort.signal });
+            next = await continuation();
+          }
+          if (next?.receipt && next.generation !== undefined && ['reserved', 'running'].includes(next.state))
+            await track({ receipt: next.receipt, generation: next.generation, state: next.state }, key);
+          else await follow();
         } else {
           start();
           const last = input.messages.at(-1);
@@ -320,17 +489,17 @@ export class SimOneEngine {
             return this.api<Receipt>(base + '/' + key);
           });
           if (!turn.receipt) throw Error('Missing SIM-ONE receipt.');
-          this.pending.set(threadId, { run: runId, turn });
-          try {
-            await follow(turn, base + '/' + key);
-          } finally {
-            if (this.pending.get(threadId)?.run === runId) this.pending.delete(threadId);
-          }
+          await track(turn, key);
         }
-        emit({ type: EventType.RUN_FINISHED, threadId, runId });
+        actions = await this.ownerActions(threadId, abort.signal);
+        if (rendered && actions.some((action) => decisionNotice(action))) snapshot(rendered);
+        const dialog = this.present(threadId, actions);
+        if (dialog) client.next(interruptFinished(threadId, runId, [dialog]));
+        else emit({ type: EventType.RUN_FINISHED, threadId, runId });
         client.complete();
       })().catch((err) => {
         if (client.closed) return;
+        this.present(threadId, []);
         const message =
           err instanceof Error && /^(SIM-ONE |Turn |Missing SIM-ONE|No answer)/.test(err.message)
             ? err.message
@@ -344,10 +513,16 @@ export class SimOneEngine {
 
   async stop({ threadId, runId }: AgentRunnerStopRequest) {
     const active = this.pending.get(threadId);
-    if (!active || (runId && runId !== active.run)) return false;
+    if (!active || active.stopping || (runId && runId !== active.run)) return false;
     const { receipt, generation } = active.turn;
-    await this.api(route(threadId) + '/stop', { receipt, generation, confirm: true });
-    return true;
+    active.stopping = true;
+    try {
+      const result = await this.api<false | { state: string }>(route(threadId) + '/stop', { receipt, generation, confirm: true });
+      return !!result && result.state === 'stopping';
+    } catch (error) {
+      active.stopping = false;
+      throw error;
+    }
   }
 }
 
