@@ -53,6 +53,41 @@ test('additive grant migration preserves legacy identity, scope and history acro
   assert.equal(db.grants.list('old').length, 0);
 });
 
+test('an empty child inherits the approved project across restart, rotation and recovery', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'child-project-'));
+  const path = join(dir, 'sessions.sqlite');
+  let db = new GoromboSessionDatabase(path);
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  const allocate = () => db.createChatSession({ ...owner, origin: 'tui' }).sessionId;
+  const root = allocate();
+  const message = (sessionId: string, projectId: string) => db.recordNormalizedMessageEvent({
+    sessionId, event: normalizeWebApiMessage({ ...owner, connector: 'tui', projectId, text: 'hello' }),
+  });
+  message(root, 'alpha');
+  const scope = db.grants.preview(root, 'default')!;
+  const initial = db.grants.issue(root, 'default', scope.revision, 'owner', 60, ['create', 'decide', 'send'])!;
+  const grant = db.grants.authorize(initial.token, 'default')!;
+  const child = db.grants.create(grant, 'first', 'test', 'default', allocate)!;
+  assert.ok(child);
+  assert.equal(db.grants.create(grant, 'first', 'test', 'default', allocate), child);
+  db.close();
+  db = new GoromboSessionDatabase(path);
+  assert.equal(db.grants.resolve(initial.token, 'default', child)?.projectId, 'alpha');
+  assert.equal(db.grants.authorizeById(initial.grantId, 'changed', child)?.collection, scope.collection);
+  assert.equal(db.grants.authorizeById(initial.grantId, 'default', allocate()), undefined);
+  assert.equal(db.grants.authorize(initial.grantId, 'default', child), null);
+  db.grants.revoke(root, initial.grantId);
+  assert.equal(db.grants.authorizeById(initial.grantId, 'default', child), undefined);
+  assert.equal(db.grants.create(grant, 'second', 'test', 'default', allocate), null);
+  const next = db.grants.issue(root, 'changed', scope.revision, 'restored', 60, ['send'], true)!;
+  assert.deepEqual(db.grants.authorizeById(next.grantId, 'changed', child)?.permissions, ['send']);
+  message(child, 'alpha');
+  assert.equal(db.grants.resolve(next.token, 'changed', child)?.collection, scope.collection);
+  message(child, 'other');
+  assert.equal(db.grants.authorizeById(next.grantId, 'changed', child), undefined);
+  assert.equal(db.grants.resolve(next.token, 'changed', child), null);
+});
+
 test('original event identity is mandatory and mixed projects fail closed', t => {
   const dir = mkdtempSync(join(tmpdir(), 'scope-'));
   const db = new GoromboSessionDatabase(join(dir, 'sessions.sqlite'));

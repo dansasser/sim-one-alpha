@@ -52,6 +52,17 @@ export class SessionGrants {
         revision TEXT NOT NULL, intent TEXT NOT NULL, title TEXT NOT NULL,
         PRIMARY KEY (grant_id, intent), UNIQUE(grant_id, session_id)
       );
+      CREATE TABLE IF NOT EXISTS session_child_projects (
+        session_id TEXT PRIMARY KEY REFERENCES chat_sessions(session_id) ON DELETE CASCADE,
+        project_id TEXT NOT NULL
+      );
+      CREATE TRIGGER IF NOT EXISTS session_child_project_rebind
+        AFTER UPDATE OF origin, actor_id, conversation_id, thread_id, archived_at ON chat_sessions
+        WHEN NEW.origin IS NOT OLD.origin OR NEW.actor_id IS NOT OLD.actor_id
+          OR NEW.conversation_id IS NOT OLD.conversation_id OR NEW.thread_id IS NOT OLD.thread_id
+          OR NEW.archived_at IS NOT OLD.archived_at BEGIN
+          DELETE FROM session_child_projects WHERE session_id = OLD.session_id;
+        END;
       CREATE TRIGGER IF NOT EXISTS session_child_rebind
         AFTER UPDATE OF origin, actor_id, conversation_id, thread_id, archived_at ON chat_sessions
         WHEN NEW.origin IS NOT OLD.origin OR NEW.actor_id IS NOT OLD.actor_id
@@ -90,7 +101,12 @@ export class SessionGrants {
     if (scopes.length > 1 || (scope && (scope.connector !== 'tui' ||
         scope.actor_id !== session.actorId || scope.conversation_id !== session.conversationId ||
         scope.thread_id !== (session.threadId ?? null)))) return null;
-    const projectId = scope ? scope.project : defaultProject;
+    // A newly allocated desktop child has no messages yet. Bind the original
+    // project before preview so reopening it cannot select a gateway default.
+    const inherited = this.db.prepare('SELECT project_id FROM session_child_projects WHERE session_id = ?')
+      .get(id)?.project_id;
+    if (inherited !== undefined && scope && scope.project !== inherited) return null;
+    const projectId = scope ? scope.project : inherited ?? defaultProject;
     if (typeof projectId !== 'string' || !projectId.trim()) return null;
     const collection = originalCollectionId('tui', session.actorId, session.conversationId, projectId);
     const revision = digest(JSON.stringify([id, session.createdAt, session.threadId, collection]));
@@ -155,6 +171,19 @@ export class SessionGrants {
     const row = this.db.prepare(`SELECT id, session_id, revision
       FROM session_read_grants WHERE token_digest = ? AND revoked_at IS NULL AND expires_at > ?`)
       .get(digest(token), Date.now()) as StoredGrant | undefined;
+    return this.validatedAccess(row, project, requestedId);
+  }
+
+  // Internal recovery only. The id must come from the persisted authorized
+  // decision, never from a request parameter. Keep the bearer check at ingress.
+  authorizeById(grantId: string, project: string, id: string): Access | undefined {
+    const row = this.db.prepare(`SELECT id, session_id, revision
+      FROM session_read_grants WHERE id = ? AND revoked_at IS NULL AND expires_at > ?`)
+      .get(grantId, Date.now()) as StoredGrant | undefined;
+    return this.validatedAccess(row, project, id, false) ?? undefined;
+  }
+
+  private validatedAccess(row: StoredGrant | undefined, project: string, requestedId?: string, touch = true): Access | null {
     if (!row) return null;
     let scope = this.preview(row.session_id, project);
     if (!scope || row.revision !== scope.revision) return null;
@@ -162,11 +191,13 @@ export class SessionGrants {
       const child = this.db.prepare('SELECT revision FROM session_children WHERE grant_id = ? AND session_id = ?')
         .get(row.id, requestedId);
       if (!child) return null;
+      const original = scope.collection;
       scope = this.preview(requestedId, project);
-      if (!scope || scope.revision !== child.revision) return null;
+      if (!scope || scope.revision !== child.revision || scope.collection !== original) return null;
     }
     const rights = this.db.prepare('SELECT rights FROM session_permissions WHERE grant_id = ?').get(row.id);
     const permissions: Permission[] = JSON.parse(String(rights?.rights ?? '[]'));
+    if (!touch) return { ...scope, permissions, grantId: row.id };
     const now = Date.now();
     const updated = this.db.prepare(`UPDATE session_read_grants SET last_read_at = ?
       WHERE id = ? AND revoked_at IS NULL AND expires_at > ?`).run(now, row.id, now);
@@ -181,12 +212,16 @@ export class SessionGrants {
   create(grant: Access, intent: string, title: string, project: string, allocate: () => string) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
+      const active = this.authorizeById(grant.grantId, project, grant.sessionId);
+      if (!active?.permissions.includes('create') || active.revision !== grant.revision) return null;
       const prior = this.db.prepare('SELECT session_id, title FROM session_children WHERE grant_id = ? AND intent = ?')
         .get(grant.grantId, intent);
       if (prior) return prior.title === title ? String(prior.session_id) : null;
       const id = allocate();
+      this.db.prepare('INSERT INTO session_child_projects (session_id, project_id) VALUES (?, ?)')
+        .run(id, active.projectId);
       const child = this.preview(id, project);
-      if (!child || child.collection !== grant.collection) return null;
+      if (!child || child.collection !== active.collection) return null;
       this.db.prepare('INSERT INTO session_children VALUES (?, ?, ?, ?, ?)')
         .run(grant.grantId, id, child.revision, intent, title);
       this.db.exec('COMMIT');
