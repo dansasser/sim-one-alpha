@@ -653,3 +653,25 @@ diff --git a/libs/threads/feature-sidebar/src/lib/thread-sidebar.ts b/libs/threa
 +        this.toasts.show('error', 'Could not rename this chat. Check access and use 1–80 characters.');
 +    });
    }
+diff --git a/libs/chat/feature-composer/src/lib/model-picker.ts b/libs/chat/feature-composer/src/lib/model-picker.ts
+index 1c1efd2..b82bd8a 100644
+--- a/libs/chat/feature-composer/src/lib/model-picker.ts
++++ b/libs/chat/feature-composer/src/lib/model-picker.ts
+@@ -19,7 +19,7 @@ import {
+ import { ChatStore } from '@pi-kit/chat/data';
+ import { EffortControl, effortPositions } from './effort-control';
+ import { ModelPanel } from '@pi-kit/ui';
+-import { PkIcon } from '@pi-kit/design-system';
++import { PkIcon, PkSafeOverlay } from '@pi-kit/design-system';
+ import { effortTip } from '@pi-kit/chat/util';
+ import { ProviderUsageStore, UiStore } from '@pi-kit/data-access';
+ import type { ModelInfo } from '@pi-kit/protocol';
+@@ -27,7 +27,7 @@ import type { ModelInfo } from '@pi-kit/protocol';
+ /** Independent model and effort popovers; slider stops come from the active model. */
+ @Component({
+   selector: 'pk-model-picker',
+-  imports: [EffortControl, ModelPanel, NgTemplateOutlet, CdkTrapFocus, CdkConnectedOverlay, TranslocoPipe, PkIcon],
++  imports: [EffortControl, ModelPanel, NgTemplateOutlet, CdkTrapFocus, CdkConnectedOverlay, TranslocoPipe, PkIcon, PkSafeOverlay],
+   host: {
+     '[class]': 'placement() === "composer" ? "contents" : "relative block"',
+     '(document:click)': 'onDocumentClick($event)',

@@ -183,13 +183,18 @@ try {
   shell('wm', 'dismiss-keyguard');
   shell('am', 'start', '-W', '-n', app + '/ai.soverius.pikit.remote.MainActivity');
   const button = await until(
-    () => screen().match(/<node [^>]*Connect SIM-ONE[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i),
+    () => screen().match(/<node [^>]*Open a SIM-ONE Alpha computer[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i),
     35,
-    'No Android connect button',
+    'Missing native Pi Kit pairing action',
   );
   const [, x, y, r, b] = button.map(Number);
   shell('input', 'tap', String((x + r) >> 1), String((y + b) >> 1));
-  console.error('Tapped Android connect');
+  await until(
+    () => screen().includes('Computer address or pairing link'),
+    20,
+    'Missing native Pi Kit pairing form',
+  );
+  console.error('Opened native Pi Kit pairing form');
   await until(
     () => {
       if (events.includes('session-read')) return true;
@@ -219,9 +224,10 @@ try {
   shell('run-as', app, 'touch', 'files/revoked');
   await until(() => events.includes('grant-denied-404'), 15, 'Desktop did not confirm 404');
   await until(
-    () => screen().includes('Session verified and access revoked'),
+    () => shell('run-as', app, 'sh', '-c', '"cat files/pilot-result 2>/dev/null || true"')
+      === 'Session verified and access revoked',
     20,
-    'No Android revocation confirmation',
+    'Missing or incorrect debug pilot result',
   );
   assert.deepEqual(events, ['session-read', 'grant-denied-404']);
   console.log(
@@ -236,7 +242,7 @@ try {
       android: shell('getprop', 'ro.build.version.sdk'),
       abi: shell('getprop', 'ro.product.cpu.abi'),
       checks: [
-        'Android UI',
+        'Native Pi Kit pairing form opened',
         'bad invitation denied',
         'enrolled',
         'replay denied',
@@ -244,7 +250,7 @@ try {
         'one of two sessions read over tsnet HTTPS',
         'grant revoked at SIM-ONE',
         'same peer denied',
-        'Android UI confirmed',
+        'Debug pilot confirmed revocation in private result',
       ],
     }),
   );
