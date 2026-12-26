@@ -94,6 +94,7 @@ export class DelegatedCodingRun {
   private disposition?: CodingDisposition;
   private initialized = false;
   private turnsWithoutTools = 0;
+  private lastModelTurn?: string;
   private lastFailure?: string;
   private streak = 0;
   private readonly signatures = new Set<string>();
@@ -134,7 +135,11 @@ export class DelegatedCodingRun {
     }
   }
 
-  async beforeModel() {
+  async beforeModel(turnId?: string) {
+    // Flue intercepts opening the provider stream, each iterator read and
+    // the final result under the same turn ID. Count the model request once.
+    if (turnId && this.lastModelTurn === turnId) return;
+    this.lastModelTurn = turnId;
     // Validation failures occur before Flue calls tool.run. Count model
     // attempts even if every tool in a batch was rejected before execution.
     if (this.turnsWithoutTools++ >= this.resolve().budgets.nodeAttemptCap) {
@@ -268,7 +273,7 @@ export const interceptCodingTask: FlueExecutionInterceptor = async (op, ctx, nex
   if (op.type === 'tool' && op.toolName === 'task') return tasks.run({}, next);
   const run = tasks.getStore()?.run;
   if (!run) return next();
-  if (op.type === 'model') await run.beforeModel();
+  if (op.type === 'model') await run.beforeModel(op.turnId);
   if (op.type !== 'task' || !ctx.conversationId) return next();
   await run.start(workerConversationIdentity(ctx.instanceId, ctx.conversationId));
   try {
