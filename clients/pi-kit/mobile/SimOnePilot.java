@@ -3,6 +3,11 @@ package ai.soverius.pikit.remote;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import androidx.webkit.ProxyConfig;
+import androidx.webkit.ProxyController;
+import androidx.webkit.WebViewFeature;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -54,9 +59,34 @@ public final class SimOnePilot extends Application implements Application.Activi
         try {
             System.loadLibrary("simnet");
             status = runNative(getFilesDir().getPath(), snapshot());
+            if (status.matches("127\\.0\\.0\\.1:[0-9]{1,5}")) {
+                final String endpoint = status;
+                new Handler(Looper.getMainLooper()).post(() -> connectWorkbench(endpoint));
+                return;
+            }
         } catch (Exception | LinkageError error) {
             status = "Android transport failed " + error.getClass().getSimpleName();
         }
+        record(status);
+    }
+
+    // The stock DirectRemotePlugin still opens the pairing URL and verifies its TLS certificate.
+    private void connectWorkbench(String endpoint) {
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+                ProxyConfig config = new ProxyConfig.Builder().addProxyRule("http://" + endpoint).build();
+                ProxyController.getInstance().setProxyOverride(config, Runnable::run,
+                    () -> record("Private workbench ready"));
+                return;
+            }
+        } catch (RuntimeException | LinkageError error) {
+            record("Private workbench unavailable");
+            return;
+        }
+        record("WebView proxy unsupported");
+    }
+
+    private void record(String status) {
         try (FileOutputStream out = openFileOutput("pilot-result", MODE_PRIVATE)) {
             out.write(status.getBytes(StandardCharsets.UTF_8));
         } catch (IOException error) {

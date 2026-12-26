@@ -52,7 +52,10 @@ test('branding keeps native pairing and isolates optional transport in debug', a
   assert.match(read(debug + '/AndroidManifest.xml'), /ai\.soverius\.pikit\.remote\.SimOnePilot/);
   const pilot = read(debug + '/java/ai/soverius/pikit/remote/SimOnePilot.java');
   assert.match(pilot, /extends Application/);
-  assert.doesNotMatch(pilot, /Capacitor|PluginCall|WebView/);
+  assert.doesNotMatch(pilot, /Capacitor|PluginCall|new WebView|proceed\(/);
+  assert.match(pilot, /ProxyController\.getInstance\(\)\.setProxyOverride/);
+  assert.match(read(app + '/build.gradle'), /debugImplementation "androidx\.webkit:webkit:\$androidxWebkitVersion"/);
+  assert(!existsSync(join(root, debug + '/res/xml/pilot_trust.xml')));
   assert.deepEqual(readFileSync(join(root, debug, 'jniLibs/x86_64/libsimnet.so')), header);
   await assert.rejects(prepare(root, undefined, git, sharp), /fresh checkout/);
 });

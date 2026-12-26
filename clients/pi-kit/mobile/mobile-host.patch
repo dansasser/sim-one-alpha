@@ -1,0 +1,203 @@
+diff --git a/apps/backend/src/agui/engines/engine-registry.ts b/apps/backend/src/agui/engines/engine-registry.ts
+index 147b65b..7473d2a 100644
+--- a/apps/backend/src/agui/engines/engine-registry.ts
++++ b/apps/backend/src/agui/engines/engine-registry.ts
+@@ -1,4 +1,4 @@
+-import { simOne } from './sim-one-engine';
++import { requestEngine } from './mobile-scope';
+ import type { Observable } from 'rxjs';
+ import type { AbstractAgent, BaseEvent, RunAgentInput } from '@ag-ui/client';
+ import { threadEnginePresets, type ThreadHarness } from '@pi-kit/protocol';
+@@ -70,7 +70,7 @@ export class PiKitEngine implements EngineProvider {
+
+ /** Constructed once by the host. A stored engine kind can only resolve to an explicitly registered provider. */
+ export class EngineRegistry {
+-    readonly desktop = simOne;
++  get desktop() { return requestEngine(); }
+   private readonly providers = new Map<ThreadHarness['kind'], EngineProvider>();
+
+   constructor(providers: readonly EngineProvider[]) {
+diff --git a/apps/backend/src/agui/engines/sim-one-engine.ts b/apps/backend/src/agui/engines/sim-one-engine.ts
+index 214a0ef..463fe20 100644
+--- a/apps/backend/src/agui/engines/sim-one-engine.ts
++++ b/apps/backend/src/agui/engines/sim-one-engine.ts
+@@ -71,7 +71,7 @@ export class SimOneEngine {
+   private readonly config = loadConfig();
+   private readonly counts = new Map<string, number>();
+   onListChange?: () => void;
+-  constructor(private readonly binding: Binding) {
++  constructor(private readonly binding: Binding, private readonly checkMobile?: (path: string, body?: unknown) => void) {
+     if (
+       !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(binding.gateway) ||
+       !/^simone_session_[\w-]{43}$/.test(binding.grant) ||
+@@ -80,8 +80,14 @@ export class SimOneEngine {
+       throw Error('Invalid SIM-ONE binding.');
+   }
+
++  forPhone(grant: string, cwd: string, check: (path: string, body?: unknown) => void) {
++    if (this.checkMobile || grant === this.binding.grant) throw Error('Separate phone grant required.');
++    return new SimOneEngine({ gateway: this.binding.gateway, grant, cwd }, check);
++  }
++
+   private async api<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+-    RunPolicyScope.assertLocal(this.config);
++    if (this.checkMobile) this.checkMobile(path, body);
++    else RunPolicyScope.assertLocal(this.config);
+     const r = await fetch(this.binding.gateway + '/api/shared/sessions' + path, {
+       method: body ? 'POST' : 'GET',
+       redirect: 'error',
+@@ -98,12 +104,16 @@ export class SimOneEngine {
+             ? 'SIM-ONE access ended or unavailable.'
+             : 'SIM-ONE request failed (' + r.status + ').',
+       );
+-    return r.json() as Promise<T>;
++    const data = await r.json() as T;
++    this.checkMobile?.(path, body);
++    return data;
+   }
+
+   async rows(cwd?: string): Promise<ThreadRow[]> {
+     if (cwd && cwd !== this.binding.cwd) return [];
+     const { sessions, permissions } = await this.api<Inventory>('');
++    if (this.checkMobile && (sessions.length !== 1 || permissions.length !== 1 || permissions[0] !== 'send'))
++      throw Error('SIM-ONE access ended or unavailable.');
+     this.canSend = permissions.includes('send');
+     const { model } = await this.api<{ model: string }>(route(sessions[0].id) + '/status');
+     return sessions.map(({ id, title }, i) => ({
+diff --git a/apps/backend/src/db/threads.repository.ts b/apps/backend/src/db/threads.repository.ts
+index 0add48e..4131889 100644
+--- a/apps/backend/src/db/threads.repository.ts
++++ b/apps/backend/src/db/threads.repository.ts
+@@ -1,4 +1,4 @@
+-import { simOne } from '../agui/engines/sim-one-engine';
++import { requestEngine } from '../agui/engines/mobile-scope';
+ import type { Message } from '@ag-ui/core';
+ import { Injectable } from '@nestjs/common';
+ import { redact, type ThreadHarness } from '@pi-kit/protocol';
+@@ -219,6 +219,7 @@ export class ThreadsRepository {
+   }
+
+   async get(id: string, visibleOnly = false): Promise<ThreadRow | undefined> {
++    const simOne = requestEngine();
+     if (simOne) return (await simOne.rows()).find(row => row.id === id);
+     const row = (await this.db
+       .prepare(
+@@ -235,6 +236,7 @@ export class ThreadsRepository {
+   }
+
+   async list(options: { cwd?: string; includeArchived?: boolean } = {}): Promise<ThreadRow[]> {
++    const simOne = requestEngine();
+     if (simOne) return simOne.rows(options.cwd);
+     const where: string[] = [];
+     const args: unknown[] = [];
+diff --git a/apps/backend/src/main.ts b/apps/backend/src/main.ts
+index 691007c..d16c7ce 100644
+--- a/apps/backend/src/main.ts
++++ b/apps/backend/src/main.ts
+@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core';
+ import type { NestExpressApplication } from '@nestjs/platform-express';
+ import type { Request, Response, NextFunction } from 'express';
+ import { RunPolicyScope } from './pi/run-policy';
++import { mobileRequest } from './agui/engines/mobile-scope';
+ import { AppModule } from './app/app.module';
+ import { A2aWellKnownController } from './rooms/rooms.controller';
+ import { configureJsonBody } from './app/http-body';
+@@ -38,6 +39,7 @@ async function bootstrap() {
+     RunPolicyScope.relayed.run(!!req.headers['x-pi-kit-relayed'], next),
+   );
+   configureJsonBody(app);
++  if (process.env['SIM_ONE_DESKTOP_BINDING']) app.use(mobileRequest(config));
+   app.enableShutdownHooks(['SIGINT', 'SIGTERM']);
+   app.setGlobalPrefix('api', { exclude: [A2aWellKnownController.CARD] });
+   app.enableCors({
+diff --git a/apps/backend/src/threads/threads.service.ts b/apps/backend/src/threads/threads.service.ts
+index 48314bd..c6ba336 100644
+--- a/apps/backend/src/threads/threads.service.ts
++++ b/apps/backend/src/threads/threads.service.ts
+@@ -1,4 +1,5 @@
+ import { simOne } from '../agui/engines/sim-one-engine';
++import { mobileWorkspace } from '../agui/engines/mobile-scope';
+ import { CloudAcpSession } from '../cloud-host/cloud-acp-session';
+ import { AsyncLocalStorage } from 'node:async_hooks';
+ import { randomUUID } from 'node:crypto';
+@@ -163,6 +164,7 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
+   /** The thread, and it counts as opened now. */
+   async open(id: string): Promise<ThreadDetail> {
+     const row = await this.require(id);
++    if (mobileWorkspace()) return this.detail(row);
+     await this.threads.touchOpened(id);
+     // A commit made in the thread's folder while it is open is its outcome: the folder is watched for it.
+     void this.outcomes.track(await this.workFolder(row));
+@@ -171,6 +173,8 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
+
+   /** The projects of the sidebar, in its order, each with its folder name, branch, flags and thread count. */
+   async workspaces(): Promise<Workspace[]> {
++    const phone = mobileWorkspace();
++    if (phone) return [{ ...phone, instanceId: this.meta.instanceId }];
+     const counts = new Map<string, number>();
+     for (const row of await this.threads.list()) counts.set(row.cwd, (counts.get(row.cwd) ?? 0) + 1);
+     return await Promise.all(
+diff --git a/libs/shared/service-host/src/remote-gateway-proxy.ts b/libs/shared/service-host/src/remote-gateway-proxy.ts
+index 0943d2c..3b2c118 100644
+--- a/libs/shared/service-host/src/remote-gateway-proxy.ts
++++ b/libs/shared/service-host/src/remote-gateway-proxy.ts
+@@ -6,6 +6,7 @@ import { Http } from './remote-gateway-http';
+ export type Backend = { url: string; token: string };
+ export type ProxyOptions = {
+   deviceId?: string;
++  simOne?: string;
+   streams?: Set<() => void>;
+   path?: string;
+   body?: Buffer;
+@@ -39,6 +40,8 @@ export class BackendProxy {
+     outgoing['x-pi-kit-relayed'] = '1';
+     outgoing['authorization'] = `Bearer ${target.backend.token}`;
+     if (options.deviceId) outgoing['x-pi-device-id'] = options.deviceId;
++    // The reserved x-pi-peer-* prefix is stripped in both directions by Http.headers.
++    if (options.simOne) outgoing['x-pi-peer-simone'] = options.simOne;
+     if (options.peerToken) outgoing['x-pi-peer-session'] = options.peerToken;
+     if (options.body !== undefined) outgoing['content-length'] = String(options.body.length);
+     // Never pass the public browser Origin into local backend CORS handling.
+diff --git a/libs/shared/service-host/src/remote-gateway.ts b/libs/shared/service-host/src/remote-gateway.ts
+index 72ab20b..9063e16 100644
+--- a/libs/shared/service-host/src/remote-gateway.ts
++++ b/libs/shared/service-host/src/remote-gateway.ts
+@@ -52,6 +52,10 @@ export class RemoteGateway implements RemoteAccessGateway {
+       publicOrigin: string;
+       previewOrigins?: readonly string[];
+       directAccessLocked?(): boolean;
++      simOne?: {
++        authorize(deviceId: string): string | undefined;
++        revoke(deviceId: string): Promise<void>;
++      };
+     },
+   ) {
+     // Only canonical HTTPS Tailscale DNS origins; Serve uses a virtual tailnet port.
+@@ -152,7 +156,7 @@ export class RemoteGateway implements RemoteAccessGateway {
+     this.devices.delete(id);
+     if (device) for (const abort of device.streams) abort();
+     // Access is already blocked locally even if persistence fails. Never report success then.
+-    await this.options.grants?.revoke(id);
++    await Promise.all([this.options.grants?.revoke(id), this.options.simOne?.revoke(id)]);
+   }
+   status(): { pairing?: RemoteAccessPairing; requests: RemoteAccessRequest[]; devices: RemoteAccessDevice[] } {
+     this.expire();
+@@ -206,6 +210,7 @@ export class RemoteGateway implements RemoteAccessGateway {
+     const path = Http.path(raw, ['/api/', '/peer/api/api/']);
+     if (path === undefined) return Http.json(res, 400, { error: 'Invalid path' });
+     this.expire();
++    if (peerRequest && this.options.simOne) return Http.json(res, 403, { error: 'Direct pairing only' });
+     if (peerRequest) return this.peers.handle(req, res, path);
+     if (path === '/phone/pair' && req.method === 'POST') return this.pair(req, res);
+     if (path === '/phone/pair/status' && req.method === 'GET') return this.poll(req, res);
+@@ -227,7 +232,9 @@ export class RemoteGateway implements RemoteAccessGateway {
+         Http.setCookie(res, this.deviceCookie, Http.cookie(req, this.deviceCookie), COOKIE_SECONDS);
+         device.cookieRenewedAt = Date.now();
+       }
+-      return this.proxy.forward(req, res, { deviceId: device.id, streams: device.streams });
++      const simOne = this.options.simOne?.authorize(device.id);
++      if (this.options.simOne && !simOne) return Http.json(res, 403, { error: 'No session shared' });
++      return this.proxy.forward(req, res, { deviceId: device.id, streams: device.streams, simOne });
+     }
+     if (!['GET', 'HEAD'].includes(req.method ?? '')) return Http.json(res, 405, { error: 'Method not allowed' });
+     if (path === '/phone' || (path === '/' && !device)) return this.files.pairingPage(res, req.method === 'HEAD');

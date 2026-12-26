@@ -108,7 +108,13 @@ func run(dir, raw string) string {
 	if e != nil {
 		return "Storage failed"
 	}
-	defer os.RemoveAll(tmp)
+	// In workbench mode the node must outlive the enrollment call.
+	serving := false
+	defer func() {
+		if !serving {
+			os.RemoveAll(tmp)
+		}
+	}()
 	node, err := inv.Start(ctx, tmp, "sim-one-android", func(url string) bool {
 		bad, _ := claim(url, "invalid")
 		if bad != 403 {
@@ -125,9 +131,17 @@ func run(dir, raw string) string {
 	if err != nil {
 		return err.Error()
 	}
-	defer node.Close()
+	defer func() {
+		if !serving {
+			node.Close()
+		}
+	}()
 	c := pilot.Client()
-	c.Transport = &http.Transport{DialContext: node.Dial, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, RootCAs: pool}, DisableKeepAlives: true}
+	tlsConfig := &tls.Config{MinVersion: tls.VersionTLS13, RootCAs: pool}
+	if inv.Workbench {
+		tlsConfig.ServerName = pilot.WorkbenchHost
+	}
+	c.Transport = &http.Transport{DialContext: node.Dial, TLSClientConfig: tlsConfig, DisableKeepAlives: true}
 	read := func(token string) (int, string) {
 		r, e := http.NewRequestWithContext(ctx, "GET", "https://"+inv.Desktop+"/session", nil)
 		if e != nil {
@@ -156,6 +170,24 @@ func run(dir, raw string) string {
 	code, id := read(proof)
 	if code != 200 || id == "" {
 		return "Session read failed"
+	}
+	if inv.Workbench {
+		if id != pilot.WorkbenchHost {
+			return "Invalid workbench"
+		}
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return "Workbench unavailable"
+		}
+		server := &http.Server{Handler: pilot.WorkbenchTunnel(inv.Desktop, node.Dial), ReadHeaderTimeout: 5 * time.Second}
+		serving = true
+		go func() {
+			defer os.RemoveAll(tmp)
+			defer node.Close()
+			defer time.AfterFunc(6*time.Minute, func() { server.Close() }).Stop()
+			server.Serve(ln)
+		}()
+		return ln.Addr().String()
 	}
 	if os.WriteFile(filepath.Join(dir, "received"), []byte(id), 0600) != nil {
 		return "Receipt failed"

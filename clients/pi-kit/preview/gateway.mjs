@@ -1,6 +1,7 @@
 // Development only. Start the same compiled Flue app with an explicit loopback address.
 import { resolve } from 'node:path';
-const { startFlueNodeServer } = await import(resolve('sim-one-alpha/app.mjs'));
+import { pathToFileURL } from 'node:url';
+const { startFlueNodeServer } = await import(pathToFileURL(resolve('sim-one-alpha/app.mjs')).href);
 
 const server = await startFlueNodeServer({
   port: Number(process.env.PORT),
