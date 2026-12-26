@@ -61,7 +61,8 @@ async function api(path, method = 'GET', payload, shared = false) {
 }
 async function boot() {
   const conf = join(root, 'sim-one.config');
-  writeFileSync(conf, 'API_SECRET=' + secret + '\nGOROMBO_BRAIN_API_KEY=' + JSON.stringify(brain) + '\n', {
+  writeFileSync(conf, 'API_SECRET=' + secret + '\nGOROMBO_BRAIN_API_KEY=' + JSON.stringify(brain) +
+    '\nGOROMBO_WORKSPACE_ROOT=' + JSON.stringify(project) + '\n', {
     mode: 0o600,
   });
   server = spawn(process.execPath, ['--env-file=' + conf, join(root, 'sim-one-alpha/server.mjs')], {
