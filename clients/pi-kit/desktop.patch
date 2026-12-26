@@ -630,7 +630,19 @@ index 06351cb..83b1e0d 100644
                  else if (store.workspace()) void trust.ensure(store.workspace() as string);
                }
                store.requestDone();
-@@ -415,4 +417,8 @@
+@@ -391,6 +393,11 @@
+         harness?: ThreadHarness,
+       ): Promise<ThreadDetail | undefined> {
++        const bound = store.threads().find((thread) => thread.harness?.kind === 'sim-one');
++        if (bound && cwd !== bound.cwd) {
++          toasts.show('error', 'Open the SIM-ONE project in the sidebar and start your chat there.');
++          return undefined;
++        }
+         if (!cwd) return undefined;
+         const engine = harness ?? (await engines.forCreation());
+         const thread = await send(() =>
+           unwrap(
+@@ -415,4 +422,8 @@
        async rename(id: string, title: string): Promise<void> {
 -        await send(() => unwrap(threadsPatch({ client: api.client, path: { id }, body: { title } })));
 +        const detail = await send(() => unwrap(threadsPatch({ client: api.client, path: { id }, body: { title } })));
@@ -675,3 +687,35 @@ index 1c1efd2..b82bd8a 100644
    host: {
      '[class]': 'placement() === "composer" ? "contents" : "relative block"',
      '(document:click)': 'onDocumentClick($event)',
+diff --git a/libs/threads/util/src/lib/sidebar.ts b/libs/threads/util/src/lib/sidebar.ts
+--- a/libs/threads/util/src/lib/sidebar.ts
++++ b/libs/threads/util/src/lib/sidebar.ts
+@@ -225,5 +225,7 @@ export function answerChips(
+     suggested: false,
+     action: { type: 'open' },
+   };
++  // Require the full SIM-ONE scope, consequences and revision in the open thread.
++  if (dialog && thread.harness?.kind === 'sim-one') return [open];
+   const first = <T extends { suggested: boolean }>(items: T[]): T[] =>
+     suggestion ? [...items.filter((i) => i.suggested), ...items.filter((i) => !i.suggested)] : items;
+diff --git a/libs/chat/feature-interrupts/src/lib/interrupts.ts b/libs/chat/feature-interrupts/src/lib/interrupts.ts
+--- a/libs/chat/feature-interrupts/src/lib/interrupts.ts
++++ b/libs/chat/feature-interrupts/src/lib/interrupts.ts
+@@ -69,5 +69,7 @@
+     const timeoutOf = (request: PiDialogRequest): string | undefined =>
+       request.expiresAt !== undefined
+-        ? this.i18n.t('chat.interrupts.piContinuesWithoutAnAnswerIn', { value1: clock(request.expiresAt - now) })
++        ? request.agent === 'SIM-ONE Alpha'
++          ? 'Approval expires in ' + clock(request.expiresAt - now)
++          : this.i18n.t('chat.interrupts.piContinuesWithoutAnAnswerIn', { value1: clock(request.expiresAt - now) })
+         : request.timeoutMs
+           ? this.i18n.t('chat.interrupts.piWaitsForAnAnswer', { value1: clock(request.timeoutMs) })
+@@ -99,5 +101,7 @@
+           this.session.say(
+             'info',
+-            this.i18n.t('chat.interrupts.timedOutPiWentOnWithoutAn', { value1: view.request.title }),
++            view.id.startsWith('sim-one:')
++              ? 'Approval expired. No action was authorized.'
++              : this.i18n.t('chat.interrupts.timedOutPiWentOnWithoutAn', { value1: view.request.title }),
+           );
+           void this.dismiss(view);

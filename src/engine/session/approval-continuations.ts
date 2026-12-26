@@ -37,7 +37,8 @@ export function actionView(db: GoromboSessionDatabase, grant: Access, record: Co
       !db.getSessionNormalizedMessageEvent({ sessionId, eventId })) return;
   const source = currentSource(db, sessionId, eventId);
   const eligible = source?.state === 'running' || source?.state === 'completed';
-  const status = record.status === 'pending' && !eligible
+  const status = record.status === 'pending' && isExpired(request) ? 'expired'
+    : record.status === 'pending' && !eligible
     ? source?.state === 'stopped' ? 'cancelled' : 'stale'
     : record.status === 'denied' && record.decision?.reason?.startsWith('cancel:') ? 'cancelled' : record.status;
   const resume = db.turns.continuation(request.id);
