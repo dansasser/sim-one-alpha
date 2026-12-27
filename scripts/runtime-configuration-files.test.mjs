@@ -166,7 +166,7 @@ test('source scripts replace registered shell settings from sim-one.config', () 
   }
 });
 
-test('CI preserves the Ratatui credential contract with canonical owner configuration', () => {
+test('CI runs terminal checks with a private fixture file and local providers on every PR', () => {
   const workflow = readFileSync(resolve('.github/workflows/ci.yml'), 'utf8').replaceAll('\r\n', '\n');
   const productSmoke = readFileSync(
     resolve('scripts/test-ratatui-product.mjs'),
@@ -176,7 +176,7 @@ test('CI preserves the Ratatui credential contract with canonical owner configur
     /      - name: Ratatui TUI product smoke\n[\s\S]*?(?=\n      - name: )/,
   )?.[0];
   const runtimeConfigStep = workflow.match(
-    /      - name: Create CI runtime configuration\n[\s\S]*?(?=\n      - name: )/,
+    /      - name: Configure deterministic product tests without provider secrets\n[\s\S]*?(?=\n      - name: )/,
   )?.[0];
   const tuiEndToEndStep = workflow.match(
     /      - name: TUI end-to-end test\n[\s\S]*?(?=\n      - name: )/,
@@ -185,7 +185,6 @@ test('CI preserves the Ratatui credential contract with canonical owner configur
     /      - name: Telegram product smoke\n[\s\S]*?(?=\n      - name: )/,
   )?.[0];
 
-  assert.match(workflow, /- name: Create CI runtime configuration/);
   assert.match(workflow, /- name: Install Coding Worker shell sandbox/);
   assert.match(
     workflow,
@@ -196,40 +195,29 @@ test('CI preserves the Ratatui credential contract with canonical owner configur
     workflow,
     /\/usr\/bin\/bwrap --ro-bind \/ \/ --unshare-all --share-net -- \/bin\/true/,
   );
-  assert.match(workflow, /printf 'OLLAMA_API_KEY=%s\\n'/);
-  assert.match(workflow, /printf 'RUNPOD_API_KEY=%s\\n'/);
-  assert.match(
-    workflow,
-    /RUNPOD_API_KEY: \$\{\{ secrets\.RUN_POD_API_KEY \}\}/,
-  );
-  assert.match(workflow, /chmod 600 sim-one\.config/);
   assert.ok(runtimeConfigStep, 'CI runtime configuration step is missing');
+  assert.doesNotMatch(workflow, /secrets\s*[.\[]\s*['"]?(?:OLLAMA|RUN_?POD|GOROMBO_|CODEX_BRAIN)/i);
+  assert.match(runtimeConfigStep, /umask 077[\s\S]+> sim-one\.config/);
+  assert.match(runtimeConfigStep, /echo OLLAMA_API_KEY=ci-ollama-fixture\s/);
+  assert.match(runtimeConfigStep, /echo RUNPOD_API_KEY=ci-runpod-fixture\s/);
   assert.ok(ratatuiStep, 'Ratatui product smoke step is missing');
   assert.ok(tuiEndToEndStep, 'TUI end-to-end step is missing');
   assert.ok(telegramProductStep, 'Telegram product smoke step is missing');
   assert.match(telegramProductStep, /pnpm run test:telegram-product/);
   assert.match(telegramProductStep, /GOROMBO_TEST_MODE: '1'/);
-  for (const trustedStep of [
-    runtimeConfigStep,
-    ratatuiStep,
-    tuiEndToEndStep,
-  ]) {
-    assert.match(
-      trustedStep,
-      /if: github\.event_name == 'push' \|\| github\.event\.pull_request\.head\.repo\.full_name == github\.repository/,
-    );
+  for (const step of [runtimeConfigStep, ratatuiStep, tuiEndToEndStep]) {
+    assert.doesNotMatch(step, /^\s*if:|\bsecrets\s*[.\[]/m);
   }
-  assert.match(ratatuiStep, /GOROMBO_TEST_MODE: '1'/);
-  assert.match(
-    ratatuiStep,
-    /OLLAMA_API_KEY: \$\{\{ secrets\.OLLAMA_API_KEY \}\}/,
-  );
-  assert.match(
-    ratatuiStep,
-    /RUNPOD_API_KEY: \$\{\{ secrets\.RUN_POD_API_KEY \}\}/,
-  );
-  assert.match(ratatuiStep, /SIM_ONE_TEST_MODEL_CARD: kimi-k2-6-runpod/);
-  assert.match(tuiEndToEndStep, /SIM_ONE_TEST_MODEL_CARD: kimi-k2-6-runpod/);
+  for (const step of [ratatuiStep, tuiEndToEndStep]) {
+    assert.match(step, /GOROMBO_TEST_MODE: '1'/);
+    assert.match(step, /SIM_ONE_TEST_MODEL_CARD: kimi-k2-6-runpod/);
+  }
+  assert.match(ratatuiStep, /pnpm run test:tui:ratatui/);
+  assert.match(tuiEndToEndStep, /pnpm run test:tui\s/);
+  for (const source of [productSmoke, readFileSync(resolve('scripts/test-tui-e2e.mjs'), 'utf8')]) {
+    assert.match(source, /await startDeterministicChatProvider\(/);
+    assert.match(source, /deterministicChatProvider\.requestCount\(\) === 0/);
+  }
   assert.match(
     productSmoke,
     /productSmokeTestMode\s*\?\s*ollamaKey\s*:\s*'shell-value-must-not-win'/,
