@@ -179,6 +179,11 @@ try {
       history.map((r) => r.assistant?.text.trim()),
       [marker, final],
     );
+    assert.deepEqual(
+      history.map((r) => r.assistant?.model),
+      [configured.model, configured.model],
+      'Both replies must record the selected Astra card, including after restart',
+    );
 
     const sql = new DatabaseSync(join(db, 'flue-v2.sqlite'), { readOnly: true });
     const count = sql.prepare('SELECT COUNT(*) AS n FROM flue_agent_submissions').get().n;

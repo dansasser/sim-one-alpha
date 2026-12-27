@@ -29,13 +29,14 @@ Runtime setup has two layers:
 
 The orchestrator should not register providers itself. Runtime config selects a primary project model card and an optional backup card. The durable orchestrator agent uses the active card's specifier as the Flue model string. Session-budget and compaction code uses the selected card before estimating, reserving, or compacting context.
 
-## Ollama Cloud, Ollama Local, Codex Brain, And RunPod
+## Model providers
 
-Ollama has two different API paths:
+Each provider has its own execution and access requirements.
 
 - Direct Ollama Cloud API uses `https://ollama.com/v1` with `OLLAMA_API_KEY`.
 - Local Ollama uses `http://localhost:11434/v1` or another real Ollama local endpoint.
 - Codex Brain is a separately configured provider. Its configured base URL must include `/v1`.
+- [Installed Codex](installed-codex.md) uses an owner-signed-in local CLI for hosted GPT-6.3 Astra. The CLI must acknowledge ephemeral threads with isolated dynamic tools. Flue controls every tool execution.
 - RunPod chat uses its OpenAI-compatible public endpoint with `RUNPOD_API_KEY`; its chat base URL is separate from image-generation transport configuration.
 - Gorombo Connect is private. Its Brain and Qwen cards are optional choices for authorized installations. Public installations can delegate coding work with the configured public chat provider.
 
@@ -45,12 +46,13 @@ The provider IDs intentionally reflect that split:
 ollama-cloud     -> direct Ollama Cloud API
 ollama-local     -> local Ollama endpoint
 codex-brain      -> configured Codex Brain endpoint
+installed-codex  -> local Codex app-server using OpenAI model access
 runpod           -> RunPod OpenAI-compatible public endpoint
 gorombo-brain    -> private Connect Brain endpoint
 gorombo-connect  -> Gorombo Connect OpenAI-compatible endpoint
 ```
 
-Cloud model cards use the direct Ollama Cloud model IDs, such as `minimax-m3` and `deepseek-v4-pro`. The `:cloud` suffix is for the local Ollama CLI/daemon path.
+Use the exact model ID declared by each card. For example, the Ollama Cloud cards use `minimax-m3`, `deepseek-v4-pro` and `kimi-k2.7-code:cloud`. The suffix alone does not identify the transport.
 
 ## Current Cards
 
@@ -63,6 +65,7 @@ Cloud model cards use the direct Ollama Cloud model IDs, such as `minimax-m3` an
 | `qwen3-5-cloud` | `ollama-cloud/qwen3.5:397b` | Agentic chat |
 | `kimi-k2.7-code-cloud` | `ollama-cloud/kimi-k2.7-code:cloud` | Agentic chat |
 | `codex-brain` | `codex-brain/gpt-5.5` | Agentic chat |
+| `installed-codex-astra` | `installed-codex/gpt-6.3-astra` | Agentic chat / coding (experimental) |
 | `kimi-k2-6-runpod` | `runpod/kimi-k2.6` | Agentic chat |
 | `connect-brain-astra` | `gorombo-brain/gpt-6.3-astra` | Private agentic chat |
 | `qwen4-35b-a3b-512k-gorombo-connect` | `gorombo-connect/qwen4-35b-a3b-512k` | Agentic chat / coding |
@@ -81,6 +84,7 @@ The local ONNX card is an embedding option.
 | `qwen3-5-cloud` | 262,144 | provider 262,144 | 65,536 |
 | `kimi-k2.7-code-cloud` | 1,000,000 | guaranteed 256,000; provider 262,144 | 32,768 |
 | `codex-brain` | 128,000 | not separately reported | 32,000 |
+| `installed-codex-astra` | 128,000 planning budget | no provider guarantee | 16,384 reserved |
 | `kimi-k2-6-runpod` | 262,144 | provider 262,144 | 32,768 |
 | `connect-brain-astra` | 128,000 | not separately reported | 16,384 |
 | `qwen4-35b-a3b-512k-gorombo-connect` | 512,000 | provider 512,000 | 16,384 |

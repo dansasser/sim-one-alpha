@@ -386,8 +386,9 @@ in `gorombo.config.json` with this object, keeping the other settings intact.
 ```
 
 A backup is optional. If you set `models.backup`, choose a different card and
-supply credentials for both cards. Startup checks both even when the primary
-works. Remove the backup entry if you only have one provider.
+configure access for both cards. Startup checks required SIM-ONE settings
+for both. Installed Codex checks its own sign-in at request time. To remove
+a previous backup, use `models select KEY --clear-backup`.
 
 | Model card | Provider credentials |
 | --- | --- |
@@ -396,18 +397,26 @@ works. Remove the backup entry if you only have one provider.
 | `qwen3-5-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `kimi-k2.7-code-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `codex-brain` | `CODEX_BRAIN_LOCAL_API_URL` and `CODEX_BRAIN_LOCAL_API_KEY` |
+| `installed-codex-astra` | [Installed Codex](docs/architecture/installed-codex.md) with a compatible CLI and an eligible signed-in account |
 | `kimi-k2-6-runpod` | `RUNPOD_API_KEY` |
 | `connect-brain-astra` | Private Gorombo Connect access and `GOROMBO_BRAIN_API_KEY` |
 | `qwen4-35b-a3b-512k-gorombo-connect` | Private Gorombo Connect access and `GOROMBO_CONNECT_API_KEY` |
 
 Ollama Cloud uses `https://ollama.com/v1` unless `OLLAMA_CLOUD_BASE_URL` is set. A Codex Brain URL must include the OpenAI-compatible `/v1` base path.
 
+To try the experimental installed Codex card, run
+`~/.gorombo/sim-one models select installed-codex-astra` in the gateway
+environment. Codex must be on that user's PATH and support isolated dynamic
+tools. The CLI runs locally and sends the selected context to OpenAI for
+GPT-6.3 Astra inference. This card requires no private Gorombo Connect access.
+A Codex installation on Windows alone may be unavailable to a WSL gateway.
+
 ### Switch backends in an existing session
 
 Configure credentials for the providers you plan to use in the owner's
 `sim-one.config`. Restart the gateway if you changed its environment.
-Once the current task settles, change `models.primary` in the active
-`gorombo.config.json` and save the file. Send the next message in the same
+Once the current task settles, run `~/.gorombo/sim-one models select KEY`
+or change `models.primary` in the active `gorombo.config.json`. Send the next message in the same
 session. For example, switch from `minimax-m3-cloud` to
 `deepseek-v4-pro-cloud` and back using the same Ollama Cloud key. The TUI shows the configured
 model next to the session after a reply. A tilde marks a context estimate.

@@ -32,7 +32,7 @@ const models = (...args) => launch(join(root, 'sim-one'), ['models', ...args], {
 });
 const before = readFileSync(selection, 'utf8');
 const listed = (await models('list')).stdout;
-for (const key of ['minimax-m3-cloud', 'kimi-k2-6-runpod', 'codex-brain']) {
+for (const key of ['minimax-m3-cloud', 'kimi-k2-6-runpod', 'codex-brain', 'installed-codex-astra']) {
   assert.ok(listed.includes(key + '\t'));
 }
 assert.doesNotMatch(listed, /connect-brain|gorombo-connect|embed-text|all-minilm/);
@@ -42,6 +42,12 @@ for (const args of [['unknown'], ['all-minilm-l6-v2-onnx'], ['kimi-k2-6-runpod',
     error.code === 1 && /No model card|not suitable|must be different/.test(error.stderr));
   assert.equal(readFileSync(selection, 'utf8'), before);
 }
+
+// Listing and selecting a card must not launch a client or require a login.
+await models('select', 'installed-codex-astra');
+assert.deepEqual(JSON.parse(readFileSync(selection, 'utf8')).models, { primary: 'installed-codex-astra' });
+assert.equal(readFileSync(owner, 'utf8'), template);
+writeFileSync(selection, before);
 
 async function freePort() {
   const probe = createServer();
