@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, sep, win32 } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
+import { isDeepStrictEqual, toUSVString } from 'node:util';
 import { isExpired } from '../approvals/approval-policy.js';
 import type { CodingApprovalService } from '../approvals/approval-service.js';
 import type { CodingApprovalRequest, CodingApprovalStatus } from '../approvals/approval-types.js';
@@ -31,7 +31,8 @@ const approvalLifetimeMs = 15 * 60_000;
 // Never dereference a link to read an approval preimage, including in an
 // existing ancestor of a new file. Workspace containment still applies.
 function targetOf(sandbox: CodingSandboxRuntime, path: string, workspace = false) {
-  if (!path || win32.isAbsolute(path) || path.split(/[\\/]/).includes('..') || /[\x00-\x1f:]/.test(path)) {
+  if (!path || path !== toUSVString(path) || win32.isAbsolute(path) ||
+      path.split(/[\\/]/).includes('..') || /[\x00-\x1f:]/.test(path)) {
     throw new Error('Invalid coding-worker file edit path.');
   }
   const resolved = workspace ? sandbox.resolveWorkspacePath(path) : sandbox.resolveScopePath(path);
@@ -57,10 +58,24 @@ function targetOf(sandbox: CodingSandboxRuntime, path: string, workspace = false
 
 export async function readEditTarget(sandbox: CodingSandboxRuntime, path: string, workspace = false) {
   const target = targetOf(sandbox, path, workspace);
-  if (!lstatSync(target, { throwIfNoEntry: false })) return null;
-  const content = await (workspace ? sandbox.readWorkspaceFile(path) : sandbox.readFile(path));
-  if (content.includes('\uFFFD')) throw new Error('File edit requires UTF-8 text.');
-  return content;
+  const before = lstatSync(target, { bigint: true, throwIfNoEntry: false });
+  if (!before) return null;
+  const bytes = await sandbox.readFileBuffer(path, workspace);
+  // A concurrent save can replace the file while Flue still holds the old
+  // open handle. Reject that stale snapshot even if the path is unchanged.
+  const after = lstatSync(target, { bigint: true, throwIfNoEntry: false });
+  if (!after || before.dev !== after.dev || before.ino !== after.ino ||
+      before.size !== after.size || after.size !== BigInt(bytes.byteLength) ||
+      before.ctimeNs !== after.ctimeNs || before.mtimeNs !== after.mtimeNs) {
+    throw new Error('File edit target changed while reading.');
+  }
+  // Keep the BOM in the approved snapshot and distinguish a literal U+FFFD
+  // from malformed bytes that a forgiving text reader would silently replace.
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new Error('File edit requires UTF-8 text.');
+  }
 }
 
 function blocked(status: CodingApprovalStatus = 'denied', request?: CodingApprovalRequest) {

@@ -140,6 +140,25 @@ test('file edit rejects changed snapshots after claiming a decision and never re
   await assert.rejects(claim(request), /already used/);
 });
 
+test('file edit rejects a stale buffer when the target changes during the final Flue read', async t => {
+  const f = await fixture(t);
+  const { request } = await f.run(write, replacement);
+  await f.decide(request.id);
+  const claim = f.service.claimFileEdit.bind(f.service);
+  const read = f.sandbox.readFileBuffer.bind(f.sandbox);
+  f.service.claimFileEdit = async current => {
+    await claim(current);
+    f.sandbox.readFileBuffer = async (path, workspace) => {
+      const bytes = await read(path, workspace);
+      writeFileSync(f.path(path), 'changed while reading');
+      return bytes;
+    };
+  };
+  assert.equal((await f.run(write, replacement)).blocked, true);
+  assert.equal(f.text('one.txt'), 'changed while reading');
+  await assert.rejects(claim(request), /already used/);
+});
+
 test('file edit protects all transaction paths with one decision and rolls back on drift', async t => {
   const f = await fixture(t);
   const data = {
@@ -187,4 +206,93 @@ test('file edit rejects traversal and directory links before reading or requesti
   }
   assert.equal((await f.ingress.listPendingApprovals()).length, 0);
   assert.equal(existsSync(f.approvalRoot), false);
+});
+
+test('file edit preserves a valid UTF-8 BOM and literal replacement character in a patch and rollback', async t => {
+  const f = await fixture(t);
+  const prefix = '\uFEFF\uFFFD\u{1F4C4}\r\n';
+  writeFileSync(f.path('one.txt'), prefix + 'base');
+  const data = { path: 'one.txt', edits: [{ oldText: 'base', newText: 'edited' }] };
+  const pending = await f.run(patch, data);
+  await f.decide(pending.request.id);
+  assert.equal((await f.run(patch, data)).status, 'patched');
+  const expected = Buffer.from(prefix + 'edited');
+  assert.deepEqual(readFileSync(f.path('one.txt')), expected);
+
+  const writes = [{ path: 'one.txt', content: 'new\uFFFD' }, { path: 'two.txt', content: 'second' }];
+  const decision = await f.run(transaction, { writes });
+  await f.decide(decision.request.id);
+  const apply = f.sandbox.writeFile.bind(f.sandbox);
+  f.sandbox.writeFile = async (path, content) => {
+    if (path === 'two.txt') throw new Error('Synthetic second write failure.');
+    return apply(path, content);
+  };
+  const result = await f.run(transaction, { writes });
+  assert.equal(result.status, 'failed');
+  assert.equal(result.results[0].status, 'rolled_back');
+  assert.deepEqual(readFileSync(f.path('one.txt')), expected);
+});
+
+test('file edit binds the BOM to the approved prior state on existing files and README generation', async t => {
+  const f = await fixture(t);
+  const cases = [
+    [write, replacement, 'one.txt'],
+    [exact, { path: 'one.txt', oldText: 'base', newText: 'edited' }, 'one.txt'],
+    [readme, { name: 'Example', initializeReadme: true }, 'projects/example/README.md'],
+  ] as const;
+  mkdirSync(f.path('projects/example'), { recursive: true });
+  for (const [name, args, path] of cases) {
+    writeFileSync(f.path(path), 'base');
+    const original = await f.run(name, args);
+    await f.decide(original.request.id);
+    writeFileSync(f.path(path), '\uFEFFbase');
+    const changed = await f.run(name, args);
+    assert.equal(changed.evaluation.status, 'pending');
+    assert.notEqual(changed.request.id, original.request.id);
+    assert.equal(f.text(path), '\uFEFFbase');
+  }
+});
+
+test('file edit refuses malformed UTF-8 before any approval or overwrite on all five paths', async t => {
+  const f = await fixture(t);
+  const invalid = Buffer.from([0x62, 0x61, 0x73, 0x65, 0xf0, 0x90, 0x80]);
+  mkdirSync(f.path('projects/example'), { recursive: true });
+  const readmePath = 'projects/example/README.md';
+  for (const path of ['one.txt', readmePath]) writeFileSync(f.path(path), invalid);
+  const edit = { path: 'one.txt', oldText: 'base', newText: 'edited' };
+  await assert.rejects(f.run(write, replacement), /UTF-8/);
+  await assert.rejects(f.run(patch, { path: edit.path, edits: [edit] }), /UTF-8/);
+  await assert.rejects(f.run(exact, edit), /UTF-8/);
+  await assert.rejects(f.run(readme, { name: 'Example', initializeReadme: true }), /UTF-8/);
+  const tx = await f.run(transaction, { writes: [replacement] });
+  assert.equal(tx.status, 'failed');
+  assert.match(tx.failure.reason, /UTF-8/);
+  assert.equal((await f.service.listRecords()).length, 0);
+  for (const path of ['one.txt', readmePath]) assert.deepEqual(readFileSync(f.path(path)), invalid);
+});
+
+test('file edit rejects invalid match counts instead of rounding them or replacing every occurrence', async t => {
+  const f = await fixture(t);
+  for (const expectedOccurrences of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const edit = { path: 'one.txt', oldText: 'base', newText: 'edited', expectedOccurrences };
+    await assert.rejects(f.run(exact, edit), /expectedOccurrences/);
+    await assert.rejects(f.run(patch, { path: edit.path, edits: [edit] }), /expectedOccurrences/);
+    await assert.rejects(f.run(transaction, { edits: [edit] }), /expectedOccurrences/);
+  }
+  assert.equal((await f.service.listRecords()).length, 0);
+  assert.equal(f.text('one.txt'), 'base');
+});
+
+test('file edit refuses unpaired surrogates before UTF-8 encoding can change the approved request', async t => {
+  const f = await fixture(t);
+  const edit = { path: 'one.txt', oldText: 'base', newText: '\uD800' };
+  const invalid = { path: 'one.txt', content: '\uDC00' };
+  await assert.rejects(f.run(write, invalid), /UTF-8/);
+  await assert.rejects(f.run(patch, { path: edit.path, edits: [edit] }), /UTF-8/);
+  await assert.rejects(f.run(exact, edit), /UTF-8/);
+  await assert.rejects(f.run(transaction, { writes: [invalid] }), /UTF-8/);
+  await assert.rejects(f.run(transaction, { edits: [edit] }), /UTF-8/);
+  await assert.rejects(f.run(write, { ...replacement, path: 'one\uD800.txt' }), /path/);
+  assert.equal((await f.service.listRecords()).length, 0);
+  assert.equal(f.text('one.txt'), 'base');
 });

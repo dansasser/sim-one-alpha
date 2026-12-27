@@ -1,6 +1,7 @@
 import { defineTool, type ToolDefinition } from '@flue/runtime';
 import * as v from 'valibot';
 import { join } from 'node:path';
+import { toUSVString } from 'node:util';
 import {
   authorizeFileEdit, readEditTarget, type BlockedFileEdit, type FileEditAuthority,
 } from './file-edit-approval.js';
@@ -118,7 +119,7 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
       run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
         const path = requireString(args.path, 'path');
-        const content = requireString(args.content, 'content');
+        const content = requireEditText(args.content, 'content');
         const before = await readEditTarget(sandbox, path);
         const approval = await authorizeFileEdit(options, sandbox, 'write', [{ path, before, after: content }], null, signal);
         if (approval.blocked) return toToolJson(approval);
@@ -886,20 +887,26 @@ function readPatchEdits(value: unknown): CodingTextEdit[] {
     if (!edit || typeof edit !== 'object') {
       throw new Error('Patch edit must be an object.');
     }
-    const entry = edit as Record<string, unknown>;
-    return {
-      oldText: requireString(entry.oldText, 'oldText'),
-      newText: requireString(entry.newText, 'newText'),
-      expectedOccurrences: readPositiveInteger(entry.expectedOccurrences),
-    };
+    return readExactEdit(edit as Record<string, unknown>);
   });
 }
 
+function requireEditText(value: unknown, name: string): string {
+  const text = requireString(value, name);
+  if (text !== toUSVString(text)) throw new Error(name + ' must be representable as UTF-8.');
+  return text;
+}
+
 function readExactEdit(args: Record<string, unknown>): CodingTextEdit {
+  const { expectedOccurrences } = args;
+  if (expectedOccurrences !== undefined && (typeof expectedOccurrences !== 'number' ||
+      !Number.isSafeInteger(expectedOccurrences) || expectedOccurrences < 1)) {
+    throw new Error('expectedOccurrences must be a positive safe integer.');
+  }
   return {
-    oldText: requireString(args.oldText, 'oldText'),
-    newText: requireString(args.newText, 'newText'),
-    expectedOccurrences: readPositiveInteger(args.expectedOccurrences),
+    oldText: requireEditText(args.oldText, 'oldText'),
+    newText: requireEditText(args.newText, 'newText'),
+    expectedOccurrences,
   };
 }
 
@@ -918,7 +925,7 @@ function readTransactionWrites(value: unknown): CodingFileWrite[] {
     const entry = write as Record<string, unknown>;
     return {
       path: requireString(entry.path, 'path'),
-      content: requireString(entry.content, 'content'),
+      content: requireEditText(entry.content, 'content'),
     };
   });
 }
@@ -938,9 +945,7 @@ function readTransactionEdits(value: unknown): CodingFileEdit[] {
     const entry = edit as Record<string, unknown>;
     return {
       path: requireString(entry.path, 'path'),
-      oldText: requireString(entry.oldText, 'oldText'),
-      newText: requireString(entry.newText, 'newText'),
-      expectedOccurrences: readPositiveInteger(entry.expectedOccurrences),
+      ...readExactEdit(entry),
     };
   });
 }
