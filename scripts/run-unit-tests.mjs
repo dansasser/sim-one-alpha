@@ -21,11 +21,21 @@ const testFiles = hasTestFileArgs
       .filter((p) => !p.endsWith('.skip.test.js'))
       .sort();
 
+if (!hasTestFileArgs && !testFiles.length) {
+  throw new Error('No compiled unit tests found in .tmp/tsc/tests');
+}
+
+// Node 22 can truncate successful worker reports with --test-force-exit.
+// Let the reporters drain and bound parallel language server startup on CI.
+const concurrency = forwardedArgs.some((arg) => /^--test-concurrency(?:=|$)/.test(arg))
+  ? []
+  : ['--test-concurrency=4'];
+
 run(process.execPath, [
   '--import',
   'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("./scripts/skill-md-loader.mjs", pathToFileURL("./"));',
   '--test',
-  '--test-force-exit',
+  ...concurrency,
   ...forwardedArgs,
   ...testFiles,
 ]);

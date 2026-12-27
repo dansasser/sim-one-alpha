@@ -234,7 +234,7 @@ test('import graph collapseExternalImports preserves internal nodes and edges', 
   assert.ok(helperNode.incoming.some((edge) => edge.source === 'src/calc.ts'));
 });
 
-test('Flue code-intelligence tools parse a file through the sandbox', async () => {
+test('Flue code-intelligence tools parse a file through the sandbox', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -242,6 +242,7 @@ test('Flue code-intelligence tools parse a file through the sandbox', async () =
     writeFileSync(join(projectPath, 'calc.ts'), tsSource);
 
     const tools = createCodingCodeIntelligenceTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       targetKind: 'project',
       projectRelativePath: 'projects/test-app',
@@ -262,7 +263,7 @@ test('Flue code-intelligence tools parse a file through the sandbox', async () =
   }
 });
 
-test('Flue symbol navigation tool finds declarations and references', async () => {
+test('Flue symbol navigation tool finds declarations and references', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -271,6 +272,7 @@ test('Flue symbol navigation tool finds declarations and references', async () =
     writeFileSync(join(projectPath, 'helper.ts'), helperSource);
 
     const tools = createCodingCodeIntelligenceTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       targetKind: 'project',
       projectRelativePath: 'projects/test-app',
@@ -295,7 +297,7 @@ test('Flue symbol navigation tool finds declarations and references', async () =
   }
 });
 
-test('Flue import graph tool builds graph and focuses on a path', async () => {
+test('Flue import graph tool builds graph and focuses on a path', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -304,6 +306,7 @@ test('Flue import graph tool builds graph and focuses on a path', async () => {
     writeFileSync(join(projectPath, 'helper.ts'), helperSource);
 
     const tools = createCodingCodeIntelligenceTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       targetKind: 'project',
       projectRelativePath: 'projects/test-app',
@@ -328,7 +331,7 @@ test('Flue import graph tool builds graph and focuses on a path', async () => {
   }
 });
 
-test('Flue find declarations tool returns only declarations', async () => {
+test('Flue find declarations tool returns only declarations', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -336,6 +339,7 @@ test('Flue find declarations tool returns only declarations', async () => {
     writeFileSync(join(projectPath, 'calc.ts'), tsSource);
 
     const tools = createCodingCodeIntelligenceTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       targetKind: 'project',
       projectRelativePath: 'projects/test-app',
@@ -356,7 +360,7 @@ test('Flue find declarations tool returns only declarations', async () => {
   }
 });
 
-test('Flue find references tool returns only references', async () => {
+test('Flue find references tool returns only references', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -364,6 +368,7 @@ test('Flue find references tool returns only references', async () => {
     writeFileSync(join(projectPath, 'calc.ts'), tsSource);
 
     const tools = createCodingCodeIntelligenceTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       targetKind: 'project',
       projectRelativePath: 'projects/test-app',
