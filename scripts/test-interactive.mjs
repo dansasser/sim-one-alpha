@@ -25,6 +25,7 @@ const provider = await startDeterministicChatProvider({
   beforeResponse: () => pause,
   reply: () => ({ role: 'assistant', content: reply }),
 });
+let passed = false;
 let child;
 let base;
 const ports = [];
@@ -211,9 +212,11 @@ try {
   await rename(second, 'Denied', 403, restored);
   console.log(JSON.stringify({id, ports, submissions: 4, crashRecovery: recovered.last.state, calls: provider.requestCount(), race,
     independent: true, busy: 409, staleStop: 409, duplicateAfterRestart: true, cancellation: true }));
+  passed = true;
 } finally {
   await stop();
   await provider.close();
   // A child helper can finish writing user state just after the gateway exits.
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  if (passed) rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  else console.error('Private failed interactive fixture retained at', dir);
 }
