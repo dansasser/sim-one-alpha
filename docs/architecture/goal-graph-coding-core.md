@@ -126,6 +126,22 @@ worker:
    the budget profile (D16); escalation happens before exhaustion, and the
    framework stops the loop if it would otherwise run away.
 
+### Approved repository checkouts
+
+The coding worker requests the checkout once and stops for the owner's
+decision. The gateway binds the continuation to that exact request.
+After checkout the worker compares the Git origin, branch, commit and
+working tree with the approved operation. A requested pull request also
+requires a matching remote head. A mismatch leaves the checkout available
+for inspection and records the failed verification.
+
+For a successful continuation, the run and coding loop both report
+`cloned`. The plan records the checkout evidence separately from edits or
+project checks. The `done` phase still requires the usual completion
+evidence. Reopening a settled task returns the recorded outcome. If a
+read-only inspection stops early, the reply can explain which GitHub
+metadata was available and what the owner can supply to continue.
+
 ## Governance Mapping
 
 | Current phase-loop element | Goal-graph core element | Governance body |
