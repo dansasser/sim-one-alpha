@@ -1,10 +1,40 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseEnv } from 'node:util';
-import { desktopSettings } from './settings.mjs';
+import { assertGatewaySelection, desktopSettings } from './settings.mjs';
 
 const seed = { primary: 'minimax-m3-cloud' };
 const read = result => ({ ...parseEnv(result.settings.join('\n')) });
+
+test('a fresh package asks for a selection and still permits an explicit override or personal Astra', () => {
+  const staged = { primary: null };
+  for (const primary of [null, undefined, ' ']) {
+    assert.throws(() => desktopSettings({ primary }, {}), /sim-one models list.*sim-one models select KEY/);
+  }
+  assert.deepEqual(desktopSettings(staged, {}, { override: 'first' }).models, { primary: 'first' });
+  const owner = { GOROMBO_BRAIN_API_KEY: 'fixture' };
+  const personal = desktopSettings(staged, owner, { astra: true });
+  assert.deepEqual(personal.models, { primary: 'connect-brain-astra' });
+  assert.deepEqual(read(personal), owner);
+  assert.equal(staged.primary, null);
+});
+
+test('the gateway must report the exact requested card even when two cards share a display name', () => {
+  const staged = { primary: 'first', backup: 'second' };
+  const { models } = desktopSettings(staged, {}, { override: ' second ' });
+  const status = { modelKey: 'second', model: 'Shared name' };
+  assertGatewaySelection(models.primary, status);
+  for (const modelKey of ['first', 'Shared name', 'SECOND', undefined]) {
+    assert.throws(() => assertGatewaySelection(models.primary, { ...status, modelKey }), /requested card/);
+  }
+});
+
+test('gateway selection needs a requested card key and a usable configured display name', () => {
+  assert.throws(() => assertGatewaySelection(undefined, { model: 'Example' }), /requested card/);
+  for (const model of [undefined, ' ', 42]) {
+    assert.throws(() => assertGatewaySelection('first', { modelKey: 'first', model }), /model label/);
+  }
+});
 
 test('a fresh desktop keeps the public model, its endpoint and the owner search selection', () => {
   const owner = {

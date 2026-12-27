@@ -66,7 +66,8 @@ export async function verify({ activity, pi, folder, step, marker, desktop }) {
     }
     if (!direct) await item.click();
     await page
-      .getByText(/Astra on Gorombo Connect Brain/)
+      .locator('.pk-hint')
+      .getByText(/Configured model · Astra on Gorombo Connect Brain/)
       .first()
       .waitFor();
     const box = page
@@ -198,7 +199,11 @@ export async function verify({ activity, pi, folder, step, marker, desktop }) {
       );
       return;
     }
-    if (step === 2) await page.getByText(marker, { exact: true }).last().waitFor();
+    const checkAnswer = (text) => page.locator('pk-turn')
+      .filter({ has: page.getByText(text, { exact: true }) })
+      .getByText('Answered by Astra on Gorombo Connect Brain', { exact: true })
+      .waitFor();
+    if (step === 2) await checkAnswer(marker);
     await snap(page, 'ready');
     console.log('Verified Windows app, splash, logo, chat and Astra selection.');
     const answer = step === 1 ? marker : 'AGAIN-' + marker;
@@ -212,6 +217,7 @@ export async function verify({ activity, pi, folder, step, marker, desktop }) {
     else await box.press('Enter');
     const reply = page.getByText(answer, { exact: true });
     await reply.last().waitFor({ timeout: 90000 });
+    await checkAnswer(answer);
     await delay(700);
     assert.equal(await reply.count(), 1);
     await audit(page);
