@@ -191,6 +191,26 @@ export class GoromboSessionDatabase {
     this.embeddingClient = options.embeddingClient;
     mkdirSync(dirname(resolved), { recursive: true });
     this.database = new DatabaseSync(resolved, { timeout: 5_000 });
+    try {
+      this.configureJournal();
+      // SQLite changes journal mode outside transactions. Acquire the writer
+      // before schema inspection and publish all three schema sections together.
+      this.database.exec('BEGIN IMMEDIATE');
+      this.migrate();
+      this.turns = new SessionTurns(this.database);
+      this.grants = new SessionGrants(this.database, id => this.getChatSession(id));
+      this.database.exec('COMMIT');
+    } catch (error) {
+      try {
+        if (this.database.isTransaction) this.database.exec('ROLLBACK');
+      } finally {
+        this.database.close();
+      }
+      throw error;
+    }
+  }
+
+  private configureJournal(): void {
     this.database.exec('PRAGMA busy_timeout = 5000;');
     // Two first-open connections upgrading the same file can receive SQLITE_BUSY
     // immediately during the journal transition, before the busy handler runs.
@@ -201,15 +221,11 @@ export class GoromboSessionDatabase {
         break;
       } catch (error) {
         if ((error as { errcode?: number }).errcode !== 5 || Date.now() >= deadline) {
-          this.database.close();
           throw error;
         }
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
       }
     }
-    this.migrate();
-    this.turns = new SessionTurns(this.database);
-    this.grants = new SessionGrants(this.database, id => this.getChatSession(id));
   }
 
   close(): void {
