@@ -10,8 +10,8 @@ import type {
 
 export interface CodingApprovalStore {
   getRecord(requestId: string): Promise<CodingApprovalRecord | undefined>;
-  /** One decision for the same bound clone, including parallel Flue tool batches. */
-  getOrInsertClone(record: CodingApprovalRecord): Promise<CodingApprovalRecord>;
+  /** One decision per bound operation, including parallel Flue tool batches. */
+  getOrInsertBound(record: CodingApprovalRecord): Promise<CodingApprovalRecord>;
   upsertRecord(record: CodingApprovalRecord, guard?: (current: CodingApprovalRecord | undefined) => void): Promise<void>;
   listRecords(taskId?: string): Promise<CodingApprovalRecord[]>;
 }
@@ -19,7 +19,7 @@ export interface CodingApprovalStore {
 export class InMemoryCodingApprovalStore implements CodingApprovalStore {
   readonly #records = new Map<string, CodingApprovalRecord>();
 
-  async getOrInsertClone(record: CodingApprovalRecord): Promise<CodingApprovalRecord> {
+  async getOrInsertBound(record: CodingApprovalRecord): Promise<CodingApprovalRecord> {
     const existing = [...this.#records.values()].find(item => item.request.dedupeKey === record.request.dedupeKey);
     if (existing) return cloneRecord(existing);
     this.#records.set(record.request.id, cloneRecord(record));
@@ -51,7 +51,7 @@ export class JsonFileCodingApprovalStore implements CodingApprovalStore {
     return new JsonFileCodingApprovalStore(join(stateRoot, 'approvals.json'));
   }
 
-  async getOrInsertClone(record: CodingApprovalRecord): Promise<CodingApprovalRecord> {
+  async getOrInsertBound(record: CodingApprovalRecord): Promise<CodingApprovalRecord> {
     return this.#withFileLock(async () => {
       const records = await this.readRecords();
       const existing = records.find(item => item.request.dedupeKey === record.request.dedupeKey);
@@ -177,6 +177,7 @@ function cloneRecord(record: CodingApprovalRecord): CodingApprovalRecord {
     },
     status: record.status,
     ...(record.decision ? { decision: cloneDecision(record.decision) } : {}),
+    ...(record.fileEditClaimedAt !== undefined ? { fileEditClaimedAt: record.fileEditClaimedAt } : {}),
     ...(record.execution ? { execution: { ...record.execution } } : {}),
     updatedAt: record.updatedAt,
   };
