@@ -1,3 +1,5 @@
+import { join, resolve } from 'node:path';
+
 // Only the Linux gateway reads these values. Storage, gateway identity and
 // the workspace are chosen by the launcher, never copied from the owner.
 const gatewayKeys = new Set([
@@ -10,6 +12,13 @@ const gatewayKeys = new Set([
   'OLLAMA_WEB_SEARCH_BASE_URL', 'OLLAMA_WEB_SEARCH_TIMEOUT_MS',
   'GITHUB_PERSONAL_ACCESS_TOKEN',
 ]);
+
+// The preview replaces HOME with a private session directory. Let an
+// explicitly selected local CLI find its own profile without copying it.
+export function gatewayCodexHome(models, home, codexHome) {
+  if (![models.primary, models.backup].includes('installed-codex-astra')) return {};
+  return { CODEX_HOME: codexHome?.trim() ? resolve(codexHome) : join(home, '.codex') };
+}
 
 export function assertGatewaySelection(primary, status) {
   if (typeof primary !== 'string' || !primary.trim() || status.modelKey !== primary.trim()) {

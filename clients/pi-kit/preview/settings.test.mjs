@@ -1,9 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseEnv } from 'node:util';
-import { assertGatewaySelection, desktopSettings } from './settings.mjs';
+import { join, resolve } from 'node:path';
+import { assertGatewaySelection, desktopSettings, gatewayCodexHome } from './settings.mjs';
 
 const seed = { primary: 'minimax-m3-cloud' };
+test('preview keeps the selected CLI profile separate from isolated gateway storage', () => {
+  const home = resolve('gateway owner');
+  const primary = 'installed-codex-astra';
+  const custom = join(home, 'private Codex');
+  assert.deepEqual(gatewayCodexHome({ primary }, home), { CODEX_HOME: join(home, '.codex') });
+  assert.deepEqual(gatewayCodexHome({ ...seed, backup: primary }, home, custom), { CODEX_HOME: custom });
+  assert.deepEqual(gatewayCodexHome(seed, home, custom), {});
+  assert.deepEqual(gatewayCodexHome({ primary: 'connect-brain-astra' }, home, custom), {});
+  assert.deepEqual(desktopSettings({ primary }, { CODEX_HOME: custom }).settings, []);
+});
+
 const read = result => ({ ...parseEnv(result.settings.join('\n')) });
 
 test('a fresh package asks for a selection and still permits an explicit override or personal Astra', () => {

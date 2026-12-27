@@ -22,7 +22,7 @@ import { join, dirname } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseEnv } from 'node:util';
-import { assertGatewaySelection, desktopSettings } from './settings.mjs';
+import { assertGatewaySelection, desktopSettings, gatewayCodexHome } from './settings.mjs';
 import { readOnceAfterReset } from './connection.mjs';
 
 process.umask(0o077);
@@ -123,6 +123,7 @@ async function start() {
       PATH: process.env.PATH,
       LANG: 'C.UTF-8',
       HOME: state,
+      ...gatewayCodexHome(models, homedir(), process.env.CODEX_HOME),
       // Preserve the host's CLI identity while keeping preview data isolated.
       GH_CONFIG_DIR: process.env.GH_CONFIG_DIR || join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'gh'),
       ...(process.env.DBUS_SESSION_BUS_ADDRESS && {

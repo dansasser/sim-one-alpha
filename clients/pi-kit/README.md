@@ -54,6 +54,18 @@ You can select `kimi-k2-6-runpod` with `RUNPOD_API_KEY` by setting
 `SIM_ONE_DESKTOP_MODEL`. An override selects that card alone. Otherwise the
 desktop keeps the staged primary and any configured backup.
 
+For [installed Codex](../../docs/architecture/installed-codex.md), choose
+`installed-codex-astra` under the Linux user who runs the gateway. For
+this card the gateway preserves the user's `CODEX_HOME` path, defaulting
+to `~/.codex`, while the preview keeps separate chat data. No login file
+is copied to the preview or sent to Windows.
+
+Each preview launch reads the staged selection again. A card-only edit
+to the running preview is temporary. To retain it, update the staged
+selection before relaunching. Relaunch when adding an installed Codex or
+private Connect route that was absent from both launch cards. Those
+settings are scoped to the cards chosen at startup.
+
 ```bash
 export SIM_ONE_DESKTOP_HOME="$(mktemp -d)"
 ln -s "$PWD/.gorombo" "$SIM_ONE_DESKTOP_HOME/build"
