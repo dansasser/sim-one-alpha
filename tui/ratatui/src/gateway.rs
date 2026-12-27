@@ -1,14 +1,11 @@
 use std::env;
 use std::fmt;
 use std::fs::read_to_string;
-use std::io::{Read, Write};
+use std::io::{pipe, PipeWriter, Read, Write};
 use std::net::{Shutdown, TcpStream};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::{
-    atomic::{AtomicBool, Ordering},
-    Arc,
-};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::thread::{self, sleep, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -149,12 +146,12 @@ fn start_server(
     command.env("PORT", port.to_string());
     command.current_dir(runtime_root);
     command.stdin(Stdio::null());
-    command.stdout(Stdio::piped());
-    command.stderr(Stdio::piped());
-    let mut child = command
+    let mut log_drain = ServerLogDrain::default();
+    command.stdout(log_drain.attach(std::io::stdout())?);
+    command.stderr(log_drain.attach(std::io::stderr())?);
+    let child = command
         .spawn()
         .map_err(|error| format!("Failed to start server: {error}"))?;
-    let log_drain = ServerLogDrain::from_child(&mut child);
     Ok(StartedServer { child, log_drain })
 }
 
@@ -288,82 +285,98 @@ struct StartedServer {
     log_drain: ServerLogDrain,
 }
 
+// A reader thread can be descheduled while the gateway reports healthy.
+// Mark the boundary in the same FIFO as the child's UTF-8 log stream so
+// already-written startup messages are never dropped by a late read.
+const END_OF_STARTUP: u8 = 0xff; // Cannot occur in UTF-8.
+
+#[derive(Default)]
 struct ServerLogDrain {
-    forward: Arc<AtomicBool>,
+    boundaries: Vec<(PipeWriter, Receiver<()>)>,
     handles: Vec<JoinHandle<()>>,
 }
 
 impl ServerLogDrain {
-    fn from_child(child: &mut Child) -> Self {
-        let forward = Arc::new(AtomicBool::new(true));
-        let mut handles = Vec::new();
-
-        if let Some(stdout) = child.stdout.take() {
-            handles.push(spawn_log_drain(
-                stdout,
-                Arc::clone(&forward),
-                LogStream::Stdout,
-            ));
-        }
-        if let Some(stderr) = child.stderr.take() {
-            handles.push(spawn_log_drain(
-                stderr,
-                Arc::clone(&forward),
-                LogStream::Stderr,
-            ));
-        }
-
-        Self { forward, handles }
+    fn attach(&mut self, output: impl Write + Send + 'static) -> Result<PipeWriter, String> {
+        let (reader, boundary) = pipe().map_err(|e| format!("Cannot open gateway log pipe: {e}"))?;
+        let child = boundary
+            .try_clone()
+            .map_err(|e| format!("Cannot share gateway log pipe: {e}"))?;
+        let (ready, flushed) = channel();
+        self.boundaries.push((boundary, flushed));
+        self.handles.push(thread::spawn(move || {
+            drain_log(reader, output, ready);
+        }));
+        Ok(child)
     }
 
-    fn disable_forwarding(&self) {
-        self.forward.store(false, Ordering::Relaxed);
+    fn disable_forwarding(&mut self) {
+        for (mut boundary, flushed) in self.boundaries.drain(..) {
+            if boundary.write_all(&[END_OF_STARTUP]).is_ok() {
+                // The terminal can take over once its startup output is flushed.
+                // A disconnected channel means the reader has already exited.
+                let _ = flushed.recv();
+            }
+        }
     }
 
-    fn join(self) {
+    fn join(mut self) {
+        // Failed starts and diagnostic runs keep forwarding until EOF.
+        self.boundaries.clear();
         for handle in self.handles {
             let _ = handle.join();
         }
     }
 }
 
-#[derive(Clone, Copy)]
-enum LogStream {
-    Stdout,
-    Stderr,
+fn drain_log(mut reader: impl Read, mut output: impl Write, ready: Sender<()>) {
+    let mut buffer = [0; 8192];
+    loop {
+        let size = match reader.read(&mut buffer) {
+            Ok(0) => return,
+            Ok(size) => size,
+            Err(err) if err.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => return,
+        };
+        let bytes = &buffer[..size];
+        let cutoff = bytes.iter().position(|&byte| byte == END_OF_STARTUP);
+        let _ = output.write_all(&bytes[..cutoff.unwrap_or(size)]);
+        let _ = output.flush();
+        if cutoff.is_some() {
+            let _ = ready.send(());
+            // Keep draining after the terminal starts so Node never blocks.
+            let _ = std::io::copy(&mut reader, &mut std::io::sink());
+            return;
+        }
+    }
 }
 
-fn spawn_log_drain<R>(mut reader: R, forward: Arc<AtomicBool>, stream: LogStream) -> JoinHandle<()>
-where
-    R: Read + Send + 'static,
-{
-    thread::spawn(move || {
-        let mut buffer = [0; 8192];
-        loop {
-            let size = match reader.read(&mut buffer) {
-                Ok(0) => return,
-                Ok(size) => size,
-                Err(_) => return,
-            };
+#[cfg(test)]
+mod log_tests {
+    use super::*;
 
-            if !forward.load(Ordering::Relaxed) {
-                continue;
-            }
+    #[test]
+    fn delayed_reader_keeps_startup_and_discards_shutdown_in_the_same_read() {
+        let (ready, flushed) = channel();
+        let mut visible = Vec::new();
+        let mut input = vec![b'x'; 9000];
+        input.extend_from_slice(b"startup-visible");
+        let end = input.len();
+        input.push(END_OF_STARTUP);
+        input.extend_from_slice(b"shutdown-noise");
+        drain_log(input.as_slice(), &mut visible, ready);
+        assert_eq!(visible, &input[..end]);
+        assert!(flushed.try_recv().is_ok());
+    }
 
-            match stream {
-                LogStream::Stdout => {
-                    let mut stdout = std::io::stdout().lock();
-                    let _ = stdout.write_all(&buffer[..size]);
-                    let _ = stdout.flush();
-                }
-                LogStream::Stderr => {
-                    let mut stderr = std::io::stderr().lock();
-                    let _ = stderr.write_all(&buffer[..size]);
-                    let _ = stderr.flush();
-                }
-            }
-        }
-    })
+    #[test]
+    fn failed_start_forwards_diagnostics_without_a_health_signal() {
+        let (ready, flushed) = channel();
+        let mut visible = Vec::new();
+        drain_log(&b"startup failure"[..], &mut visible, ready);
+        assert_eq!(visible, b"startup failure");
+        assert!(flushed.try_recv().is_err());
+    }
 }
 
 pub fn resolve_node_executable() -> Result<PathBuf, String> {
