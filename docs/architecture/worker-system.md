@@ -224,6 +224,18 @@ Runtime installation does not bypass the orchestrator. Added workers remain
 delegated executors under the same protocol, progress, trust, and validation
 boundaries.
 
+### Installed worker model selection
+
+With no model override, a worker inherits the current Flue attempt's model.
+It follows an owner switch on the next attempt. An installed worker may
+declare a card key in its record's `config.workerModelCard` or
+`config.modelCard`. A Flue module can declare the registered
+`provider/model` specifier. The loader checks that all explicit selections
+agree, name an enabled chat card and have the settings required by that
+card. On a mismatch it reports a capability load failure for the whole
+module. Remove an override to restore inheritance. Restart after changing
+the installed worker configuration.
+
 ## Progress And Results
 
 The standalone Coding Worker loop defines structured progress events for:
