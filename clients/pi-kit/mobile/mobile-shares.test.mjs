@@ -31,6 +31,81 @@ test('pairing never shares a chat, and confirming stale scope never mints a gran
   assert.equal(shares.authorize(phone), undefined);
 });
 
+test('at expiry only one fresh owner share can win, even without an intervening phone read', async (t) => {
+  let now = 1000000;
+  t.mock.method(Date, 'now', () => now);
+  const replacement = 'simone_session_' + 'e'.repeat(43);
+  let previews = 0, issues = 0;
+  const deleted = [];
+  const shares = new MobileShares(async (path, method, body) => {
+    if (!method) {
+      previews++;
+      return { scope };
+    }
+    if (method === 'DELETE') return deleted.push(path);
+    assert.equal(method, 'POST');
+    assert.deepEqual(body.permissions, ['send']);
+    assert.equal(body.ttlSeconds, 300);
+    assert.equal(body.revision, scope.revision);
+    issues++;
+    return { token: issues === 1 ? token : replacement, grantId: String(issues), expiresAt: now + 300000 };
+  }, () => [{ id: phone }]);
+
+  const first = await shares.share(phone, scope);
+  now = first.expiresAt - 1;
+  assert.equal(shares.authorize(phone).split('.').at(-1), token);
+  await assert.rejects(shares.share(phone, scope), /Unavailable device/);
+  now = first.expiresAt;
+  const fresh = shares.share(phone, scope);
+  const competing = shares.share(phone, scope);
+  assert.equal(shares.authorize(phone), undefined);
+  const [receipt] = await Promise.all([fresh, assert.rejects(competing, /Unavailable device/)]);
+  assert.deepEqual(receipt, { grantId: '2', expiresAt: now + 300000 });
+  assert.equal(previews, 2);
+  assert.equal(issues, 2);
+  assert.equal(shares.authorize(phone).split('.').at(-1), replacement);
+  await shares.revoke(phone);
+  assert.equal(shares.authorize(phone), undefined);
+  assert.deepEqual(deleted, ['/api/chat/sessions/one/grants/2']);
+});
+
+test('an observed expiry is final and a stale owner selection cannot restore access', async (t) => {
+  let now = 1000000;
+  t.mock.method(Date, 'now', () => now);
+  let current = scope, issues = 0;
+  const shares = new MobileShares(async (_path, method) => {
+    if (!method) return { scope: current };
+    issues++;
+    return { token, grantId: 'one', expiresAt: now + 300000 };
+  }, () => [{ id: phone }]);
+  const first = await shares.share(phone, scope);
+  now = first.expiresAt;
+  assert.equal(shares.authorize(phone), undefined);
+  now--;
+  assert.equal(shares.authorize(phone), undefined);
+  current = { ...scope, revision: 'e'.repeat(64) };
+  await assert.rejects(shares.share(phone, scope), /Review the selected session/);
+  assert.equal(issues, 1);
+  assert.equal(shares.authorize(phone), undefined);
+});
+
+test('a replacement already expired on arrival is revoked and never authorizes the phone', async (t) => {
+  let now = 1000000;
+  t.mock.method(Date, 'now', () => now);
+  const deleted = [];
+  let issues = 0;
+  const shares = new MobileShares(async (path, method) => {
+    if (!method) return { scope };
+    if (method === 'DELETE') return deleted.push(path);
+    issues++;
+    return { token, grantId: String(issues), expiresAt: issues === 1 ? now + 300000 : now };
+  }, () => [{ id: phone }]);
+  now = (await shares.share(phone, scope)).expiresAt;
+  await assert.rejects(shares.share(phone, scope), /Device or grant unavailable/);
+  assert.deepEqual(deleted, ['/api/chat/sessions/one/grants/2']);
+  assert.equal(shares.authorize(phone), undefined);
+});
+
 test('revocation wins a race with issuance and destroys the late gateway grant', async () => {
   const issue = Promise.withResolvers();
   const pending = Promise.withResolvers();

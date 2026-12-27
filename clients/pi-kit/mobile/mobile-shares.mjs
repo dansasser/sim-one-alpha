@@ -29,10 +29,17 @@ export class MobileShares {
     return scope;
   }
 
+  #currentGrant(deviceId) {
+    const grant = this.#active.get(deviceId);
+    if (!grant || grant.expiresAt > Date.now()) return grant;
+    // Once either caller observes expiry, a clock adjustment cannot revive this grant.
+    this.#active.delete(deviceId);
+  }
+
   // The local owner confirms exactly the session, its revision and its original collection.
   async share(deviceId, selection) {
     if (!/^[\w-]{43}$/.test(deviceId) || !this.#devices().some((item) => item.id === deviceId) ||
-        this.#pending.has(deviceId) || this.#active.has(deviceId)) throw Error('Unavailable device.');
+        this.#pending.has(deviceId) || this.#currentGrant(deviceId)) throw Error('Unavailable device.');
     const { sessionId, revision, collection } = selection;
     const path = this.#path(sessionId);
     const attempt = Symbol();
@@ -60,8 +67,8 @@ export class MobileShares {
 
   // Called only after Pi Kit has verified the device cookie, origin, CSRF and route.
   authorize(deviceId) {
-    const grant = this.#active.get(deviceId);
-    if (!grant || grant.expiresAt <= Date.now()) return;
+    const grant = this.#currentGrant(deviceId);
+    if (!grant) return;
     return [this.#proof, deviceId, grant.sessionId, grant.expiresAt, grant.token].join('.');
   }
 
