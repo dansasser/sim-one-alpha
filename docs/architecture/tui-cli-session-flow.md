@@ -108,7 +108,10 @@ sim-one
   -> spawn the Ratatui binary with inherited stdio
 
 sim-one --ink
-  -> launch the legacy Ink fallback path
+  -> launch the legacy Ink fallback with the same product session gateway
+
+sim-one models list [--all] | models select <key> [--backup <key> | --clear-backup]
+  -> inspect or change the owner's model selection without launching the TUI
 
 sim-one skill|tool|worker|mcp ...
   -> run capability management commands
@@ -116,6 +119,26 @@ sim-one skill|tool|worker|mcp ...
 ```
 
 The wrapper is intentionally thin. The Rust TUI owns interactive terminal behavior and gateway lifecycle. The TypeScript CLI owns product command routing and capability subcommands.
+
+### Legacy Ink session behavior
+
+The hidden `--ink` option keeps the older interface. Its chat requests use
+the gateway's TUI identity, session catalog and chat events. Starting without
+`--session` creates a new conversation. To continue a conversation from the
+primary terminal, supply its session ID. Standard gateway rules for missing,
+ambiguous and out-of-scope selectors still apply.
+
+The gateway owns admission and routes the normalized prompt to Flue with
+the session's protocol context. The client reads the public transcript for
+the selected session. Direct SDK messages from older builds did not create
+these product records. A legacy instance name alone cannot establish ownership
+of a product conversation or recover those messages.
+
+On resume, Ink shows the latest page of up to 50 exchanges. It displays
+public prompts and completed root replies. It waits for the submitted
+turn to finish and blocks another send while waiting. If the connection
+breaks, inspect the session before sending the prompt again. The primary
+terminal retains its greeting, live stream and history controls.
 
 ## Gateway Startup And Runtime Root
 
