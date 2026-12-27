@@ -1,125 +1,97 @@
-// Apply only to a disposable, pinned Pi Kit development checkout.
-import { readFileSync, writeFileSync, copyFileSync, mkdirSync, existsSync } from 'node:fs';
+// Apply to a disposable Pi Kit checkout. Only the optional fixture needs the NDK output.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const root = resolve(process.argv[2]);
-if (
-  execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() !==
-  '3eca54c859bb0b4de4f381ce4ccb8cc271a1182d'
-)
-  throw Error('Expected Pi Kit 1.1.0');
-const app = join(root, 'apps/remote-client/android/app');
-const main = join(app, 'src/main');
-const java = join(main, 'java/ai/soverius/pikit/remote');
-const debug = join(app, 'src/debug');
-const lib = join(debug, 'jniLibs/x86_64');
-const entry = join(root, 'libs/remote-access/feature-entry/src/lib/native-remote-entry.ts');
-const page = join(root, 'apps/remote-client/src/app/pages/sign-in-page.ts');
-const gradle = join(app, 'build.gradle');
-const activity = join(java, 'MainActivity.java');
-const mark = join(main, 'res/values/strings.xml');
-const id = 'com.gorombo.simone.pilot';
-function edit(file, before, after) {
-  const source = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
-  if (!source.match(before)) throw Error('Pi Kit source mismatch in ' + file);
-  writeFileSync(file, source.replace(before, after));
+const pin = '3eca54c859bb0b4de4f381ce4ccb8cc271a1182d';
+const app = 'apps/remote-client/android/app';
+const main = app + '/src/main';
+const debug = app + '/src/debug';
+const entry = 'libs/remote-access/feature-entry/src/lib/native-remote-entry.ts';
+const index = 'apps/remote-client/src/index.html';
+const icons = ['ic_launcher', 'ic_launcher_round'];
+const normalize = (text) => text.replaceAll('\r\n', '\n');
+
+function logo() {
+  const svg = readFileSync(new URL('../brand/gorombo.svg', import.meta.url));
+  if (createHash('sha256').update(svg).digest('hex') !==
+      '8009a3f8583b4ffb5ea727593a04658e6c678fdceaa3c23bf5115b8b5712f02d')
+    throw Error('Unexpected Gorombo logo source');
+  return Buffer.from(svg.toString().split('data:image/png;base64,')[1].split('"')[0].replaceAll('&#10;', ''), 'base64');
 }
-if (!existsSync(join(debug, 'SimOnePilot.applied'))) {
-  edit(
-    gradle,
-    /applicationId "ai.soverius.pikit.remote"/,
-    'applicationId "' + id + '"\n        minSdkVersion 26',
-  );
-  edit(gradle, /minSdkVersion rootProject.ext.minSdkVersion/, '');
-  edit(mark, /pi-kit Remote/g, 'SIM-ONE Alpha');
-  edit(activity, /registerPlugin\(DirectRemotePlugin.class\);/, 'registerPlugin(SimOnePilot.class);');
-  edit(
-    join(main, 'AndroidManifest.xml'),
-    /<intent-filter>\s+<action android:name="android.intent.action.VIEW"[^]*?<\/intent-filter>/,
-    '',
-  );
-  edit(entry, /\{\{ 'cloud.common.remoteApp' \| transloco \}\}/, 'SIM-ONE Alpha');
-  edit(
-    entry,
-    /<img src="brand\/mark-gold.svg"/,
-    '<img src="data:image/png;base64,' +
-      readFileSync(join(root, 'apps/renderer/public/gorombo.png')).toString('base64') +
-      '"',
-  );
-  edit(
-    entry,
-    /<div class="welcome-bar-actions">[^]*?<\/header>/,
-    '<div class="welcome-bar-actions"><button type="button" class="btn btn-ghost" aria-label="App lock" (click)="appLockOpen.set(true)"><pk-icon name="lock" /></button></div> } </header>',
-  );
-  edit(
-    entry,
-    /<div class="welcome-stage">[^]*?@if \(appLockOpen\(\)\)/,
-    `<div class="welcome-stage"><div class="welcome-intro">
-   <h2>Connect to your desktop</h2>
-   <p>Read one shared session over a private connection.</p>
-  </div></div>
-  <div class="welcome-actions"><ng-content /></div></div>
-  }</div>}
-  @if (appLockOpen())`,
-  );
-  edit(entry, /MobileAppLockSettings, MobileTour, PkIcon/, 'MobileAppLockSettings, PkIcon');
-  edit(entry, /import \{ MobileTour \}.*\n/, '');
-  edit(
-    page,
-    /import \{ Component, inject \}/,
-    `import { registerPlugin } from '@capacitor/core';
-import { Component, inject, signal }`,
-  );
-  edit(
-    page,
-    /export class SignInPage \{/,
-    `export class SignInPage {
-  protected readonly result = signal('');
-  protected async enroll() {
-    this.result.set('Connecting to the test desktop…');
-    try {
-      const pilot = registerPlugin<{enroll():Promise<{status:string}>}>('SimOnePilot');
-      this.result.set((await pilot.enroll()).status);
-    } catch (err) {
-      this.result.set(err instanceof Error ? err.message : 'Connection failed');
+
+export async function prepare(root, library, git, sharp) {
+  if (git('rev-parse', 'HEAD').trim() !== pin) throw Error('Expected Pi Kit 1.1.0');
+  const file = (path) => join(root, path);
+  const fixture = debug + '/java/ai/soverius/pikit/remote/SimOnePilot.java';
+  const native = debug + '/jniLibs/x86_64/libsimnet.so';
+  const manifest = debug + '/AndroidManifest.xml';
+  if (existsSync(file(debug + '/SimOnePilot.applied')) ||
+      (!library && [fixture, native, manifest].some((path) => existsSync(file(path)))))
+    throw Error('Use a fresh checkout without pilot files');
+
+  // Preflight against HEAD before writing. Accept only pristine or already branded inputs.
+  const changes = new Map();
+  function stage(path, transform) {
+    const source = normalize(git('show', 'HEAD:' + path));
+    const current = normalize(readFileSync(file(path), 'utf8'));
+    const next = transform(source);
+    if (next === source || (current !== source && current !== next)) throw Error('Unexpected source in ' + path);
+    changes.set(path, next);
+  }
+  const dirty = git('diff', '--name-only', 'HEAD', '--', main + '/java', main + '/AndroidManifest.xml',
+    'apps/remote-client/src/app', 'libs/remote-access', ':(exclude)' + entry).trim();
+  if (dirty) throw Error('Expected pristine Pi Kit source in ' + dirty);
+
+  const png = logo();
+  sharp ??= createRequire(file('package.json'))('sharp');
+  const mark = await sharp(png).resize(256, 256).png().toBuffer();
+  stage(app + '/build.gradle', (s) => s.replace('applicationId "ai.soverius.pikit.remote"',
+    'applicationId "com.gorombo.simone.pilot"'));
+  stage(main + '/res/values/strings.xml', (s) => s.replaceAll('pi-kit Remote', 'SIM-ONE Alpha'));
+  stage(entry, (s) => s.replace('src="brand/mark-gold.svg"', 'src="data:image/png;base64,' + mark.toString('base64') + '"')
+    .replace("{{ 'cloud.common.remoteApp' | transloco }}", 'SIM-ONE Alpha'));
+  if (existsSync(file(index))) stage(index, (s) => s.replace('<title>pi-kit Cloud</title>', '<title>SIM-ONE Alpha</title>'));
+  for (const icon of icons) {
+    stage(main + '/res/mipmap-anydpi-v26/' + icon + '.xml',
+      (s) => s.replaceAll('@drawable/pi_kit_mark', '@drawable/gorombo'));
+  }
+
+  if (library) {
+    const header = readFileSync(library).subarray(0, 20);
+    if (header.toString('hex', 0, 6) !== '7f454c460201' || header.readUInt16LE(18) !== 62)
+      throw Error('Expected x86_64 Android library');
+    changes.set(manifest, `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:name="ai.soverius.pikit.remote.SimOnePilot" />
+</manifest>
+`);
+    changes.set(fixture, readFileSync(new URL('SimOnePilot.java', import.meta.url), 'utf8'));
+    for (const path of [manifest, fixture]) {
+      if (existsSync(file(path)) && normalize(readFileSync(file(path), 'utf8')) !== normalize(changes.get(path)))
+        throw Error('Unexpected debug source in ' + path);
     }
-  }`,
-  );
-  edit(
-    page.replace('.ts', '.html'),
-    /@if \(access.expired\(\)\)/,
-    `<p role="status">{{ result() || 'Isolated Android test' }}</p>
-    <button class="btn btn-primary entry-action" type="button" [disabled]="result()" (click)="enroll()">
-      <pk-icon name="monitor" /> Connect SIM-ONE
-    </button>
-    @if (access.expired())`,
-  );
-  for (const name of ['ic_launcher', 'ic_launcher_round']) {
-    edit(join(main, 'res/mipmap-anydpi-v26', name + '.xml'), /@drawable\/pi_kit_mark/g, '@drawable/gorombo');
+    mkdirSync(dirname(file(native)), { recursive: true });
+    copyFileSync(library, file(native));
   }
-  mkdirSync(lib, { recursive: true });
-  writeFileSync(join(debug, 'SimOnePilot.applied'), 'debug emulator only\n');
-}
-mkdirSync(join(debug, 'java'), { recursive: true });
-copyFileSync(new URL('SimOnePilot.java', import.meta.url), join(debug, 'java/SimOnePilot.java'));
-copyFileSync(process.argv[3], join(lib, 'libsimnet.so'));
-const sharp = createRequire(join(root, 'package.json'))('sharp');
-for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
-  for (const file of ['ic_launcher', 'ic_launcher_round']) {
-    await sharp(join(root, 'apps/renderer/public/gorombo.png'))
-      .resize(size, size)
-      .toFile(join(main, 'res/mipmap-' + density, file + '.png'));
+  for (const [path, value] of changes) {
+    mkdirSync(dirname(file(path)), { recursive: true });
+    writeFileSync(file(path), value);
   }
+  for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
+    for (const icon of icons) {
+      await sharp(png).resize(size, size).toFile(file(main + '/res/mipmap-' + density + '/' + icon + '.png'));
+    }
+  }
+  await sharp(png).resize(164, 164)
+    .extend({ top: 46, bottom: 46, left: 46, right: 46, background: '#00000000' })
+    .toFile(file(main + '/res/drawable/gorombo.png'));
 }
 
-await sharp(join(root, 'apps/renderer/public/gorombo.png'))
-  .resize(164, 164)
-  .extend({ top: 46, bottom: 46, left: 46, right: 46, background: '#00000000' })
-  .toFile(join(main, 'res/drawable/gorombo.png'));
-
-const index = join(root, 'apps/remote-client/src/index.html');
-if (!readFileSync(index, 'utf8').includes('<title>SIM-ONE Alpha</title>')) {
-  edit(index, /<title>pi-kit Cloud<\/title>/, '<title>SIM-ONE Alpha</title>');
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const root = resolve(process.argv[2]);
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  await prepare(root, process.argv[3], git);
 }
