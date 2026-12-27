@@ -60,6 +60,7 @@ export interface CodingSandboxRuntime {
    */
   repoPath: string;
   readFile(path: string): Promise<string>;
+  readFileBuffer(path: string, workspace?: boolean): Promise<Uint8Array>;
   writeFile(path: string, content: string): Promise<void>;
   deleteFile(path: string): Promise<void>;
   readdir(path: string): Promise<string[]>;
@@ -139,6 +140,10 @@ class FlueLocalCodingSandboxRuntime implements CodingSandboxRuntime {
 
   async readFile(path: string): Promise<string> {
     return this.sessionEnv.readFile(this.resolveScopePath(path));
+  }
+
+  async readFileBuffer(path: string, workspace = false): Promise<Uint8Array> {
+    return this.sessionEnv.readFileBuffer(workspace ? this.resolveWorkspacePath(path) : this.resolveScopePath(path));
   }
 
   async writeFile(path: string, content: string): Promise<void> {
