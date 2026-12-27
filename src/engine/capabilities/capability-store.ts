@@ -50,8 +50,21 @@ export function createCapabilityStore(options: CreateCapabilityStoreOptions = {}
 
   mkdirSync(dirname(dbPath), { recursive: true });
   const database = new DatabaseSync(dbPath, { timeout: 5_000 });
-  database.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
-  database.exec(schemaSql);
+  try {
+    database.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
+    // The registry is ready only when both indexes, including the unique
+    // capability ID constraint, have been created successfully.
+    database.exec('BEGIN IMMEDIATE');
+    database.exec(schemaSql);
+    database.exec('COMMIT');
+  } catch (error) {
+    try {
+      if (database.isTransaction) database.exec('ROLLBACK');
+    } finally {
+      database.close();
+    }
+    throw error;
+  }
 
   return {
     list(options = {}) {

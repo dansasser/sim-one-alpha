@@ -26,9 +26,22 @@ export class SqliteProtocolProvider implements ProtocolProvider {
     const resolved = resolveRuntimePath(dbPath);
     mkdirSync(dirname(resolved), { recursive: true });
     this.database = new DatabaseSync(resolved, { timeout: 5_000 });
-    this.database.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
-    this.migrate();
-    this.seedBaseProtocols();
+    try {
+      this.database.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
+      // Publish one complete protocol set, including upgrades and removal of
+      // obsolete seeds. Hold the writer while checking existing overrides.
+      this.database.exec('BEGIN IMMEDIATE');
+      this.migrate();
+      this.seedBaseProtocols();
+      this.database.exec('COMMIT');
+    } catch (error) {
+      try {
+        if (this.database.isTransaction) this.database.exec('ROLLBACK');
+      } finally {
+        this.database.close();
+      }
+      throw error;
+    }
   }
 
   close(): void {
