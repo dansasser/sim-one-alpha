@@ -167,13 +167,28 @@ export class SimOneEngine {
   }
 
   private async api<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+    const timeout = AbortSignal.timeout(30000);
+    const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    try {
+      return await this.request<T>(path, body, deadline);
+    } catch (error) {
+      // A pooled socket can close between polls. Never replay a write or extend its deadline.
+      if (body !== undefined || deadline.aborted || !(error instanceof TypeError)) throw error;
+      const code = (error.cause as { code?: string } | undefined)?.code;
+      if (code !== 'ECONNRESET' && code !== 'UND_ERR_SOCKET') throw error;
+      await wait(100, undefined, { signal: deadline });
+      return this.request<T>(path, body, deadline);
+    }
+  }
+
+  private async request<T>(path: string, body: unknown, signal: AbortSignal): Promise<T> {
     RunPolicyScope.assertLocal(this.config);
     const r = await fetch(this.binding.gateway + '/api/shared/sessions' + path, {
-      method: body ? 'POST' : 'GET',
+      method: body === undefined ? 'GET' : 'POST',
       redirect: 'error',
       headers: { authorization: 'Bearer ' + this.binding.grant, 'content-type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+      body: JSON.stringify(body),
+      signal,
     });
     if (r.status === 204 && path.includes('/observe?')) return undefined as T;
     if (r.status === 409 && path.endsWith('/stop')) return false as T;

@@ -23,6 +23,7 @@ import { createInterface } from 'node:readline/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseEnv } from 'node:util';
 import { desktopSettings } from './settings.mjs';
+import { readOnceAfterReset } from './connection.mjs';
 
 process.umask(0o077);
 const [baseArg, clientArg, winNode, mode] = process.argv.slice(2);
@@ -78,10 +79,15 @@ if (existsSync(runtimeSettings) && realpathSync(runtimeSettings) === realpathSyn
 }
 let gateway, server, client, revokedPath;
 async function api(path, method = 'GET', payload, grant) {
+  const signal = AbortSignal.timeout(15000);
+  const send = () => request(path, method, payload, grant, signal);
+  return method === 'GET' ? readOnceAfterReset(send, signal) : send();
+}
+async function request(path, method, payload, grant, signal) {
   const r = await fetch(gateway + path, {
     method,
     redirect: 'error',
-    signal: AbortSignal.timeout(15000),
+    signal,
     headers: {
       'content-type': 'application/json',
       ...(grant ? { authorization: 'Bearer ' + grant } : { 'x-api-secret': apiSecret }),

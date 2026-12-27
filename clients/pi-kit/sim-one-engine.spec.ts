@@ -47,6 +47,42 @@ function fixture(ownerDecisions = true) {
   return { engine, action, connect, answer, posted, fetch };
 }
 
+it('recovers one interrupted status read with the original grant and deadline', async () => {
+  for (const code of ['ECONNRESET', 'UND_ERR_SOCKET']) {
+    const f = fixture();
+    f.fetch.mockResolvedValueOnce(Response.json({ sessions: [{ id: 'thread' }], permissions: ['send'] }))
+      .mockRejectedValueOnce(new TypeError('fetch failed', { cause: { code } }))
+      .mockResolvedValueOnce(Response.json({ model: 'test' }));
+    expect(await f.engine.rows()).toMatchObject([{ id: 'thread', harness: { model: 'test' } }]);
+    expect(f.fetch).toHaveBeenCalledTimes(3);
+    const [, first, retry] = f.fetch.mock.calls;
+    expect(first[0]).toMatch(/\/status$/);
+    expect(first[1].method).toBe('GET');
+    expect(retry).toEqual(first);
+    expect(retry[1].signal).toBe(first[1].signal);
+  }
+});
+
+it('stops after a second reset and never resubmits writes, HTTP errors or cancelled reads', async () => {
+  const reset = new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+  const f = fixture();
+  f.fetch.mockRejectedValue(reset);
+  await expect(f.engine.rows()).rejects.toBe(reset);
+  expect(f.fetch).toHaveBeenCalledTimes(2);
+  f.fetch.mockClear();
+  await expect(f.engine.rename('thread', 'Renamed')).rejects.toBe(reset);
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+  expect(f.fetch.mock.calls[0][1].method).toBe('POST');
+  f.fetch.mockClear().mockResolvedValueOnce(new Response(null, { status: 403 }));
+  await expect(f.engine.rows()).rejects.toMatchObject({ status: 403 });
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+  f.fetch.mockClear();
+  const stream = f.engine.connect({ threadId: 'thread' } as never).subscribe();
+  stream.unsubscribe();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+});
+
 it('presents the full review and consumes one thread-bound decision without replaying the prompt', async () => {
   const f = fixture();
   const events = await f.connect();
