@@ -1,6 +1,6 @@
-import { useFlueAgent } from '@flue/react';
 import { Box, Text } from 'ink';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { InkChat } from '../lib/inkChat.js';
 import { Header } from './Header.js';
 import { MessageList } from './MessageList.js';
 import { ChatInput } from './ChatInput.js';
@@ -11,20 +11,16 @@ import { createApprovalClient } from '../lib/approvalClient.js';
 import { usePendingApprovals } from '../hooks/usePendingApprovals.js';
 
 export interface ChatLayoutProps {
-  baseUrl: string;
-  session: string;
-  decidedBy: string;
+  chat: InkChat;
 }
 
-export function ChatLayout({ baseUrl, session, decidedBy }: ChatLayoutProps) {
-  const agent = useFlueAgent({
-    url: `${baseUrl}/agents/orchestrator/${encodeURIComponent(session)}`,
-  });
-  const visibleMessages = useMemo(
-    () => agent.messages.filter((message) => message.display !== 'hidden'),
-    [agent.messages],
-  );
+export function ChatLayout({ chat }: ChatLayoutProps) {
+  const { baseUrl } = chat;
+  const [session, setSession] = useState(chat.initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const [input, setInput] = useState('');
+  useEffect(() => chat.cancel, [chat]);
 
   const approvalClient = useMemo(
     () => createApprovalClient(baseUrl),
@@ -38,26 +34,30 @@ export function ChatLayout({ baseUrl, session, decidedBy }: ChatLayoutProps) {
   const hasActiveApproval = Boolean(activeApproval);
 
   const handleSubmit = async (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed || agent.status === 'streaming' || agent.status === 'submitted') return;
+    if (busy || hasActiveApproval) return;
+    const request = chat.send(value);
+    if (!request) return;
+    setBusy(true);
+    setError('');
     try {
-      await agent.sendMessage(trimmed);
+      setSession(await request);
       setInput('');
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('sendMessage failed:', message);
+      setError(error instanceof Error ? error.message : 'Could not send the message.');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const inputDisabled =
-    agent.status === 'streaming' ||
-    agent.status === 'submitted' ||
-    hasActiveApproval;
+  const status = busy ? 'submitted' : error ? 'error' : 'idle';
 
   return (
     <Box flexDirection="column" height="100%">
-      <Header baseUrl={baseUrl} session={session} status={agent.status} />
-      <MessageList messages={visibleMessages} />
+      <Header baseUrl={baseUrl} session={session.id + (session.created ? ' (created)' : ' (resumed)')} status={status} />
+      <MessageList messages={session.messages} />
+      {session.notice && !busy && !error && <Text dimColor>{session.notice}</Text>}
+      {session.context && <Text dimColor>context: {session.context}</Text>}
+      {error && <Text color="red">{error}</Text>}
       {!configured && (
         <Box paddingX={1}>
           <Text dimColor>approvals: not configured (set GOROMBO_APPROVAL_ROOT on the server)</Text>
@@ -71,16 +71,16 @@ export function ChatLayout({ baseUrl, session, decidedBy }: ChatLayoutProps) {
           key={activeApproval.requestId}
           approval={activeApproval}
           client={approvalClient}
-          decidedBy={decidedBy}
+          decidedBy={session.id}
           onResolved={() => setActiveApprovalId(undefined)}
         />
       )}
-      <StatusBar messageCount={visibleMessages.length} pendingApprovals={pending.length} agentStatus={agent.status} />
+      <StatusBar messageCount={session.messages.length} pendingApprovals={pending.length} agentStatus={status} />
       <ChatInput
         value={input}
         onChange={setInput}
         onSubmit={handleSubmit}
-        disabled={inputDisabled}
+        disabled={busy || hasActiveApproval}
       />
     </Box>
   );

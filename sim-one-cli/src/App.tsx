@@ -1,11 +1,11 @@
 import React from 'react';
 import { ChatLayout } from './components/ChatLayout.js';
+import type { InkChat } from './lib/inkChat.js';
 
 export interface AppProps {
-  baseUrl: string;
-  session: string;
+  chat: InkChat;
 }
 
-export function App({ baseUrl, session }: AppProps) {
-  return <ChatLayout baseUrl={baseUrl} session={session} decidedBy={session} />;
+export function App({ chat }: AppProps) {
+  return <ChatLayout chat={chat} />;
 }

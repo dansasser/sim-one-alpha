@@ -12,6 +12,7 @@ import {
   resolveRuntimePath,
 } from '../../src/core/config/runtime-root.js';
 import { App } from './App.js';
+import { openInkChat } from './lib/inkChat.js';
 import { ensureServerRunning, cleanupServer } from './launcher/server-manager.js';
 import {
   addSkill,
@@ -169,26 +170,15 @@ function waitForChild(child: ChildProcess): Promise<number> {
 }
 
 async function launchInkTui(opts: ProductTuiOptions): Promise<void> {
-  const session = opts.session ?? 'legacy-ink';
-
-  if (opts.baseUrl) {
-    const instance = render(<App baseUrl={opts.baseUrl} session={session} />, {
-      exitOnCtrlC: true,
-    });
-    await instance.waitUntilExit();
-    return;
-  }
-
   const port = opts.port ? parseInt(opts.port, 10) : undefined;
-  const result = await ensureServerRunning({ port });
-
-  const baseUrl = result.baseUrl;
-  const { started } = result;
+  const { baseUrl, started } = opts.baseUrl
+    ? { baseUrl: opts.baseUrl, started: false }
+    : await ensureServerRunning({ port });
 
   try {
-    const instance = render(<App baseUrl={baseUrl} session={session} />, {
-      exitOnCtrlC: true,
-    });
+    // A failed ownership or transcript check must never open an input prompt.
+    const chat = await openInkChat(baseUrl, opts.session);
+    const instance = render(<App chat={chat} />, { exitOnCtrlC: true });
     await instance.waitUntilExit();
   } finally {
     if (started) {
