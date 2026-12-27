@@ -118,6 +118,18 @@ it('never credits a preview or final reply to the model on the admission receipt
   }
 });
 
+it('sends the title revision the editor saw and never retries a stale edit', async () => {
+  const f = fixture();
+  f.fetch.mockResolvedValueOnce(Response.json({ sessions: [{ id: 'thread', titleRevision: 3 }], permissions: ['rename'] }))
+    .mockResolvedValueOnce(Response.json({ model: 'test' }))
+    .mockResolvedValueOnce(new Response(null, { status: 409 }));
+  expect(await f.engine.rows()).toMatchObject([{ harness: { titleRevision: 3 } }]);
+  await expect(f.engine.rename('thread', 'First', -1)).rejects.toBeDefined();
+  await expect(f.engine.rename('thread', 'Second', 3)).rejects.toMatchObject({ status: 409 });
+  expect(f.fetch).toHaveBeenCalledTimes(3);
+  expect(JSON.parse(String(f.fetch.mock.calls[2][1].body))).toEqual({ title: 'Second', titleRevision: 3 });
+});
+
 it('recovers one interrupted status read with the original grant and deadline', async () => {
   for (const code of ['ECONNRESET', 'UND_ERR_SOCKET']) {
     const f = fixture();
@@ -141,7 +153,7 @@ it('stops after a second reset and never resubmits writes, HTTP errors or cancel
   await expect(f.engine.rows()).rejects.toBe(reset);
   expect(f.fetch).toHaveBeenCalledTimes(2);
   f.fetch.mockClear();
-  await expect(f.engine.rename('thread', 'Renamed')).rejects.toBe(reset);
+  await expect(f.engine.rename('thread', 'Renamed', 0)).rejects.toBe(reset);
   expect(f.fetch).toHaveBeenCalledTimes(1);
   expect(f.fetch.mock.calls[0][1].method).toBe('POST');
   f.fetch.mockClear().mockResolvedValueOnce(new Response(null, { status: 403 }));

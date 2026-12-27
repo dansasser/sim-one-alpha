@@ -41,7 +41,7 @@ Every path below is relative to `/api/shared/sessions`. The gateway rechecks sco
 |---|---|---|
 | POST on the collection | create | `intent`, `title`. Creates a session with independent history in the same project and collection. The TUI selection stays unchanged. |
 | POST `/{id}/turns` | send | `intent`, `text`. HTTP 202 acknowledges admission. |
-| POST `/{id}/rename` | rename | `title`. The existing session keeps its identity and knowledge collection. |
+| POST `/{id}/rename` | rename | `title` and the `titleRevision` seen when editing began. The list and resume responses supply this number. A stale edit returns 409. Refresh and review the new title before editing again. This counter is separate from the grant revision. |
 | GET `/{id}/turns/{intent}` | original grant | Recover the existing receipt without submitting another task. |
 | GET `/{id}/status` | scoped access | Current model, turn and receipt. Approval details require a local client with decide. |
 | POST `/{id}/stop` | stop | `receipt`, `generation`, `confirm: true`. A stale stop conflicts. Already completed effects stand. |

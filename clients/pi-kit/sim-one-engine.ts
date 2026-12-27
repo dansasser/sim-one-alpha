@@ -23,6 +23,7 @@ interface Binding {
 interface Session {
   id: string;
   title?: string;
+  titleRevision?: number;
 }
 interface Receipt {
   receipt: string;
@@ -215,12 +216,12 @@ export class SimOneEngine {
     const { sessions, permissions } = await this.api<Inventory>('');
     this.canSend = permissions.includes('send');
     const { model } = await this.api<{ model: string }>(route(sessions[0].id) + '/status');
-    return sessions.map(({ id, title }, i) => ({
+    return sessions.map(({ id, title, titleRevision }, i) => ({
       id,
       cwd: this.binding.cwd,
       sessionCwd: this.binding.cwd,
       // Composer configuration is gateway-wide. Each reply carries its own recorded model.
-      harness: { kind: 'sim-one', model },
+      harness: { kind: 'sim-one', model, titleRevision },
       title: title || 'SIM-ONE · ' + id.slice(-8),
       createdAt: this.started - i,
       updatedAt: this.started - i,
@@ -261,8 +262,10 @@ export class SimOneEngine {
     return row;
   }
 
-  async rename(id: string, title: string) {
-    return this.api<Session>(route(id) + '/rename', { title });
+  async rename(id: string, title: string, titleRevision: number) {
+    if (!Number.isSafeInteger(titleRevision) || titleRevision < 0)
+      throw new ConflictException('Refresh the session before renaming it.');
+    return this.api<Session>(route(id) + '/rename', { title, titleRevision });
   }
 
   state(id: string) {

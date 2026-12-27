@@ -18,6 +18,29 @@ const owner = { actorId: 'owner', conversationId: 'conversation', threadId: 'thr
 const host = { API_SECRET: 'local-fixture', incoming: { socket: { remoteAddress: '127.0.0.1' } } };
 const admin = { 'x-api-secret': host.API_SECRET };
 
+test('session titles reject stale client writes after a TUI rename, reversion and restart', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'shared-title-'));
+  const path = join(dir, 'sessions.sqlite');
+  let db = new GoromboSessionDatabase(path);
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  const id = db.createChatSession({ origin: 'tui', ...owner, title: 'Original' }).sessionId;
+  const read = () => db.grants.preview(id, 'default')!;
+  const original = read();
+  db.touchChatSession(id);
+  assert.equal(read().titleRevision, original.titleRevision);
+  assert.equal(db.renameChatSession(id, 'Changed', original.titleRevision), true);
+  db.renameChatSession(id, 'Original');
+  db.touchChatSession(id, 'Hidden suggestion');
+  db.close();
+  db = new GoromboSessionDatabase(path);
+  assert.equal(read().title, 'Original');
+  assert.equal(read().titleRevision, original.titleRevision + 2);
+  assert.equal(read().revision, original.revision);
+  assert.equal(db.renameChatSession(id, 'Lost update', original.titleRevision), false);
+  assert.equal(read().title, 'Original');
+  assert.equal(db.renameChatSession(id, 'Reviewed', read().titleRevision), true);
+});
+
 test('additive grant migration preserves legacy identity, scope and history across reopen', t => {
   const dir = mkdtempSync(join(tmpdir(), 'shared-session-'));
   const path = join(dir, 'sessions.sqlite');
@@ -32,6 +55,7 @@ test('additive grant migration preserves legacy identity, scope and history acro
   t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
   const before = db.getChatSession('old');
   const scope = db.grants.preview('old', 'default')!;
+  assert.equal(scope.titleRevision, 0);
   assert.equal(db.grants.list('old').length, 0);
   assert.equal(db.grants.issue('old', 'other', scope.revision, 'wrong', 60), null);
   const grant = db.grants.issue('old', 'default', scope.revision, 'desktop', 60)!;

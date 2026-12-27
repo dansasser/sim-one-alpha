@@ -117,10 +117,24 @@ try {
   assert.equal(await fresh(), second);
   assert.equal((await request('GET', shared, 200, a.key)).sessions.length, 2);
   await request('GET', shared + '/' + second, 404, b.key);
-  const rename = (id, title, status, client = a) =>
-    request('POST', shared + '/' + id + '/rename', status, client.key, { title });
-  await rename(first, '  Main chat  ', 200);
-  await rename(second, 'Child chat', 200);
+  const revision = async (id, client = a) =>
+    (await request('GET', shared + '/' + id, 200, client.key)).session.titleRevision;
+  const rename = (id, title, status, client = a, titleRevision = 0) =>
+    request('POST', shared + '/' + id + '/rename', status, client.key, { title, titleRevision });
+  const otherEditor = await grant(first, ['rename']);
+  const initial = await revision(first, otherEditor);
+  assert.equal(Number.isSafeInteger(initial), true);
+  await post('/rename', { title: 'No precondition' }, 400);
+  await rename(first, 'Bad revision', 400, a, -1);
+  await rename(first, '  Main chat  ', 200, a, initial);
+  await rename(second, 'Child chat', 200, a, await revision(second));
+  await rename(first, 'Stale title', 409, otherEditor, initial);
+  const newer = await revision(first, otherEditor);
+  assert.equal(newer, initial + 1);
+  await rename(first, 'Temporary title', 200, otherEditor, newer);
+  await rename(first, 'Main chat', 200, a, await revision(first));
+  await rename(first, 'Stale after restoration', 409, otherEditor, newer);
+  await request('DELETE', adminPath(first) + '/' + otherEditor.grantId, 204, admin);
   await rename(first, 'Denied', 403, reader);
   await rename(first, 'Denied', 403, b);
   await rename(first, 'Denied', 403, { key: {} });

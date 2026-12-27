@@ -12,6 +12,7 @@ interface GrantScope {
   collection: string;
   revision: string;
   title?: string;
+  titleRevision: number;
 }
 
 export type Permission = 'send' | 'stop' | 'decide' | 'create' | 'rename';
@@ -110,7 +111,9 @@ export class SessionGrants {
     if (typeof projectId !== 'string' || !projectId.trim()) return null;
     const collection = originalCollectionId('tui', session.actorId, session.conversationId, projectId);
     const revision = digest(JSON.stringify([id, session.createdAt, session.threadId, collection]));
-    return { sessionId: id, projectId, collection, revision, title: session.displayName ?? session.title };
+    if (typeof session.titleRevision !== 'number' || !Number.isSafeInteger(session.titleRevision)) return null;
+    return { sessionId: id, projectId, collection, revision, title: session.displayName ?? session.title,
+      titleRevision: session.titleRevision };
   }
 
   issue(id: string, project: string, revision: string, label: string, ttlSeconds: number, permissions: Permission[] = [], restoreDesktopChildren = false) {

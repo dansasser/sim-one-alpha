@@ -18,7 +18,7 @@ const db = goromboPersistenceRuntime.sessionDatabase;
 const intent = v.pipe(v.string(), v.uuid());
 const title = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80));
 const create = v.strictObject({ intent, title });
-const rename = v.strictObject({ title });
+const rename = v.strictObject({ title, titleRevision: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) });
 const send = v.strictObject({ intent, text: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(32000)) });
 const stop = v.strictObject({ receipt: v.string(), generation: v.number(), confirm: v.literal(true) });
 const decision = v.strictObject({ request: v.string(), revision: v.string(), approved: v.boolean(), intent,
@@ -149,8 +149,10 @@ export function registerDesktopRoutes(app: Hono, run: Run,
     const body = v.safeParse(rename, await c.req.json().catch(() => null));
     const grant = resolve(c, c.req.param('id'));
     if (!grant?.permissions.includes('rename')) return c.json({ error: 'Rename unavailable.' }, 403);
-    if (!body.success) return c.json({ error: 'Expected a title of 1–80 characters.' }, 400);
-    db.renameChatSession(grant.sessionId, body.output.title);
+    if (!body.success) return c.json({ error: 'Expected a title of 1–80 characters and its revision.' }, 400);
+    if (!db.renameChatSession(grant.sessionId, body.output.title, body.output.titleRevision)) {
+      return c.json({ error: 'The title changed. Refresh the session before renaming it.' }, 409);
+    }
     return c.json({ id: grant.sessionId, title: body.output.title });
   });
 

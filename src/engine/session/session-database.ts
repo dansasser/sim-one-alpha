@@ -40,6 +40,7 @@ export interface ChatSessionRecord {
   threadId?: string;
   title?: string;
   displayName?: string;
+  titleRevision?: number;
   archivedAt?: string;
   createdAt: string;
   updatedAt: string;
@@ -508,7 +509,7 @@ export class GoromboSessionDatabase {
   getChatSession(sessionId: string): ChatSessionRecord | null {
     const row = this.database
       .prepare(
-        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, archived_at, created_at, updated_at
+        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, title_revision, archived_at, created_at, updated_at
          FROM chat_sessions
          WHERE session_id = ?`,
       )
@@ -528,7 +529,7 @@ export class GoromboSessionDatabase {
     const threadId = cleanScopeValue(input.threadId) ?? null;
     const rows = this.database
       .prepare(
-        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, archived_at, created_at, updated_at
+        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, title_revision, archived_at, created_at, updated_at
          FROM chat_sessions
          WHERE explicit_name = ?
            AND origin = ?
@@ -662,7 +663,7 @@ export class GoromboSessionDatabase {
   listChatSessions(limit = 50): ChatSessionRecord[] {
     const rows = this.database
       .prepare(
-        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, archived_at, created_at, updated_at
+        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, title_revision, archived_at, created_at, updated_at
          FROM chat_sessions
          WHERE archived_at IS NULL
          ORDER BY updated_at DESC
@@ -683,7 +684,7 @@ export class GoromboSessionDatabase {
     const threadId = cleanScopeValue(input.threadId) ?? null;
     const rows = this.database
       .prepare(
-        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, archived_at, created_at, updated_at
+        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, title_revision, archived_at, created_at, updated_at
          FROM chat_sessions
          WHERE origin = ?
            AND actor_id = ?
@@ -715,14 +716,18 @@ export class GoromboSessionDatabase {
       .run(new Date().toISOString(), title ?? null, sessionId);
   }
 
-  renameChatSession(sessionId: string, displayName: string): void {
-    this.database
+  renameChatSession(sessionId: string, displayName: string, expectedTitleRevision?: number): boolean {
+    // Compare and write in one statement. The terminal retains its existing
+    // unconditional owner command, which still invalidates older client edits.
+    const result = this.database
       .prepare(
         `UPDATE chat_sessions
          SET updated_at = ?, title = ?, explicit_name = ?
-         WHERE session_id = ?`,
+         WHERE session_id = ? AND archived_at IS NULL AND (? IS NULL OR title_revision = ?)`,
       )
-      .run(new Date().toISOString(), displayName, displayName, sessionId);
+      .run(new Date().toISOString(), displayName, displayName, sessionId,
+        expectedTitleRevision ?? null, expectedTitleRevision ?? null);
+    return result.changes === 1;
   }
 
   recordNormalizedMessageEvent(input: RecordNormalizedMessageEventInput): void {
@@ -1277,6 +1282,7 @@ export class GoromboSessionDatabase {
         thread_id TEXT,
         title TEXT,
         explicit_name TEXT,
+        title_revision INTEGER NOT NULL DEFAULT 0,
         archived_at TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
@@ -1423,7 +1429,7 @@ export class GoromboSessionDatabase {
       );
     `);
 
-    this.ensureChatSessionExplicitNameColumn();
+    this.ensureChatSessionTitleColumns();
     this.ensureFlueConversationIndexStateColumns();
     this.ensureNormalizedMessageDeliveryColumns();
     this.ensureSessionMemoryScopeColumns();
@@ -1434,21 +1440,30 @@ export class GoromboSessionDatabase {
     `);
   }
 
-  private ensureChatSessionExplicitNameColumn(): void {
+  private ensureChatSessionTitleColumns(): void {
     const existingColumns = new Set(
       (this.database.prepare(`PRAGMA table_info(chat_sessions)`).all() as unknown as Array<{ name: string }>)
         .map((column) => column.name),
     );
 
-    if (!existingColumns.has('explicit_name')) {
+    for (const [column, type] of [['explicit_name', 'TEXT'], ['title_revision', 'INTEGER NOT NULL DEFAULT 0']]) {
+      if (existingColumns.has(column)) continue;
       try {
-        this.database.exec('ALTER TABLE chat_sessions ADD COLUMN explicit_name TEXT');
+        this.database.exec(`ALTER TABLE chat_sessions ADD COLUMN ${column} ${type}`);
       } catch (error) {
-        if (!String(error).includes('duplicate column name')) {
-          throw error;
-        }
+        if (!String(error).includes('duplicate column name')) throw error;
       }
     }
+    // Count changes to what the owner sees, including a rename back to the
+    // original text. Unrelated activity must not invalidate a title edit.
+    this.database.exec(`
+      CREATE TRIGGER IF NOT EXISTS chat_sessions_title_revision
+      AFTER UPDATE OF title, explicit_name ON chat_sessions
+      WHEN COALESCE(NEW.explicit_name, NEW.title) IS NOT COALESCE(OLD.explicit_name, OLD.title)
+      BEGIN
+        UPDATE chat_sessions SET title_revision = OLD.title_revision + 1 WHERE session_id = NEW.session_id;
+      END;
+    `);
   }
 
   private ensureFlueConversationIndexStateColumns(): void {
@@ -2024,6 +2039,7 @@ function toChatSessionRecord(row: ChatSessionRow): ChatSessionRecord {
     ...(typeof row.thread_id === 'string' ? { threadId: row.thread_id } : {}),
     ...(typeof row.title === 'string' ? { title: row.title } : {}),
     ...(typeof row.explicit_name === 'string' ? { displayName: row.explicit_name } : {}),
+    titleRevision: row.title_revision,
     ...(typeof row.archived_at === 'string' ? { archivedAt: row.archived_at } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -2150,6 +2166,7 @@ interface ChatSessionRow {
   thread_id: string | null;
   title: string | null;
   explicit_name: string | null;
+  title_revision: number;
   archived_at: string | null;
   created_at: string;
   updated_at: string;

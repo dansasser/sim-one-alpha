@@ -306,11 +306,11 @@ function registerSharedReads(app: Hono, options: ChatSessionRouteOptions) {
         : mode !== 'transcript' || (key !== 'limit' && key !== 'before'))) {
       return c.json({ error: 'Unsupported request parameters.' }, 400);
     }
-    const session = { id: scope.sessionId, title: scope.title, projectId: scope.projectId };
+    const session = { id: scope.sessionId, title: scope.title, titleRevision: scope.titleRevision, projectId: scope.projectId };
     if (mode === 'list') {
       const sessions = grants.children(scope).flatMap(child => {
         const allowed = grants.resolve(token, project(env), child);
-        return allowed ? [{ id: child, title: allowed.title, projectId: allowed.projectId }] : [];
+        return allowed ? [{ id: child, title: allowed.title, titleRevision: allowed.titleRevision, projectId: allowed.projectId }] : [];
       });
       return c.json({ sessions: [session, ...sessions], permissions: scope.permissions });
     }

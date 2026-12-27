@@ -69,7 +69,7 @@ index 1276abc..2a8e401 100644
 +      throw Error('SIM-ONE access ended or unavailable.');
      this.canSend = permissions.includes('send');
      const { model } = await this.api<{ model: string }>(route(sessions[0].id) + '/status');
-     return sessions.map(({ id, title }, i) => ({
+     return sessions.map(({ id, title, titleRevision }, i) => ({
 diff --git a/apps/backend/src/db/threads.repository.ts b/apps/backend/src/db/threads.repository.ts
 index 0add48e..4131889 100644
 --- a/apps/backend/src/db/threads.repository.ts

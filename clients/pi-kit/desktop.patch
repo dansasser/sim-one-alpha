@@ -93,25 +93,17 @@ index 19ea184..0add48e 100644
      const args: unknown[] = [];
      if (options.cwd) {
 diff --git a/apps/backend/src/threads/threads.service.ts b/apps/backend/src/threads/threads.service.ts
-index d740e0d..d2e0b7b 100644
+index d740e0d..ce23631 100644
 --- a/apps/backend/src/threads/threads.service.ts
 +++ b/apps/backend/src/threads/threads.service.ts
-@@ -1,3 +1,4 @@
+@@ -1 +1,2 @@
 +import { simOne } from '../agui/engines/sim-one-engine';
  import { CloudAcpSession } from '../cloud-host/cloud-acp-session';
- import { AsyncLocalStorage } from 'node:async_hooks';
- import { randomUUID } from 'node:crypto';
-@@ -134,6 +135,7 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
-     for (const row of await this.threads.deletingThreads()) await this.retryDeletion(row);
-     // The folder the backend was started in is always offered, even before it has a session.
+@@ -136,2 +137,3 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
      await this.meta.touchWorkspace(this.config.defaultCwd, 0);
 +    if (simOne) return;
      // Not awaited: listening must not wait for a scan of every session file.
-     void this.reconcile();
-     // PI_KIT_RECONCILE_MS shortens the pass for the end-to-end tests, which write session files behind the app's back.
-@@ -263,7 +265,14 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
-       id?: string;
-     } = {},
+@@ -265,3 +267,10 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
    ): Promise<ThreadDetail> {
 +    if (simOne) {
 +      if (local || worktree || options.internal || options.id) throw new ConflictException('Use a regular SIM-ONE conversation.');
@@ -122,39 +114,25 @@ index d740e0d..d2e0b7b 100644
      const harness = options.harness ?? { kind: 'pi' };
 +    if (harness.kind === 'sim-one') throw new ConflictException('A dedicated SIM-ONE host is required.');
      if (harness.kind === 'acp' && options.id && !worktree && !local && RunPolicyScope.current()?.cloudAgent) {
-       CloudAcpSession.require(this.config.dataDir, options.id, cwd, harness.agentId);
-     } else if (harness.kind !== 'pi') this.requireLocalEngine(harness);
-@@ -320,6 +329,7 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
-    * a session under its folder), and the row moves there. A thread that has begun cannot move this way: that is a hand off.
-    */
+@@ -322,2 +331,3 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
    async place(id: string, placement: ThreadPlacement): Promise<ThreadDetail> {
 +    if (simOne) throw new ConflictException('SIM-ONE owns the workspace.');
      return this.changeSession(id, 'folder', () => this.placeDraft(id, placement));
-   }
- 
-@@ -501,6 +511,14 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
-   }
- 
+@@ -503,2 +513,10 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
    async patch(id: string, patch: PatchThread): Promise<ThreadDetail> {
 +    if (simOne) {
-+      if (Object.keys(patch).length !== 1 || typeof patch.title !== 'string')
-+        throw new ConflictException('Only renaming is available in SIM-ONE.');
-+      await simOne.rename(id, patch.title);
++      if (Object.keys(patch).length !== 2 || typeof patch.title !== 'string' || typeof patch.titleRevision !== 'number')
++        throw new ConflictException('Refresh the session before editing its title.');
++      await simOne.rename(id, patch.title, patch.titleRevision);
 +      this.status.listChanged();
 +      return this.detail(await this.require(id));
 +    }
-+    if (patch.harness?.kind === 'sim-one') throw new ConflictException('Manage this session in SIM-ONE.');
++    if (patch.titleRevision !== undefined || patch.harness?.kind === 'sim-one') throw new ConflictException('Manage this session in SIM-ONE.');
      const row = await this.require(id);
-     if (patch.harness) {
-       if (Object.keys(patch).length !== 1) throw new BadRequestException('Change the engine separately.');
-@@ -527,6 +545,7 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
- 
-   /** Deletes the thread and its session file. A thread's worktree stays unless asked (`remove`, only when clean; `force`, whatever it holds). */
+@@ -529,2 +547,3 @@ export class ThreadsService implements OnApplicationBootstrap, OnModuleDestroy {
    async remove(id: string, worktree: WorktreeKeep | 'force' = 'keep'): Promise<void> {
 +    if (simOne) throw new ConflictException('Manage this session in SIM-ONE.');
      await this.deleteThread(id, worktree, false);
-   }
- 
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
 index 4dce045..5806672 100644
 --- a/apps/desktop/src/main.ts
@@ -366,12 +344,16 @@ index 9f86472..1dcc1cd 100644
      <script src="theme.js"></script>
    </head>
 diff --git a/doc/api/openapi.yaml b/doc/api/openapi.yaml
-index 75a17b9..3f4514d 100644
+index 75a17b9..a85a8f4 100644
 --- a/doc/api/openapi.yaml
 +++ b/doc/api/openapi.yaml
-@@ -28073,6 +28073,17 @@ components:
-       additionalProperties: false
-     ThreadHarness:
+@@ -23166,2 +23166,5 @@ components:
+       properties:
++        titleRevision:
++          type: integer
++          minimum: 0
+         harness:
+@@ -28075,2 +28078,16 @@ components:
        oneOf:
 +        - type: object
 +          properties:
@@ -379,14 +361,15 @@ index 75a17b9..3f4514d 100644
 +              type: string
 +              enum:
 +                - sim-one
++            titleRevision:
++              type: integer
++              minimum: 0
 +            model:
 +              type: string
 +          required:
 +            - kind
 +          additionalProperties: false
          - type: object
-           properties:
-             kind:
 diff --git a/libs/chat/data/src/lib/chat/with-chat-composer-view.ts b/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
 index 732caa5..4aa4468 100644
 --- a/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
@@ -424,19 +407,20 @@ index 3d9aaa0..78ab061 100644
                  case 'pi.tree':
                    bus.markTreeStale();
 diff --git a/libs/shared/api/src/generated/types.gen.ts b/libs/shared/api/src/generated/types.gen.ts
-index 3931f1f..8855ac1 100644
+index 3931f1f..5899e1c 100644
 --- a/libs/shared/api/src/generated/types.gen.ts
 +++ b/libs/shared/api/src/generated/types.gen.ts
-@@ -3554,6 +3554,9 @@ export type ThreadDraftBadge = {
- };
- 
+@@ -2000,2 +2000,3 @@ export type PatchPiSettings = {
+ export type PatchThread = {
++    titleRevision?: number;
+     harness?: ThreadHarness;
+@@ -3556,2 +3557,6 @@ export type ThreadDraftBadge = {
  export type ThreadHarness = {
 +    kind: 'sim-one';
++    titleRevision?: number;
 +    model?: string;
 +} | {
      kind: 'pi';
- } | {
-     kind: 'acp';
 diff --git a/libs/shared/design-system/src/lib/logo.ts b/libs/shared/design-system/src/lib/logo.ts
 index ff11230..b03cf18 100644
 --- a/libs/shared/design-system/src/lib/logo.ts
@@ -508,42 +492,30 @@ index ff11230..b03cf18 100644
 -  ];
  }
 diff --git a/libs/shared/protocol/src/threads.ts b/libs/shared/protocol/src/threads.ts
-index 3e1fe21..4e3f555 100644
+index 3e1fe21..cdc6ec9 100644
 --- a/libs/shared/protocol/src/threads.ts
 +++ b/libs/shared/protocol/src/threads.ts
-@@ -114,6 +114,7 @@ export type AcpProviderStatus = z.infer<typeof AcpProviderStatusSchema>;
- 
- export const ThreadHarnessSchema = z
+@@ -116,2 +116,3 @@ export const ThreadHarnessSchema = z
    .discriminatedUnion('kind', [
-+    z.object({ kind: z.literal('sim-one'), model: z.string().optional() }).strict(),
++    z.object({ kind: z.literal('sim-one'), titleRevision: z.number().int().nonnegative().optional(), model: z.string().optional() }).strict(),
      z.object({ kind: z.literal('pi') }).strict(),
-     z.object({ kind: z.literal('acp'), agentId: z.string().min(1) }).strict(),
-   ])
-@@ -122,6 +123,7 @@ export type ThreadHarness = z.infer<typeof ThreadHarnessSchema>;
- /** Stable keys shared by saved preferences and engine-switch comparisons. */
- export function harnessKey(harness: ThreadHarness = { kind: 'pi' }): string {
+@@ -124,2 +125,3 @@ export function harnessKey(harness: ThreadHarness = { kind: 'pi' }): string {
    switch (harness.kind) {
 +    case 'sim-one': return 'sim-one';
      case 'pi':
-       return 'pi';
-     case 'acp':
-@@ -133,7 +135,7 @@ export function threadEnginePreset(harness: ThreadHarness, name: string) {
-   return Object.freeze({ key: harnessKey(harness), name, harness: Object.freeze(harness) });
- }
+@@ -135,3 +137,3 @@ export function threadEnginePreset(harness: ThreadHarness, name: string) {
  
 -export const defaultThreadEngine = threadEnginePreset({ kind: 'pi' }, 'pi-kit');
 +export const defaultThreadEngine = threadEnginePreset({ kind: 'pi' }, 'SIM-ONE Alpha');
  /** Host availability and menu visibility are evaluated separately from this ordered catalog. */
- export const threadEnginePresets = Object.freeze([
-   defaultThreadEngine,
-@@ -141,6 +143,7 @@ export const threadEnginePresets = Object.freeze([
- ]);
- 
+@@ -143,2 +145,3 @@ export const threadEnginePresets = Object.freeze([
  export function harnessName(harness?: ThreadHarness): string {
 +    if (harness?.kind === 'sim-one') return 'SIM-ONE';
    const key = harnessKey(harness);
-   return (
-     threadEnginePresets.find((engine) => engine.key === key)?.name ??
+@@ -234,2 +237,3 @@ export const PatchThreadSchema = z
+   .object({
++    titleRevision: z.number().int().nonnegative(),
+     /** Switch an idle local thread in place. Send this field by itself. */
 diff --git a/apps/backend/src/worktree/worktree.service.ts b/apps/backend/src/worktree/worktree.service.ts
 --- a/apps/backend/src/worktree/worktree.service.ts
 +++ b/apps/backend/src/worktree/worktree.service.ts
@@ -629,20 +601,15 @@ diff --git a/libs/chat/feature-chat/src/lib/transcript.ts b/libs/chat/feature-ch
      const live = this.chat.running() && this.lastId() === message.id;
      const streaming = this.chat.running() && (timing ? timing.start !== undefined && timing.end === undefined : live);
 diff --git a/libs/threads/data/src/lib/threads.store.ts b/libs/threads/data/src/lib/threads.store.ts
-index 06351cb..83b1e0d 100644
+index 06351cb..2d5ffe5 100644
 --- a/libs/threads/data/src/lib/threads.store.ts
 +++ b/libs/threads/data/src/lib/threads.store.ts
-@@ -271,6 +271,8 @@ export const ThreadsStore = signalStore(
-               if (restore?.token === selectToken) {
-                 if (restore.threadId && threads.some((thread) => thread.id === restore.threadId))
+@@ -273,2 +273,4 @@ export const ThreadsStore = signalStore(
                    methods.select(restore.threadId);
 +                else if (threads[0]?.harness?.kind === 'sim-one')
 +                  methods.select(threads[0].id);
                  else if (store.workspace()) void trust.ensure(store.workspace() as string);
-               }
-               store.requestDone();
-@@ -391,6 +393,11 @@
-         harness?: ThreadHarness,
+@@ -392,2 +394,7 @@ export const ThreadsStore = signalStore(
        ): Promise<ThreadDetail | undefined> {
 +        const bound = store.threads().find((thread) => thread.harness?.kind === 'sim-one');
 +        if (bound && cwd !== bound.cwd) {
@@ -650,30 +617,40 @@ index 06351cb..83b1e0d 100644
 +          return undefined;
 +        }
          if (!cwd) return undefined;
-         const engine = harness ?? (await engines.forCreation());
-         const thread = await send(() =>
-           unwrap(
-@@ -415,4 +422,8 @@
-       async rename(id: string, title: string): Promise<void> {
+@@ -416,4 +423,9 @@ export const ThreadsStore = signalStore(
+
+-      async rename(id: string, title: string): Promise<void> {
 -        await send(() => unwrap(threadsPatch({ client: api.client, path: { id }, body: { title } })));
-+        const detail = await send(() => unwrap(threadsPatch({ client: api.client, path: { id }, body: { title } })));
++      async rename(id: string, title: string, titleRevision?: number): Promise<void> {
++        const body = titleRevision === undefined ? { title } : { title, titleRevision };
++        const detail = await send(() => unwrap(threadsPatch({ client: api.client, path: { id }, body })));
 +        if (detail.harness?.kind === 'sim-one')
 +          patchState(store, (state) => ({
-+            threads: state.threads.map((t) => (t.id === id ? { ...t, title: detail.title } : t)),
++            threads: state.threads.map((t) => (t.id === id ? { ...t, title: detail.title, harness: detail.harness } : t)),
 +          }));
          await methods.refresh();
-       },
 diff --git a/libs/threads/feature-sidebar/src/lib/thread-sidebar.ts b/libs/threads/feature-sidebar/src/lib/thread-sidebar.ts
+index acb71c9..d073c04 100644
 --- a/libs/threads/feature-sidebar/src/lib/thread-sidebar.ts
 +++ b/libs/threads/feature-sidebar/src/lib/thread-sidebar.ts
-@@ -1284,5 +1284,8 @@
-     const title = input.value.trim();
-     if (!title || title === thread.title) return;
+@@ -1275,3 +1275,7 @@ export class ThreadSidebar {
+
++  private editingTitleRevision?: number;
++
+   protected startRename(event: Event, thread: ThreadSummary, remote?: RemoteItem): void {
++    // Capture at edit start. A background refresh can replace the row before commit.
++    this.editingTitleRevision = thread.harness?.kind === 'sim-one' ? thread.harness.titleRevision : undefined;
+     closeMenu(event);
+@@ -1286,3 +1290,10 @@ export class ThreadSidebar {
      if (remote) return this.editRemote(remote, { title });
 -    await this.store.rename(thread.id, title).catch(() => undefined);
-+    await this.store.rename(thread.id, title).catch(() => {
-+      if (thread.harness?.kind === 'sim-one')
-+        this.toasts.show('error', 'Could not rename this chat. Check access and use 1–80 characters.');
++    if (thread.harness?.kind !== 'sim-one') {
++      await this.store.rename(thread.id, title).catch(() => undefined);
++      return;
++    }
++    await this.store.rename(thread.id, title, this.editingTitleRevision).catch(async () => {
++      this.toasts.show('error', 'Could not rename this chat. Review its current title and access, then try again with 1–80 characters.');
++      await this.store.refresh().catch(() => undefined);
 +    });
    }
 diff --git a/libs/chat/feature-composer/src/lib/model-picker.ts b/libs/chat/feature-composer/src/lib/model-picker.ts
