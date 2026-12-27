@@ -168,9 +168,9 @@ export function createCodingRepoWorkflowTools(options: CodingRepoWorkflowToolsOp
       }),
       run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
-        const input = await prepareCloneApproval(sandbox.workspaceRoot, args, options.githubClient);
-        const prior = await existingCloneDestination(input, approvalService, getSandbox);
+        const prior = await existingCloneDestination(sandbox.workspaceRoot, args, approvalService, getSandbox);
         if (prior) return toToolJson(prior);
+        const input = await prepareCloneApproval(sandbox.workspaceRoot, args, options.githubClient);
         const request = await approvalService.createRequest(input);
         const evaluation = await approvalService.evaluateRequest(request);
         if (!evaluation.allowed) {

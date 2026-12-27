@@ -599,12 +599,13 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
       run: async ({ data: args }) => {
         const taskId = readString(args.taskId) ?? 'unknown';
         return withGithubToolProgress(options, taskId, 'approve_request', 'Request approval', async () => {
-          const clone = args.actionType === 'repo.clone'
-            ? await prepareCloneApproval(options.workspaceRoot ?? options.sandbox?.workspaceRoot ?? '', args, options.client) : undefined;
-          if (clone) {
-            const prior = await existingCloneDestination(clone, approvalService, getSandbox);
+          const workspace = options.workspaceRoot ?? options.sandbox?.workspaceRoot ?? '';
+          if (args.actionType === 'repo.clone') {
+            const prior = await existingCloneDestination(workspace, args, approvalService, getSandbox);
             if (prior) return toGithubResult({ action: 'approve_request', payload: prior });
           }
+          const clone = args.actionType === 'repo.clone'
+            ? await prepareCloneApproval(workspace, args, options.client) : undefined;
           const request = await approvalService.createRequest(clone ?? {
             taskId,
             actionType: args.actionType,

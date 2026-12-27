@@ -142,7 +142,8 @@ function createDeterministicApprovalId(input: {
   const identity = input.actionType === 'repo.clone' && metadata?.remoteUrl && metadata.workspaceRoot
     ? { taskId: input.taskId, actionType: input.actionType, target: input.target,
         workspaceRoot: metadata.workspaceRoot, remoteUrl: metadata.remoteUrl,
-        branch: metadata.branch, event: metadata.simOneEvent, pullRequestNumber: metadata.pullRequestNumber }
+        branch: metadata.branch, event: metadata.simOneEvent, pullRequestNumber: metadata.pullRequestNumber,
+        pullRequestHead: metadata.pullRequestHead }
     : input;
   const digest = createHash('sha256')
     .update(stableJson(identity))

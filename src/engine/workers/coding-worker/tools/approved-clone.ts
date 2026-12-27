@@ -61,15 +61,8 @@ export async function prepareCloneApproval(
   return cloneApprovalInput(workspaceRoot, { ...input, owner, repo, branch: pr.headRef }, pr.headRefOid);
 }
 
-export function cloneApprovalInput(workspaceRoot: string, input: CloneInput, pullRequestHead?: string) {
-  const { taskId, remoteUrl, branch, owner, repo, defaultBranch, pullRequestNumber } = input;
-  if (pullRequestNumber !== undefined && (!Number.isSafeInteger(pullRequestNumber) || pullRequestNumber < 1)) {
-    throw new Error('Invalid pull request number.');
-  }
-  if (pullRequestNumber !== undefined && !branch?.trim()) throw new Error('Missing PR source branch.');
-  if (pullRequestHead !== undefined && (!pullRequestNumber || !gitObject.test(pullRequestHead))) {
-    throw new Error('Invalid PR head.');
-  }
+function cloneDestination(workspaceRoot: string, input: CloneInput) {
+  const { taskId, remoteUrl, branch } = input;
   if (!taskId?.trim() || !remoteUrl?.trim() || !workspaceRoot) {
     throw new Error('A clone requires a task, workspace and explicit remoteUrl. Use coding_repo_clone.');
   }
@@ -86,6 +79,19 @@ export function cloneApprovalInput(workspaceRoot: string, input: CloneInput, pul
   const slug = normalizeProjectSlug(input.slug || selected || inferred || '');
   const target = 'repos/' + slug;
   if (input.target && input.target !== target) throw new Error('Clone target must match repos/<slug>.');
+  return { taskId, remoteUrl, target };
+}
+
+export function cloneApprovalInput(workspaceRoot: string, input: CloneInput, pullRequestHead?: string) {
+  const { branch, owner, repo, defaultBranch, pullRequestNumber } = input;
+  if (pullRequestNumber !== undefined && (!Number.isSafeInteger(pullRequestNumber) || pullRequestNumber < 1)) {
+    throw new Error('Invalid pull request number.');
+  }
+  if (pullRequestNumber !== undefined && !branch?.trim()) throw new Error('Missing PR source branch.');
+  if (pullRequestHead !== undefined && (!pullRequestNumber || !gitObject.test(pullRequestHead))) {
+    throw new Error('Invalid PR head.');
+  }
+  const { taskId, remoteUrl, target } = cloneDestination(workspaceRoot, input);
   return {
     taskId, actionType: 'repo.clone' as const, target,
     summary: 'Clone ' + remoteUrl + (branch ? ' (branch ' + branch + ')' : '') + ' into ' + target + '.' +
@@ -105,19 +111,21 @@ export function cloneApprovalInput(workspaceRoot: string, input: CloneInput, pul
 // A previous receipt can prevent a redundant prompt. It never authorizes a
 // new operation or attests to the current remote, branch, PR or local files.
 export async function existingCloneDestination(
-  input: ReturnType<typeof cloneApprovalInput>,
+  workspaceRoot: string, args: CloneInput,
   service: CodingApprovalService,
   getSandbox: () => Promise<CodingSandboxRuntime>,
 ) {
+  const input = cloneDestination(workspaceRoot, args);
+  const root = resolve(workspaceRoot);
   const prior = (await service.listRecords()).some(({ request, execution, status }) =>
     status === 'approved' && execution?.status === 'cloned' &&
     request.actionType === 'repo.clone' && request.taskId !== input.taskId &&
     request.target === input.target && request.metadata?.simOneEvent &&
-    request.metadata.workspaceRoot === input.metadata.workspaceRoot &&
-    request.metadata.remoteUrl === input.metadata.remoteUrl);
+    request.metadata.workspaceRoot === root &&
+    request.metadata.remoteUrl === input.remoteUrl);
   if (!prior) return;
   const sandbox = await getSandbox();
-  if (sandbox.targetKind !== 'workspace' || resolve(sandbox.workspaceRoot) !== input.metadata.workspaceRoot) return;
+  if (sandbox.targetKind !== 'workspace' || resolve(sandbox.workspaceRoot) !== root) return;
   for await (const { repoRelativePath } of workspaceCheckouts(sandbox, input.target)) {
     return { status: 'already_present' as const, repoRelativePath,
       message: 'The earlier destination exists. No new clone or approval ran. Use coding_repo_git_state to inspect the checkout. The current remote and PR are unverified.' };

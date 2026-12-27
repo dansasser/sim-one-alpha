@@ -503,6 +503,25 @@ test('a PR-only clone resolves its branch and expected commit before either tool
   }
 });
 
+test('changing a PR head or resolving an unpinned request needs a distinct decision in the same event', async t => {
+  const { workspaceRoot, root } = fixture(t);
+  const service = createFileCodingApprovalService(join(root, 'approvals'));
+  async function requestAt(head?: string) {
+    const input = cloneApprovalInput(workspaceRoot, { ...cloneData, pullRequestNumber: 102 }, head);
+    return service.createRequest({ ...input, metadata: { ...input.metadata, simOneEvent: 'same-event' } });
+  }
+  const unpinned = await requestAt();
+  const first = await requestAt('a'.repeat(40));
+  assert.notEqual(first.id, unpinned.id);
+  await service.recordDecision({ ...operator, requestId: first.id });
+  const moved = await requestAt('b'.repeat(40));
+  assert.notEqual(moved.id, first.id);
+  assert.equal(moved.metadata?.pullRequestHead, 'b'.repeat(40));
+  assert.equal((await service.evaluateRequest(moved)).allowed, false);
+  assert.equal((await requestAt('b'.repeat(40))).id, moved.id);
+  assert.equal((await service.listRecords()).length, 3);
+});
+
 test('an unresolved, conflicting or forked PR never becomes a request for the default branch', async t => {
   const { workspaceRoot } = fixture(t);
   const input = { taskId: 'task', remoteUrl, pullRequestNumber: 102 };
@@ -566,18 +585,25 @@ test('continuation uses the exact approved checkout once and verifies the remote
   assert.equal((await approvalService.getRecord(request.id))?.execution?.status, 'cloned');
   assert.equal(clones, 1);
   mkdirSync(join(workspaceRoot, 'repos/project/.git'), { recursive: true });
-  const next = createCodingWorkerComposition({ workspaceRoot, env: {
-    GOROMBO_RUNTIME_ROOT: root, GOROMBO_WORKSPACE_ROOT: workspaceRoot,
-  }, approvalEvent: () => 'later' });
-  for (const name of ['coding_repo_clone', 'coding_github_request_approval']) {
-    const again = JSON.parse(await runToolForText(next.tools.find(tool => tool.name === name)!, {
-      ...cloneData, taskId: 'new-task', actionType: 'repo.clone', summary: 'checkout', risk: 'files', reason: 'test',
-    }));
-    const payload = again.actions?.[0]?.payload ?? again;
-    assert.equal(payload.status, 'already_present');
-    assert.equal(payload.repoRelativePath, 'repos/project');
-    assert.equal(payload.request, undefined);
+  let lookups = 0;
+  const offline = { async getPullRequest() { lookups++; throw Error('no network'); } } as unknown as GitHubClient;
+  for (const githubClient of [undefined, offline]) {
+    const next = createCodingWorkerComposition({ workspaceRoot, env: {
+      GOROMBO_RUNTIME_ROOT: root, GOROMBO_WORKSPACE_ROOT: workspaceRoot,
+    }, githubClient, approvalEvent: () => 'later' });
+    for (const name of ['coding_repo_clone', 'coding_github_request_approval']) {
+      for (const query of [cloneData, { remoteUrl, pullRequestNumber: 102 }]) {
+        const again = JSON.parse(await runToolForText(next.tools.find(tool => tool.name === name)!, {
+          ...query, taskId: 'new-task', actionType: 'repo.clone', summary: 'checkout', risk: 'files', reason: 'test',
+        }));
+        const payload = again.actions?.[0]?.payload ?? again;
+        assert.equal(payload.status, 'already_present');
+        assert.equal(payload.repoRelativePath, 'repos/project');
+        assert.equal(payload.request, undefined);
+      }
+    }
   }
+  assert.equal(lookups, 0);
   assert.equal((await approvalService.listRecords()).length, 1);
 });
 
