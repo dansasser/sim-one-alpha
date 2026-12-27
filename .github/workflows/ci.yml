@@ -77,6 +77,9 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
 
+      - name: Check setup, configuration and release documentation
+        run: pnpm run docs:check
+
       - name: Fetch embedding model
         run: pnpm run fetch-embedding-model
 
@@ -106,6 +109,11 @@ jobs:
 
       - name: Build CLI
         run: pnpm run build:cli
+
+      - name: Verify the Linux archive, clean install, provider selection and upgrade
+        run: |
+          bash scripts/package-prerelease.sh
+          bash scripts/test-prerelease.sh
 
       - name: Ratatui TUI product smoke
         run: pnpm run test:tui:ratatui
