@@ -281,11 +281,23 @@ export class DelegatedCodingRun {
     const { taskId, store, port } = this.resolve();
     const outcome = { status, summary, taskId };
     this.disposition = outcome;
-    await port.mutate(state => ({
-      ...state, loop: { ...state.loop, phase: 'stuck', reason: state.loop.reason ?? summary,
-        iteration: Math.max(1, state.loop.iteration),
-        noProgressStreak: Math.max(this.streak, state.loop.noProgressStreak) },
-    }));
+    await port.mutate(state => {
+      // A pending approval still owns its step. Other terminal stops have
+      // no executing worker, even when a read-only inspection stopped early.
+      let graph = state.graph;
+      if (status !== 'awaiting_approval' && graph.nodes.some(node => node.status === 'running')) {
+        graph = {
+          ...graph, revision: graph.revision + 1,
+          nodes: graph.nodes.map(node => node.status === 'running'
+            ? { ...node, status, evidence: summary, reopenReason: null } : node),
+        };
+      }
+      return {
+        ...state, graph, loop: { ...state.loop, phase: 'stuck', reason: state.loop.reason ?? summary,
+          iteration: Math.max(1, state.loop.iteration),
+          noProgressStreak: Math.max(this.streak, state.loop.noProgressStreak) },
+      };
+    });
     const record = await store.get(taskId);
     if (!record) throw new Error('Missing worker task checkpoint.');
     record.events.push(createCodingWorkerEvent({

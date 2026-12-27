@@ -103,6 +103,10 @@ test('report_blocked preserves actionable PR evidence across a list call and rel
   const { root, workspaceRoot } = fixture(t);
   const dir = join(root, 'blocked');
   const { run, goalTool, outcomes, record } = delegated(workspaceRoot, JsonFileCodingTaskRunStore.atStateRoot(dir));
+  await runToolDirect(goalTool('update_plan'), { revision: 0, goal: 'Review the PR', nodes: [
+    { id: 'inspect', title: 'Verify PR access and metadata', status: 'running' },
+    { id: 'check', title: 'Check the changes', status: 'pending', dependsOn: ['inspect'] },
+  ] });
   const inspect = (name: string, payload: object) => runToolDirect(run.wrap(defineTool({
     name, description: 'inspect', run: () => JSON.stringify({ actions: [{ payload }] }),
   })), {});
@@ -118,6 +122,10 @@ test('report_blocked preserves actionable PR evidence across a list call and rel
   assert.equal(outcomes[0].status, 'blocked');
   assert.equal(outcomes[0].summary, outcome);
   assert.equal((await record())?.goalGraph?.loop.reason, outcome);
+  const stopped = await record();
+  assert.deepEqual(stopped?.goalGraph?.graph.nodes.map(node => node.status), ['blocked', 'pending']);
+  assert.equal(stopped?.goalGraph?.graph.nodes[0].evidence, outcome);
+  assert.deepEqual(stopped?.plan.map(step => step.status), ['blocked', 'pending']);
   assert.doesNotMatch(JSON.stringify(await record()), /private|Done!|secret-token/);
   const reload = delegated(workspaceRoot, JsonFileCodingTaskRunStore.atStateRoot(dir));
   await reload.run.start();
