@@ -125,9 +125,10 @@ The Ratatui launcher checks gateway health before starting anything:
 Ratatui binary starts
 -> if --base-url is provided, use that loopback HTTP gateway or local tunnel
 -> otherwise resolve port from CLI/config/default
--> probe /health
--> if healthy, connect without spawning a server
--> if unhealthy, resolve packaged server.mjs
+-> probe /health without credentials
+-> attach only to a compatible gateway for this runtime root
+-> stop on an occupied port with an incompatible response
+-> if no listener is present, resolve packaged server.mjs
 -> start Node with PORT and GOROMBO_RUNTIME_ROOT
 -> wait for /health
 -> enter terminal UI
@@ -142,6 +143,16 @@ therefore stay with the product when the tree is moved or the command is
 launched from another directory. The server resolves its external Node
 packages from the moved `sim-one-alpha/node_modules/` tree rather than a source
 checkout.
+
+Automatic discovery in both local launchers uses a loopback-only probe. A
+healthy gateway identifies its protocol and a random process instance in a
+response header. Each launcher compares that identifier with the record in
+the selected runtime's `db` directory for that port. The canonical runtime
+path stays in the local record, so a copied installation cannot attach to its
+source by mistake. Ordinary health requests still return only `{ "ok": true }`.
+This check detects local configuration mistakes. API credentials and session
+grants continue to govern access. An explicitly supplied `--base-url` still
+selects its own endpoint.
 
 The launcher only stops a server child that it started. It does not stop a gateway that was already running.
 

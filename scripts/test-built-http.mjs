@@ -92,6 +92,18 @@ try {
   await expectJsonStatus(`${baseUrl}/health`, { method: 'GET' }, 200, 'health', (body) => {
     assertJson(body && body.ok === true, 'health did not return { ok: true }');
   });
+  const probe = 'x-sim-one-gateway';
+  const headers = { [probe]: 'sim-one-alpha/1' };
+  for (const denied of [{}, { ...headers, ...externalHeaders }, { ...headers, origin: 'https://example.test' }]) {
+    const status = await fetch(baseUrl + '/health', { headers: denied });
+    assertJson(status.ok && !status.headers.has(probe), 'health disclosed a gateway marker');
+    await status.body?.cancel();
+  }
+  const local = await fetch(baseUrl + '/health', { headers });
+  const marker = JSON.parse(readFileSync(join(runtimeRoot, 'db', '.gateway-' + port + '.json'), 'utf8'));
+  assertJson(local.status === 200 && local.headers.get(probe) === marker.instance &&
+    /^sim-one-alpha\/1 [0-9a-f-]{36}$/.test(marker.instance), 'local gateway instance did not match');
+  await local.body?.cancel();
 
   await expectStatus(
     `${baseUrl}/api/chat/events`,

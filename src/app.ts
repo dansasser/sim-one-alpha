@@ -4,7 +4,9 @@ import { Hono } from 'hono';
 import { Orchestrator } from './agents/orchestrator.js';
 import './core/models/runtime.js';
 import './engine/schedules/boot.js';
-import { requireApiSecret } from './api/middleware/api-secret.js';
+import { isLoopbackRequest, requireApiSecret } from './api/middleware/api-secret.js';
+import { gatewayProbe, gatewayProtocol, publishGatewayInstance } from './core/config/gateway-instance.js';
+import { resolveGoromboRuntimeRoot } from './core/config/runtime-root.js';
 import { registerChatEventRoutes } from './api/routes/chat-events.js';
 import { registerChatSessionRoutes } from './api/routes/chat-sessions.js';
 import { registerApprovalRoutes } from './api/routes/approval-routes.js';
@@ -19,7 +21,18 @@ registerFlueTelemetryObserver();
 
 const app = new Hono();
 
-app.get('/health', (c) => c.json({ ok: true }));
+app.get('/health', (c) => {
+  if (c.req.header(gatewayProbe) === gatewayProtocol && isLoopbackRequest(c) &&
+      !c.req.header('origin') && !c.req.header('sec-fetch-site')) {
+    const env = c.env as { incoming?: { socket?: { localPort?: number } } };
+    const port = env?.incoming?.socket?.localPort;
+    if (port) {
+      c.header('cache-control', 'no-store');
+      c.header(gatewayProbe, publishGatewayInstance(resolveGoromboRuntimeRoot(), port));
+    }
+  }
+  return c.json({ ok: true });
+});
 
 app.use('/agents/*', requireApiSecret);
 app.use('/api/schedules/*', requireApiSecret);

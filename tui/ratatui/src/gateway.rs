@@ -2,14 +2,14 @@ use std::env;
 use std::fmt;
 use std::fs::read_to_string;
 use std::io::{pipe, PipeWriter, Read, Write};
-use std::net::{Shutdown, TcpStream};
+use std::net::TcpStream;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::thread::{self, sleep, JoinHandle};
 use std::time::{Duration, Instant};
 
-use crate::http::parse_status_code;
+use crate::http::{header_value, parse_status_code, read_http_head};
 
 const MIN_NODE_MAJOR: u64 = 22;
 const MIN_NODE_MINOR: u64 = 18;
@@ -64,7 +64,7 @@ pub fn ensure_server_running(options: &GatewayOptions) -> Result<GatewayHandle, 
         .unwrap_or(3000);
     let base_url = format!("http://127.0.0.1:{port}");
 
-    if check_health(port) {
+    if check_health(port, &runtime_root)? {
         return Ok(GatewayHandle {
             started: false,
             port,
@@ -83,7 +83,7 @@ pub fn ensure_server_running(options: &GatewayOptions) -> Result<GatewayHandle, 
     }
 
     let mut server = start_server(&server_path, port, &runtime_root)?;
-    if let Err(error) = wait_for_health(port, &mut server.child) {
+    if let Err(error) = wait_for_health(port, &runtime_root, &mut server.child) {
         stop_server(&mut server.child);
         server.log_drain.join();
         return Err(error);
@@ -357,6 +357,55 @@ mod log_tests {
     use super::*;
 
     #[test]
+    fn automatic_attachment_checks_the_listening_gateway_and_local_root() {
+        use std::fs::{create_dir_all, remove_dir_all, write};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let root = env::temp_dir().join(format!("gateway-{}-{port}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        create_dir_all(root.join("db")).unwrap();
+        let instance = "sim-one-alpha/1 12345678-1234-1234-1234-123456789abc";
+        let file = root.join("db").join(format!(".gateway-{port}.json"));
+        let prepare = |path: &Path| {
+            write(
+                &file,
+                serde_json::json!({"root": path, "instance": instance}).to_string(),
+            )
+            .unwrap();
+        };
+        let server = thread::spawn(move || {
+            for header in ["", instance, instance] {
+                let (mut stream, _) = listener.accept().unwrap();
+                let (request, _) = read_http_head(&mut stream, "probe").unwrap();
+                assert_eq!(
+                    header_value(&request, "x-sim-one-gateway"),
+                    Some("sim-one-alpha/1")
+                );
+                write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nx-sim-one-gateway: {header}\r\nContent-Length: 0\r\n\r\n"
+                )
+                .unwrap();
+            }
+        });
+        prepare(&root);
+        assert!(check_health(port, &root).is_err());
+        prepare(&root.join("db"));
+        assert!(check_health(port, &root).is_err());
+        prepare(&root);
+        assert!(check_health(port, &root).unwrap());
+        server.join().unwrap();
+        assert!(!matches_instance(
+            &root,
+            port,
+            &instance.replace("/1 ", "/2 ")
+        ));
+        remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn delayed_reader_keeps_startup_and_discards_shutdown_in_the_same_read() {
         let (ready, flushed) = channel();
         let mut visible = Vec::new();
@@ -509,7 +558,7 @@ impl std::fmt::Display for NodeVersion {
     }
 }
 
-fn wait_for_health(port: u16, child: &mut Child) -> Result<(), String> {
+fn wait_for_health(port: u16, runtime_root: &Path, child: &mut Child) -> Result<(), String> {
     let deadline = Instant::now() + Duration::from_secs(120);
     while Instant::now() < deadline {
         match child.try_wait() {
@@ -522,7 +571,7 @@ fn wait_for_health(port: u16, child: &mut Child) -> Result<(), String> {
             Err(error) => return Err(format!("Could not inspect server child: {error}")),
         }
 
-        if check_health(port) {
+        if check_health(port, runtime_root)? {
             return Ok(());
         }
         sleep(Duration::from_millis(500));
@@ -531,30 +580,62 @@ fn wait_for_health(port: u16, child: &mut Child) -> Result<(), String> {
     Err("Server did not become healthy within 120s.".to_string())
 }
 
-fn check_health(port: u16) -> bool {
-    let Ok(mut stream) = TcpStream::connect(("127.0.0.1", port)) else {
+fn check_health(port: u16, root: &Path) -> Result<bool, String> {
+    let mut stream = match TcpStream::connect(("127.0.0.1", port)) {
+        Ok(stream) => stream,
+        Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => return Ok(false),
+        Err(error) => return Err(format!("Cannot check gateway port {port}: {error}")),
+    };
+    let timeout = Some(Duration::from_secs(5));
+    stream
+        .set_read_timeout(timeout)
+        .map_err(|e| e.to_string())?;
+    stream
+        .set_write_timeout(timeout)
+        .map_err(|e| e.to_string())?;
+    stream
+        .write_all(b"GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nx-sim-one-gateway: sim-one-alpha/1\r\nConnection: close\r\n\r\n")
+        .map_err(|e| format!("Cannot check gateway port {port}: {e}"))?;
+    let (head, _) = read_http_head(&mut stream, "Gateway health")?;
+    let instance = header_value(&head, "x-sim-one-gateway").unwrap_or_default();
+    if parse_status_code(&head, "Gateway health")? != 200 || !matches_instance(root, port, instance)
+    {
+        return Err(format!(
+            "Port {port} is occupied by an incompatible service or another SIM-ONE runtime."
+        ));
+    }
+    Ok(true)
+}
+
+fn matches_instance(root: &Path, port: u16, instance: &str) -> bool {
+    let Some(id) = instance.strip_prefix("sim-one-alpha/1 ") else {
         return false;
     };
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
-    if stream
-        .write_all(b"GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
-        .is_err()
+    if id.len() != 36
+        || !id.bytes().enumerate().all(|(i, b)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                b == b'-'
+            } else {
+                b.is_ascii_hexdigit() && !b.is_ascii_uppercase()
+            }
+        })
     {
         return false;
     }
-    let _ = stream.shutdown(Shutdown::Write);
-
-    let mut response = String::new();
-    if stream.read_to_string(&mut response).is_err() {
-        return false;
-    }
-    let Some((head, _)) = response.split_once("\r\n\r\n") else {
+    let file = root.join("db").join(format!(".gateway-{port}.json"));
+    let Some(record) = read_to_string(file)
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+    else {
         return false;
     };
-    parse_status_code(head, "Gateway health")
-        .map(|status| (200..300).contains(&status))
-        .unwrap_or(false)
+    let Some(saved) = record["root"].as_str() else {
+        return false;
+    };
+    let (Ok(actual), Ok(expected)) = (root.canonicalize(), Path::new(saved).canonicalize()) else {
+        return false;
+    };
+    actual == expected && record["instance"].as_str() == Some(instance)
 }
 
 fn stop_server(child: &mut Child) {
