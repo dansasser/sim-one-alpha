@@ -7,6 +7,7 @@ export class MobileShares {
   #proof = randomBytes(32).toString('base64url');
   #active = new Map();
   #pending = new Map();
+  #disposals = new Set();
 
   constructor(ownerRequest, devices) {
     this.#owner = ownerRequest;
@@ -54,7 +55,9 @@ export class MobileShares {
       const revoke = path + '/' + encodeURIComponent(grant.grantId);
       if (this.#pending.get(deviceId) !== attempt || !this.#devices().some((item) => item.id === deviceId) ||
           !/^simone_session_[\w-]{43}$/.test(grant.token) || !(grant.expiresAt > Date.now())) {
-        await this.#owner(revoke, 'DELETE');
+        // A cancelled issue may settle after a newer owner share. Retire
+        // only this late grant, without touching the current device entry.
+        await this.#dispose(this.#retire(deviceId, revoke));
         throw Error('Device or grant unavailable.');
       }
       const { token, expiresAt } = grant;
@@ -72,16 +75,38 @@ export class MobileShares {
     return [this.#proof, deviceId, grant.sessionId, grant.expiresAt, grant.token].join('.');
   }
 
+  #retire(deviceId, path) {
+    // Keep one disposal per issued grant, never its token. The gateway's
+    // session-and-grant DELETE is idempotent even after a lost response.
+    const disposal = { deviceId, path };
+    this.#disposals.add(disposal);
+    return disposal;
+  }
+
+  #dispose(disposal) {
+    // Overlapping callers share the result. Failure leaves only the exact
+    // reference for a later owner revoke or close, with no background retry.
+    disposal.attempt ??= Promise.resolve()
+      .then(() => this.#owner(disposal.path, 'DELETE'))
+      .then(() => { this.#disposals.delete(disposal); })
+      .finally(() => { delete disposal.attempt; });
+    return disposal.attempt;
+  }
+
   async revoke(deviceId) {
     this.#pending.delete(deviceId);
-    const grant = this.#active.get(deviceId);
-    if (!grant) return;
+    const path = this.#active.get(deviceId)?.revoke;
     this.#active.delete(deviceId);
-    await this.#owner(grant.revoke, 'DELETE');
+    if (path) this.#retire(deviceId, path);
+    await Promise.all([...this.#disposals]
+      .filter(item => item.deviceId === deviceId)
+      .map(item => this.#dispose(item)));
   }
 
   async close() {
     this.#pending.clear();
-    await Promise.all([...this.#active.keys()].map((id) => this.revoke(id)));
+    for (const [id, { revoke }] of this.#active) this.#retire(id, revoke);
+    this.#active.clear();
+    await Promise.all([...this.#disposals].map(item => this.#dispose(item)));
   }
 }
