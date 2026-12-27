@@ -1,7 +1,8 @@
 // A single native app launch. The WSL test parent retains all gateway and provider secrets.
 import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -11,6 +12,30 @@ const pi = resolve(process.argv[2]);
 const out = resolve(process.argv[3]);
 const { _electron } = createRequire(join(pi, 'package.json'))('playwright');
 const { gateway, grant, marker, step, remember } = JSON.parse(readFileSync(0, 'utf8'));
+// A launcher hiding its own console does not hide Electron. Require a separate
+// Linux display-free namespace before opting into Chromium's headless platform.
+const headless = process.env.SIM_ONE_DESKTOP_HEADLESS;
+if (headless !== undefined) {
+  assert.ok(headless === '1' || headless === 'loopback', 'Unknown headless mode');
+  assert.equal(process.platform, 'linux');
+  assert.notEqual(process.getuid(), 0);
+  assert.match(gateway, /^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/);
+  assert.equal(new URL(gateway).origin, gateway);
+  assert.equal(readFileSync('/proc/1/comm', 'utf8').trim(), 'bwrap');
+  assert.match(readFileSync('/proc/self/status', 'utf8'), /^CapEff:\s+0+$/m);
+  const mounts = readFileSync('/proc/self/mountinfo', 'utf8').split('\n');
+  for (const path of ['/tmp', '/run']) {
+    assert.ok(mounts.some(line => line.split(' ')[4] === path && line.includes(' - tmpfs ')), 'Expected private ' + path);
+  }
+  for (const key of Object.keys(process.env)) {
+    assert.doesNotMatch(key, /^(DISPLAY$|XAUTHORITY$|XDG_RUNTIME_DIR$|WAYLAND|DBUS|WSL|ELECTRON_)/);
+  }
+  for (const path of ['/mnt', '/usr/lib/wsl', '/dev/dxg', '/dev/dri', '/run/user', '/run/dbus', '/run/WSL', '/tmp/.X11-unix']) {
+    assert.ok(!existsSync(path), 'Unexpected host path ' + path);
+  }
+  // Only an explicitly authorized host-loopback trial can share networking.
+  if (headless === '1') assert.deepEqual(Object.keys(networkInterfaces()), ['lo']);
+}
 const project = join(out, 'SIM-ONE');
 mkdirSync(project, { recursive: true });
 const options = profile(pi, gateway, grant, project, true);
@@ -19,13 +44,16 @@ let app, page;
 try {
   app = await _electron.launch({
     cwd: pi,
-    args: [options.entry],
+    args: headless
+      ? ['--ozone-platform=headless', '--ozone-override-screen-size=1920,1080', options.entry]
+      : [options.entry],
     timeout: 55000,
-    env: options.env,
+    env: headless ? { ...options.env, SIM_ONE_DESKTOP_HEADLESS: '1' } : options.env,
     chromiumSandbox: true,
   });
   let splashChecked = false;
   for (let i = 0; i < 350; i++) {
+    if (headless) assert.ok(app.process().exitCode === null && !app.process().signalCode, 'Headless Electron exited');
     const splash = app.windows().find((w) => w.url().includes('splash.html'));
     if (splash && !splashChecked) {
       await splash.locator('img.mark').evaluate((img) => img.decode());
@@ -57,11 +85,23 @@ try {
   }));
   console.log('Native window', identity);
   assert.ok(identity.version && identity.window);
+  if (headless) {
+    identity.headless = await app.evaluate(({ app, BrowserWindow }) => ({
+      platform: app.commandLine.getSwitchValue('ozone-platform'),
+      sandbox: !app.commandLine.hasSwitch('no-sandbox') &&
+        BrowserWindow.getAllWindows().every(w => w.webContents.getLastWebPreferences().sandbox),
+    }));
+    assert.deepEqual(identity.headless, { platform: 'headless', sandbox: true });
+  }
   assert.ok(splashChecked, 'Missing native splash');
   identity.splash = splashChecked;
   const item = page.locator('.pk-thread').filter({ hasText: 'SIM-ONE' }).first();
-  await page.getByRole('button', { name: 'Trust once', exact: true }).click();
-  await page.locator('pk-trust-dialog dialog').waitFor({ state: 'detached' });
+  const trust = page.getByRole('button', { name: 'Trust once', exact: true });
+  await trust.or(item).first().waitFor();
+  if (await trust.isVisible()) {
+    await trust.click();
+    await page.locator('pk-trust-dialog dialog').waitFor({ state: 'detached' });
+  }
   await item.click();
   const box = page
     .locator(
@@ -70,7 +110,11 @@ try {
     .first();
   console.log('Selected SIM-ONE');
   await box.waitFor();
-  if (step === 2) await page.getByText(marker, { exact: true }).first().waitFor();
+  const checkAnswer = text => page.locator('pk-turn')
+    .filter({ has: page.getByText(text, { exact: true }) })
+    .getByText('Answered by Astra on Gorombo Connect Brain', { exact: true })
+    .waitFor();
+  if (step === 2) await checkAnswer(marker);
   console.log('Checking identity');
   assert.equal(identity.product, 'SIM-ONE Alpha');
   identity.title = await page.title();
@@ -90,7 +134,7 @@ try {
   console.log('Composer ready');
   const answer = step === 1 ? marker : 'RECALL-' + marker;
   await page
-    .getByText(/SIM-ONE · Astra on Gorombo Connect Brain/)
+    .getByText('SIM-ONE · Configured model · Astra on Gorombo Connect Brain', { exact: true })
     .filter({ visible: true })
     .first()
     .waitFor();
@@ -104,10 +148,7 @@ try {
   await page.getByTestId('send').filter({ visible: true }).first().click();
   console.log('Sent through native composer');
   await page.getByText(answer, { exact: true }).last().waitFor({ timeout: 90000 });
-  await page
-    .getByText(/SIM-ONE · Astra on Gorombo Connect Brain/)
-    .first()
-    .waitFor();
+  await checkAnswer(answer);
   await delay(650);
   await page.screenshot({ path: join(out, 'native-' + step + '.png') });
   if (step === 2) {
