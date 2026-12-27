@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 98,
-  "context_version": "embedded-android:scope",
+  "graph_version": 99,
+  "context_version": "alpha:owner-model-selection",
   "specification_root": "doc",
   "documents": [
     {
@@ -766,6 +766,12 @@
     "implementation_nodes": [
       "implement-core-contracts",
       "implement-agent-runtime",
+      "implement-goal-graph-contracts-slice",
+      "implement-goal-graph-core-loop",
+      "implement-goal-graph-tool-adoption",
+      "implement-goal-graph-subagent-disposition",
+      "implement-research-agent-integration",
+      "implement-qa-agent-integration",
       "implement-memory-retrieval",
       "implement-capabilities-security",
       "implement-capability-management-worker",

@@ -1,5 +1,35 @@
 # Acceptance Specification: Canonical Runtime Configuration
 
+## Owner model selection
+
+The public installer carries a deliberately unconfigured primary and no
+backup. It supplies no credentials. The source checkout may retain a
+development fixture. Changing that fixture must neither change the public
+selection nor prevent packaging a valid configuration.
+
+1. Install in a fresh home. Help and the local gateway startup probe work
+   before model setup. A chat attempt with no selection explains how to
+   choose a card and where to set its credentials. It sends no model request,
+   even if a credential or deprecated model variable exists in the shell.
+2. Only an explicit unconfigured primary with no backup represents a new
+   installation. Reject missing, malformed, unknown, disabled, embedding-only
+   or duplicated choices. Validate a backup only when the owner selects it.
+3. Select an enabled chat card and use its own setup independently. Neither
+   Ollama Cloud nor private Connect is required by the product. Do not
+   select a fallback on behalf of the owner. Check a missing credential,
+   recovery and two different supported routes.
+4. Use the installed Codex interface only after confirming the selected model
+   and the isolation and tool boundaries. If unavailable, identify the
+   missing capability. Preserve the separately configured Codex Brain
+   endpoint. An authenticated installed client alone cannot prove local
+   inference.
+5. Change cards between completed turns and switch back. Retain the same
+   SIM-ONE session, prior answers, project, authorized knowledge and worker
+   scope. Verify the actual model used and reject unexpected provider calls.
+6. Upgrade and move an existing installation. Preserve its owner files
+   byte for byte, including an explicit primary and backup. Test recovery
+   without modifying the original installation.
+
 ## ACC-CONFIG-001: Inventory Completeness
 
 A deterministic scan of production TypeScript, Rust, CLI, scripts, model cards,

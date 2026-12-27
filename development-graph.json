@@ -12848,7 +12848,7 @@
     "baseline-context"
   ],
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 98,
+  "graph_version": 99,
   "nodes": [
     {
       "acceptance": [
@@ -14147,9 +14147,15 @@
           "kind": "review"
         },
         {
-          "criterion": "A RunPod Kimi K2.6 model card and Flue custom provider use the canonical RUNPOD_API_KEY with a dedicated chat base URL, preserve MiniMax M3 as the shipped primary, and expose a test-scoped selector for live CI without introducing automatic production failover.",
+          "criterion": "The RunPod Kimi K2.6 card and Flue provider use the canonical RUNPOD_API_KEY and dedicated chat base URL. Live CI selectors affect the trial only. There is no automatic production failover or required service.",
           "evidence": "runtime:evidence/implement-agent-runtime/runpod-chat-provider.json",
           "id": "runpod-chat-provider-contract",
+          "kind": "test"
+        },
+        {
+          "criterion": "A separate owner-selected card can use the supported locally installed Codex interface. Prove model and tool isolation and retain SIM-ONE session authority. Distinguish model access from local inference. Fail clearly when the interface, authentication or requested model is unavailable. Keep the existing Codex Brain endpoint option.",
+          "evidence": "runtime:evidence/implement-agent-runtime/installed-codex-card.json",
+          "id": "installed-codex-card",
           "kind": "test"
         }
       ],
@@ -14163,7 +14169,7 @@
         "kind": "agent",
         "name": "SIM-ONE Coding Worker lead"
       },
-      "goal": "Implement authorized main-orchestrator, workflow, tool, skill, built-in lead-worker, worker-local internal-subagent, and persona-workspace changes while preventing ephemeral Flue sandbox storage from being represented as durable product storage and preserving delegation ownership and capability isolation. Add a canonical RunPod OpenAI-compatible chat provider and model card without changing the shipped primary model.",
+      "goal": "Implement authorized main-orchestrator, workflow, tool, skill, built-in lead-worker, worker-local internal-subagent, and persona-workspace changes while preventing ephemeral Flue sandbox storage from being represented as durable product storage and preserving delegation ownership and capability isolation. Keep RunPod and every other card owner-selectable. Support locally installed Codex while SIM-ONE owns sessions, worker authority and progress.",
       "id": "implement-agent-runtime",
       "inputs": [
         {
@@ -15012,7 +15018,7 @@
           "kind": "review"
         },
         {
-          "criterion": "Trusted CI maps the repository secret RUN_POD_API_KEY to canonical runtime RUNPOD_API_KEY, selects the RunPod card only inside live-model smoke processes, and leaves the shipped gorombo.config.json primary on MiniMax M3.",
+          "criterion": "Trusted CI maps RUN_POD_API_KEY to RUNPOD_API_KEY only for the selected smoke process. No trial, provider or developer seed chooses a fresh installation’s primary or backup.",
           "evidence": "runtime:evidence/implement-product-delivery/runpod-live-ci-selection.json",
           "id": "runpod-live-ci-selection",
           "kind": "test"
@@ -16423,6 +16429,12 @@
           "evidence": "runtime:evidence/verify-http-integration/durable-transcript-projection.json",
           "id": "durable-transcript-projection-passed",
           "kind": "test"
+        },
+        {
+          "criterion": "Replay the original three messages independently three times on the reconciled revision with live Astra. Verify the receipt and requested repository, exact branch and pull request before one scoped approval. Check a clean checkout, commit, restart and absence of duplicate effects. Retain failures.",
+          "evidence": "runtime:evidence/verify-http-integration/live-checkout-replay.json",
+          "id": "live-checkout-replay",
+          "kind": "test"
         }
       ],
       "execution": {
@@ -16657,6 +16669,12 @@
           "criterion": "REL-CFG-001: an isolated clean-home install creates validated owner-only sim-one.config, launches from arbitrary cwd without repository .env or shell-only configuration, and leaves the distributed example non-secret.",
           "evidence": "runtime:evidence/verify-onboarding-distribution/rel-cfg-001-clean-install.json",
           "id": "rel-cfg-001-clean-install",
+          "kind": "test"
+        },
+        {
+          "criterion": "Verify setup and continued use for 100 independent users on 100 different computers without private Gorombo Connect. Separate test doubles, profiles, retries, account and device evidence. Record three independent passes per applicable check with a separate tester on the reconciled build.",
+          "evidence": "runtime:evidence/verify-onboarding-distribution/independent-public-use.json",
+          "id": "independent-public-use",
           "kind": "test"
         }
       ],
@@ -21561,6 +21579,12 @@
           "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/approval-and-progress.json",
           "id": "approval-and-progress-visible",
           "kind": "policy"
+        },
+        {
+          "criterion": "The public package starts without selecting a primary or backup. A fresh owner can select an enabled chat card without a mandatory cloud account or private Connect. Missing selection fails before inference with actionable choices. Invalid and embedding-only cards cannot start chat. Upgrades preserve the owner configuration byte for byte.",
+          "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/owner-model-selection.json",
+          "id": "owner-model-selection",
+          "kind": "test"
         }
       ],
       "execution": {
@@ -27221,6 +27245,12 @@
           "evidence": "runtime:evidence/pi-verify/result.json",
           "id": "verify-pi-verify",
           "kind": "test"
+        },
+        {
+          "criterion": "Show the actual selected card and prove retained history, decisions, memory scope and worker continuity across settled model switches, restart and desktop and phone handoffs. Test the native Pi Kit paths including authorization, expiry, reshare and revocation.",
+          "evidence": "runtime:evidence/pi-verify/model-continuity.json",
+          "id": "model-continuity",
+          "kind": "test"
         }
       ],
       "execution": {
@@ -27720,7 +27750,7 @@
     }
   ],
   "project": {
-    "context_version": "embedded-android:scope",
+    "context_version": "alpha:owner-model-selection",
     "instructions": [
       "AGENTS.md",
       "src/AGENTS.md",

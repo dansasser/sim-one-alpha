@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: 1fa4295bfd3ecbcd2edf624cdd0166fb278410463d86f1e6ba993400e2e679a6 -->
+<!-- development-graph-sha256: b702ddab1f6243f76fb36c973c47b7ab008776b0f9925ca2fd212b5d51ce47d4 -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,16 +9,16 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `98` |
+| Graph version | `99` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
 | Project root | `.` |
-| Context version | `embedded-android:scope` |
+| Context version | `alpha:owner-model-selection` |
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `1fa4295bfd3ecbcd2edf624cdd0166fb278410463d86f1e6ba993400e2e679a6` |
+| Canonical checksum | `b702ddab1f6243f76fb36c973c47b7ab008776b0f9925ca2fd212b5d51ce47d4` |
 
 ## Flow
 
@@ -1239,7 +1239,7 @@ flowchart TD
 | `decide-architecture` | `decision` | `planned` | agent: SIM-ONE architecture adapter | Choose the smallest design that satisfies the change contract while preserving SIM-ONE Alpha domain ownership and Flue architecture. | artifact:architecture-decision |
 | `plan-implementation` | `work` | `planned` | agent: SIM-ONE implementation planning adapter | Produce the repository-owned executable implementation lineage for every required 0.1.0 member, with exact file ownership, decision boundaries, evidence, approval scopes, and rollback under the development graph. | artifact:implementation-plan |
 | `implement-core-contracts` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Implement authorized changes to shared types, Valibot schemas, protocols, model cards, configuration, architecture contracts, and Flue-discovered entrypoints. | artifact:core-contracts-change |
-| `implement-agent-runtime` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Implement authorized main-orchestrator, workflow, tool, skill, built-in lead-worker, worker-local internal-subagent, and persona-workspace changes while preventing ephemeral Flue sandbox storage from being represented as durable product storage and preserving delegation ownership and capability isolation. Add a canonical RunPod OpenAI-compatible chat provider and model card without changing the shipped primary model. | artifact:agent-runtime-change |
+| `implement-agent-runtime` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Implement authorized main-orchestrator, workflow, tool, skill, built-in lead-worker, worker-local internal-subagent, and persona-workspace changes while preventing ephemeral Flue sandbox storage from being represented as durable product storage and preserving delegation ownership and capability isolation. Keep RunPod and every other card owner-selectable. Support locally installed Codex while SIM-ONE owns sessions, worker authority and progress. | artifact:agent-runtime-change |
 | `implement-memory-retrieval` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Implement authorized structured memory, session memory, document indexing, knowledge storage, retrieval routing, embeddings, and Rust/WASM changes while keeping memory layers distinct. | artifact:memory-retrieval-change |
 | `implement-capabilities-security` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Implement authorized capability-store, registry, MCP, approval, GitHub-auth, and policy enforcement changes with fail-closed trust boundaries. | artifact:capabilities-security-change |
 | `implement-ingress-operations` | `work` | `planned` | agent: SIM-ONE Coding Worker lead | Implement authorized connector normalization, authenticated API routes, connector-specific session policy, fresh and explicit-resume TUI lifecycle, durable transcript projection, schedules, and typed progress/telemetry surfaces. | artifact:ingress-operations-change |
@@ -2592,7 +2592,7 @@ flowchart TD
 
 ### `implement-agent-runtime` — Implement Agent Runtime And Workspace Boundaries
 
-- Goal: Implement authorized main-orchestrator, workflow, tool, skill, built-in lead-worker, worker-local internal-subagent, and persona-workspace changes while preventing ephemeral Flue sandbox storage from being represented as durable product storage and preserving delegation ownership and capability isolation. Add a canonical RunPod OpenAI-compatible chat provider and model card without changing the shipped primary model.
+- Goal: Implement authorized main-orchestrator, workflow, tool, skill, built-in lead-worker, worker-local internal-subagent, and persona-workspace changes while preventing ephemeral Flue sandbox storage from being represented as durable product storage and preserving delegation ownership and capability isolation. Keep RunPod and every other card owner-selectable. Support locally installed Codex while SIM-ONE owns sessions, worker authority and progress.
 - Executor instructions: Use the Coding Worker lead and only its worker-local internal specialists. Before every repository mutation, call the already active Coding Worker approval service with the exact run, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Treat src/AGENTS.md as company-owned system instructions; src/workspace/ as the main-agent persona source; <runtime-root>/sim-one-alpha/workspace as the packaged persona copy; <runtime-root>/workspace as the persistent Coding Worker access root; src/engine/workers/<name>/workspace/ as built-in lead-worker persona guidance; and src/engine/workers/coding-worker/subagents/<name>/workspace/ as Coding Worker internal-subagent guidance. Do not expose the main orchestrator to Flue's generic virtual-sandbox file or shell tools. Route durable file, repository, generated-project, and handoff work to the Coding Worker, and route runtime capability lifecycle work to capability-manager. Runtime-loaded user workers remain capability profiles rather than built-in workspace directories. The orchestrator owns worker routing and exposes only lead workers; lead workers own internal-subagent selection. Emit typed progress events for every handoff, tool call, edit group, and verification result. If the domain is unaffected, produce an evidence-backed no-change record. Follow the implementation plan's exact file-ownership matrix and stop for replan before any parallel file collision.
 - Inputs: artifact:implementation-plan, artifact:beta-release-contract, decision:d5-canonical-runtime-configuration, decision:d10-sealed-node-context, decision:d11-shared-task-graph-engine, decision:d7-separate-project-and-task-graphs, decision:d8-memory-helper-task-runs, decision:d9-flue-native-task-graph-runtime
 - Resources: project:agent-runtime
@@ -2615,7 +2615,8 @@ flowchart TD
   - `durable-work-delegated` (policy): Every durable file, repository, generated-project, and handoff request is delegated to the Coding Worker and resolved below <runtime-root>/workspace; capability installation, activation, update, and removal requests are delegated to capability-manager. Evidence: `runtime:evidence/implement-agent-runtime/durable-routing-contract.json`
   - `persistent-workspace-product-proof` (test): Product verification writes a probe through the Coding Worker workspace, reads the same bytes from the host, reopens the workspace after a runtime restart, repeats under a relocated .gorombo root, and proves that neither src/workspace nor <runtime-root>/sim-one-alpha/workspace receives runtime project writes. Evidence: `runtime:evidence/implement-agent-runtime/persistent-workspace-product-test.json`
   - `workspace-guidance-correct` (review): Main-agent and Coding Worker TOOLS.md guidance distinguish persona source, packaged persona workspace, persistent Coding Worker workspace, and Flue virtual scratch storage and prohibit success claims without host-visible persistence evidence. Evidence: `runtime:evidence/implement-agent-runtime/workspace-guidance.json`
-  - `runpod-chat-provider-contract` (test): A RunPod Kimi K2.6 model card and Flue custom provider use the canonical RUNPOD_API_KEY with a dedicated chat base URL, preserve MiniMax M3 as the shipped primary, and expose a test-scoped selector for live CI without introducing automatic production failover. Evidence: `runtime:evidence/implement-agent-runtime/runpod-chat-provider.json`
+  - `runpod-chat-provider-contract` (test): The RunPod Kimi K2.6 card and Flue provider use the canonical RUNPOD_API_KEY and dedicated chat base URL. Live CI selectors affect the trial only. There is no automatic production failover or required service. Evidence: `runtime:evidence/implement-agent-runtime/runpod-chat-provider.json`
+  - `installed-codex-card` (test): A separate owner-selected card can use the supported locally installed Codex interface. Prove model and tool isolation and retain SIM-ONE session authority. Distinguish model access from local inference. Fail clearly when the interface, authentication or requested model is unavailable. Keep the existing Codex Brain endpoint option. Evidence: `runtime:evidence/implement-agent-runtime/installed-codex-card.json`
 
 ### `implement-memory-retrieval` — Implement Memory, RAG, And Embeddings
 
@@ -2737,7 +2738,7 @@ flowchart TD
   - `rel-web-001-resolved` (policy): REL-WEB-001: the Web UI uses the authenticated gateway, connector-owned session policy, durable progress, and packaged configuration. Evidence: `runtime:evidence/implement-product-delivery/rel-web-001.json`
   - `release-ledger-current` (review): docs/getting-started/pre-release-status.md retains every stable release ID, current implementation status, graph owner, and approved scope after product integration. Evidence: `runtime:evidence/implement-product-delivery/release-ledger.json`
   - `canonical-configuration-documentation` (review): Product documentation, CLI/TUI behavior, CI, and release metadata consistently name the D5 canonical files, supported key registry, migration behavior, and secret boundary without documenting scattered production .env sources. Evidence: `runtime:evidence/implement-product-delivery/canonical-configuration-documentation.json`
-  - `runpod-live-ci-selection` (test): Trusted CI maps the repository secret RUN_POD_API_KEY to canonical runtime RUNPOD_API_KEY, selects the RunPod card only inside live-model smoke processes, and leaves the shipped gorombo.config.json primary on MiniMax M3. Evidence: `runtime:evidence/implement-product-delivery/runpod-live-ci-selection.json`
+  - `runpod-live-ci-selection` (test): Trusted CI maps RUN_POD_API_KEY to RUNPOD_API_KEY only for the selected smoke process. No trial, provider or developer seed chooses a fresh installation’s primary or backup. Evidence: `runtime:evidence/implement-product-delivery/runpod-live-ci-selection.json`
 
 ### `integrate-and-repair` — Integrate Change And Apply Bounded Repairs
 
@@ -2913,6 +2914,7 @@ flowchart TD
   - `session-resume-boundary-passed` (test): The built HTTP suite rejects an explicit session resume from a different actor/conversation and returns the expected authorization failure. Evidence: `runtime:evidence/verify-http-integration/session-resume-boundary.json`
   - `tui-session-lifecycle-passed` (test): The built HTTP suite proves fresh TUI session creation, exact owned id-or-name resume, missing-selector fresh fallback, duplicate-name rejection, and separation from Telegram connector persistence. Evidence: `runtime:evidence/verify-http-integration/tui-session-lifecycle.json`
   - `durable-transcript-projection-passed` (test): The built HTTP suite returns newest chronological transcript pages with stable cursors and nextOffset while preserving prompt/final correlation and excluding private startup instructions, raw tool results, and nested-worker responses. Evidence: `runtime:evidence/verify-http-integration/durable-transcript-projection.json`
+  - `live-checkout-replay` (test): Replay the original three messages independently three times on the reconciled revision with live Astra. Verify the receipt and requested repository, exact branch and pull request before one scoped approval. Check a clean checkout, commit, restart and absence of duplicate effects. Retain failures. Evidence: `runtime:evidence/verify-http-integration/live-checkout-replay.json`
 
 ### `verify-sim-one-tui` — Verify Packaged SIM-ONE TUI
 
@@ -2950,6 +2952,7 @@ flowchart TD
   - `lifecycle-commands-passed` (test): REL-OPS-001: isolated command probes prove config, doctor, status, start, restart, and stop behavior for local-process and service-managed modes without mutating the host production service. Evidence: `runtime:evidence/verify-onboarding-distribution/lifecycle-commands.json`
   - `distribution-evidence-honest` (policy): The verification records exact platform coverage, archive and binary digests, temporary runtime roots, provider response evidence, and any unproved platform or service behavior that must block release. Evidence: `runtime:evidence/verify-onboarding-distribution/evidence-scope.json`
   - `rel-cfg-001-clean-install` (test): REL-CFG-001: an isolated clean-home install creates validated owner-only sim-one.config, launches from arbitrary cwd without repository .env or shell-only configuration, and leaves the distributed example non-secret. Evidence: `runtime:evidence/verify-onboarding-distribution/rel-cfg-001-clean-install.json`
+  - `independent-public-use` (test): Verify setup and continued use for 100 independent users on 100 different computers without private Gorombo Connect. Separate test doubles, profiles, retries, account and device evidence. Record three independent passes per applicable check with a separate tester on the reconciled build. Evidence: `runtime:evidence/verify-onboarding-distribution/independent-public-use.json`
 
 ### `verify-tui-e2e` — Verify Gateway And CLI Smoke
 
@@ -3653,6 +3656,7 @@ flowchart TD
   - `coding-worker-config-boundary` (policy): Coding Worker configuration assistance is governed by the chat.runtime-configuration-routing base protocol and uses a dedicated trusted capability with redacted reads, schema validation, fail-closed approval-bound atomic writes, no general sandbox access, and only exact secret values explicitly supplied by the user for the current update without readback or value-bearing output. Evidence: `runtime:evidence/implement-runtime-configuration-consolidation/coding-worker-config-boundary.json`
   - `runtime-configuration-protocol-routing` (policy): The chat.runtime-configuration-routing base protocol applies to chat messages, requires orchestrator delegation to the Coding Worker lead with the active protocol bundle, routes all configuration access through the dedicated tools, and prohibits secret echo or reuse. Evidence: `runtime:evidence/implement-runtime-configuration-consolidation/runtime-configuration-protocol.json`
   - `approval-and-progress-visible` (policy): Every repository mutation is approved through the current fail-closed Coding Worker approval service, and typed progress records implementation, handoffs, tool execution, verification, blockers, and completion. Evidence: `runtime:evidence/implement-runtime-configuration-consolidation/approval-and-progress.json`
+  - `owner-model-selection` (test): The public package starts without selecting a primary or backup. A fresh owner can select an enabled chat card without a mandatory cloud account or private Connect. Missing selection fails before inference with actionable choices. Invalid and embedding-only cards cannot start chat. Upgrades preserve the owner configuration byte for byte. Evidence: `runtime:evidence/implement-runtime-configuration-consolidation/owner-model-selection.json`
 
 ### `verify-runtime-configuration-consolidation` — Verify Canonical Runtime Configuration
 
@@ -4502,6 +4506,7 @@ flowchart TD
 - Approval required: `false`
 - Acceptance:
   - `verify-pi-verify` (test): Each claimed surface has three independent passing records for every applicable scenario. Push is excluded without separate evidence. Evidence: `runtime:evidence/pi-verify/result.json`
+  - `model-continuity` (test): Show the actual selected card and prove retained history, decisions, memory scope and worker continuity across settled model switches, restart and desktop and phone handoffs. Test the native Pi Kit paths including authorization, expiry, reshare and revocation. Evidence: `runtime:evidence/pi-verify/model-continuity.json`
 
 ### `resolve-d17-client-binding` — Resolve D17 Client integration
 

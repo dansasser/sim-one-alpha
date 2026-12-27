@@ -16,6 +16,27 @@ authority.
   open-question contracts.
 - `docs/getting-started/pre-release-status.md` for stable 0.1.0 release IDs.
 
+## Alpha release preparation from 121173c
+
+The owner confirmed the independent-use goal on December 27. The project
+graph revision `alpha:owner-model-selection` supersedes the earlier RunPod CI
+criterion that treated a MiniMax test selection as the shipped primary.
+Existing settings remain the owner's property. The alpha work does not
+authorize publishing, enabling external services or changing Beta gates.
+
+| Graph owner | Files and contract | Verification |
+|---|---|---|
+| `implement-runtime-configuration-consolidation` | Configuration types, card registry, CLI, package and installer scripts. Use the [owner selection contract](acceptance-spec-runtime-configuration.md#owner-model-selection) for public setup and preserve both settings files on upgrade. | Focused configuration and registry tests, isolated installer, upgrade and relocation checks. |
+| `implement-agent-runtime` | Installed Codex card and provider within the existing Flue model boundary. Preserve the separate Codex Brain service and SIM-ONE's authority over history and tool execution. | Check actual availability, tool calls, model identity, unsupported clients and failure propagation. |
+| `pi-phone` and `pi-desktop` | Pi Kit adapters, embedded transport and authorized session handoff. Retain upstream pairing. Expired grants cannot resume. A new owner review can authorize a fresh share. | Verify stale, concurrent and revoked grants, native handoffs and desktop recovery. Keep emulator and physical-device evidence separate. |
+| `integrate-and-repair` | Reconcile these branches and their tests in the development checkout. Preserve failed interactive fixtures and the previous revision. | Hand the exact integrated commit to a separate tester. Record failures before each repair. |
+| `verify-http-integration`, `pi-verify`, `verify-onboarding-distribution` | Independent QA owns the test evidence and records which binary, provider, device and data root each case exercised. | Repeat each applicable check three independent times after the last relevant change. Include the original Astra clone sequence and independent first use and continuation by 100 people on 100 computers without private Connect. |
+
+Use a clean disposable runtime for verification. Keep original user data,
+production enrollment, published assets and the protected company prompt
+outside the change. An upgrade rollback must restore the previous program
+without changing owner settings, workspaces or sessions.
+
 ## Reconciled Release Members
 
 | Release IDs | Graph member | Source |

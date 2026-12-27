@@ -1,0 +1,1007 @@
+{
+  "schema_version": 1,
+  "mutation_id": "owner-model-selection",
+  "rationale": "Correct the public provider pin and bind the approved local Codex, continuity and release evidence requirements. Preserve historical test selections as fixtures.",
+  "evidence": [
+    "owner-direction:2026-12-27-release-readiness",
+    "doc/acceptance-spec-runtime-configuration.md",
+    "doc/implementation-lineage.md",
+    "scripts/package-prerelease.sh"
+  ],
+  "expected_graph_version": 98,
+  "expected_graph_checksum": "1fa4295bfd3ecbcd2edf624cdd0166fb278410463d86f1e6ba993400e2e679a6",
+  "new_context_version": "alpha:owner-model-selection",
+  "operations": [
+    {
+      "op": "replace-node",
+      "id": "implement-agent-runtime",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The patch or no-change record stays inside the authorized domain, contains only files assigned to this workstream by the implementation plan, has no concurrent file owner in another parallel branch, and preserves the architecture decision.",
+            "evidence": "runtime:evidence/implement-agent-runtime/scope-review.json",
+            "id": "scope-obeyed",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every repository write is preceded by a fail-closed Coding Worker approval-service decision bound to the exact run, file path, proposed mutation or command, approval scope, approver, and time; denied, missing, expired, or mismatched approval prevents the write.",
+            "evidence": "runtime:evidence/implement-agent-runtime/mutation-approvals.json",
+            "id": "agent-runtime-mutations-approved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Focused tests for changed behavior pass, or the no-change record proves why no focused test is applicable.",
+            "evidence": "runtime:evidence/implement-agent-runtime/focused-verification.json",
+            "id": "focused-verification-recorded",
+            "kind": "test"
+          },
+          {
+            "criterion": "Typed durable progress events cover implementation, internal specialist handoffs, tool execution, and verification.",
+            "evidence": "runtime:evidence/implement-agent-runtime/progress-events.jsonl",
+            "id": "progress-visible",
+            "kind": "artifact"
+          },
+          {
+            "criterion": "Company instructions remain in src/AGENTS.md; the orchestrator composes only src/workspace/ as its persona; each built-in lead worker composes its own src/engine/workers/<name>/workspace/; Coding Worker internal subagents compose only their worker-local workspace; and persona content does not rename architecture paths.",
+            "evidence": "runtime:evidence/implement-agent-runtime/workspace-ownership.json",
+            "id": "persona-workspace-ownership-preserved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The Coding Worker runtime access root and project/repository scope are treated as sandbox authorization boundaries, not as worker persona-instruction ownership; approval and managed-auth state remain outside that root.",
+            "evidence": "runtime:evidence/implement-agent-runtime/runtime-root-boundary.json",
+            "id": "runtime-root-separated",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The main orchestrator exposes built-in lead workers but no Coding Worker internal subagent; each profile receives only its declared instructions, tools, skills, and subagents under Flue inheritance rules.",
+            "evidence": "runtime:evidence/implement-agent-runtime/delegation-boundary.json",
+            "id": "delegation-boundary-preserved",
+            "kind": "test"
+          },
+          {
+            "criterion": "src/AGENTS.md remains read-only in this ordinary Coding Worker workstream. Any authorized change to company-owned system instructions uses a separately scoped lifecycle with an explicit owner human gate before implementation.",
+            "evidence": "runtime:evidence/implement-agent-runtime/company-instruction-gate.json",
+            "id": "company-instructions-human-gated",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Agent, workflow, provider, tool, skill, worker, memory, and RAG initialization consumes the canonical loaded configuration and does not independently search for production .env files.",
+            "evidence": "runtime:evidence/implement-agent-runtime/canonical-config-consumers.json",
+            "id": "canonical-config-consumers",
+            "kind": "test"
+          },
+          {
+            "criterion": "The main orchestrator replaces Flue's default virtual-sandbox tool surface with an explicit adapter that exposes no generic model-facing bash, read, write, edit, or filesystem mutation tools while retaining Flue task delegation, packaged-skill activation, and declared typed application tools.",
+            "evidence": "runtime:evidence/implement-agent-runtime/orchestrator-tool-surface.json",
+            "id": "orchestrator-scratch-tools-removed",
+            "kind": "test"
+          },
+          {
+            "criterion": "Every durable file, repository, generated-project, and handoff request is delegated to the Coding Worker and resolved below <runtime-root>/workspace; capability installation, activation, update, and removal requests are delegated to capability-manager.",
+            "evidence": "runtime:evidence/implement-agent-runtime/durable-routing-contract.json",
+            "id": "durable-work-delegated",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Product verification writes a probe through the Coding Worker workspace, reads the same bytes from the host, reopens the workspace after a runtime restart, repeats under a relocated .gorombo root, and proves that neither src/workspace nor <runtime-root>/sim-one-alpha/workspace receives runtime project writes.",
+            "evidence": "runtime:evidence/implement-agent-runtime/persistent-workspace-product-test.json",
+            "id": "persistent-workspace-product-proof",
+            "kind": "test"
+          },
+          {
+            "criterion": "Main-agent and Coding Worker TOOLS.md guidance distinguish persona source, packaged persona workspace, persistent Coding Worker workspace, and Flue virtual scratch storage and prohibit success claims without host-visible persistence evidence.",
+            "evidence": "runtime:evidence/implement-agent-runtime/workspace-guidance.json",
+            "id": "workspace-guidance-correct",
+            "kind": "review"
+          },
+          {
+            "criterion": "The RunPod Kimi K2.6 card and Flue provider use the canonical RUNPOD_API_KEY and dedicated chat base URL. Live CI selectors affect the trial only. There is no automatic production failover or required service.",
+            "evidence": "runtime:evidence/implement-agent-runtime/runpod-chat-provider.json",
+            "id": "runpod-chat-provider-contract",
+            "kind": "test"
+          },
+          {
+            "kind": "test",
+            "id": "installed-codex-card",
+            "criterion": "A separate owner-selected card can use the supported locally installed Codex interface. Prove model and tool isolation and retain SIM-ONE session authority. Distinguish model access from local inference. Fail clearly when the interface, authentication or requested model is unavailable. Keep the existing Codex Brain endpoint option.",
+            "evidence": "runtime:evidence/implement-agent-runtime/installed-codex-card.json"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 3,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Use the Coding Worker lead and only its worker-local internal specialists. Before every repository mutation, call the already active Coding Worker approval service with the exact run, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Treat src/AGENTS.md as company-owned system instructions; src/workspace/ as the main-agent persona source; <runtime-root>/sim-one-alpha/workspace as the packaged persona copy; <runtime-root>/workspace as the persistent Coding Worker access root; src/engine/workers/<name>/workspace/ as built-in lead-worker persona guidance; and src/engine/workers/coding-worker/subagents/<name>/workspace/ as Coding Worker internal-subagent guidance. Do not expose the main orchestrator to Flue's generic virtual-sandbox file or shell tools. Route durable file, repository, generated-project, and handoff work to the Coding Worker, and route runtime capability lifecycle work to capability-manager. Runtime-loaded user workers remain capability profiles rather than built-in workspace directories. The orchestrator owns worker routing and exposes only lead workers; lead workers own internal-subagent selection. Emit typed progress events for every handoff, tool call, edit group, and verification result. If the domain is unaffected, produce an evidence-backed no-change record. Follow the implementation plan's exact file-ownership matrix and stop for replan before any parallel file collision.",
+          "kind": "agent",
+          "name": "SIM-ONE Coding Worker lead"
+        },
+        "goal": "Implement authorized main-orchestrator, workflow, tool, skill, built-in lead-worker, worker-local internal-subagent, and persona-workspace changes while preventing ephemeral Flue sandbox storage from being represented as durable product storage and preserving delegation ownership and capability isolation. Keep RunPod and every other card owner-selectable. Support locally installed Codex while SIM-ONE owns sessions, worker authority and progress.",
+        "id": "implement-agent-runtime",
+        "inputs": [
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "decision:d5-canonical-runtime-configuration",
+            "name": "resolved canonical runtime configuration decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d10-sealed-node-context",
+            "name": "resolved sealed per-node context decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d11-shared-task-graph-engine",
+            "name": "resolved shared task graph engine decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d7-separate-project-and-task-graphs",
+            "name": "resolved project and task lifecycle graph separation decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d8-memory-helper-task-runs",
+            "name": "resolved durable task-run storage decision",
+            "required": true
+          },
+          {
+            "artifact": "decision:d9-flue-native-task-graph-runtime",
+            "name": "resolved Flue-native task graph runtime decision",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:agent-runtime-change",
+            "format": "git-diff-or-no-change-record",
+            "name": "Agent runtime and workspace boundary change"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:implementation-plan",
+            "authorized project files",
+            "src/AGENTS.md",
+            "src/workspace-loader.ts",
+            "docs/architecture/flue-architecture.md",
+            "docs/architecture/gorombo-flue-map.md",
+            "docs/architecture/worker-system.md",
+            "docs/reference/configuration.md",
+            "openwiki/architecture/runtime.md",
+            "openwiki/workflows/product-and-agent-workflows.md",
+            "src/tests/architecture-contract.test.ts",
+            "src/tests/workspace-loader.test.ts",
+            "src/tests/coding-worker.test.ts",
+            "src/tests/coding-worker-internal-subagents.test.ts",
+            "src/tests/research-agent.test.ts",
+            "decision:d2-workspace-root-isolation",
+            "doc/decisions/d2-workspace-root-isolation.md",
+            "decision:d5-canonical-runtime-configuration",
+            "doc/decisions/d5-canonical-runtime-configuration.md",
+            "flue-docs:guide/sandboxes",
+            "decision:d10-sealed-node-context",
+            "decision:d11-shared-task-graph-engine",
+            "decision:d7-separate-project-and-task-graphs",
+            "decision:d8-memory-helper-task-runs",
+            "decision:d9-flue-native-task-graph-runtime",
+            "flue-docs:api/provider-api",
+            "flue-docs:guide/models",
+            "https://docs.runpod.io/public-endpoints/models/moonshot-kimi"
+          ],
+          "write": [
+            "src/agents/",
+            "src/workflows/",
+            "src/workspace/",
+            "src/engine/tools/",
+            "src/skills/",
+            "src/engine/workers/",
+            "src/tests/ files assigned exclusively to this workstream by artifact:implementation-plan",
+            "scripts/ focused product verification assigned exclusively to this workstream",
+            "docs/ and openwiki/ files assigned exclusively to this workstream",
+            "src/workspace-loader.ts",
+            "src/core/models/",
+            "src/core/config/runtime-environment.ts",
+            "sim-one.config.example",
+            "src/tests/models.test.ts",
+            "src/tests/runtime-environment.test.ts"
+          ]
+        },
+        "resources": [
+          "project:agent-runtime"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Changes only approval-service-authorized files in the agent-runtime workstream.",
+          "level": "reversible",
+          "rollback": "Restore this workstream's files from the pre-change Git commit while preserving unrelated workstreams and the persistent runtime workspace."
+        },
+        "state": "planned",
+        "tags": [
+          "implementation",
+          "agents",
+          "workflows",
+          "tools",
+          "skills",
+          "workers",
+          "workspace-boundaries",
+          "delegation",
+          "sandbox",
+          "persistence",
+          "models",
+          "providers",
+          "runpod"
+        ],
+        "title": "Implement Agent Runtime And Workspace Boundaries",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "implement-product-delivery",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The patch or no-change record stays inside the authorized domain, contains only files assigned to this workstream by the implementation plan, has no concurrent file owner in another parallel branch, and preserves the architecture decision.",
+            "evidence": "runtime:evidence/implement-product-delivery/scope-review.json",
+            "id": "scope-obeyed",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every repository write is preceded by a fail-closed Coding Worker approval-service decision bound to the exact run, file path, proposed mutation or command, approval scope, approver, and time; denied, missing, expired, or mismatched approval prevents the write.",
+            "evidence": "runtime:evidence/implement-product-delivery/mutation-approvals.json",
+            "id": "product-delivery-mutations-approved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Focused tests for changed behavior pass, or the no-change record proves why no focused test is applicable.",
+            "evidence": "runtime:evidence/implement-product-delivery/focused-verification.json",
+            "id": "focused-verification-recorded",
+            "kind": "test"
+          },
+          {
+            "criterion": "Typed durable progress events cover implementation, internal specialist handoffs, tool execution, and verification.",
+            "evidence": "runtime:evidence/implement-product-delivery/progress-events.jsonl",
+            "id": "progress-visible",
+            "kind": "artifact"
+          },
+          {
+            "criterion": "The product integration consumes the required SIM-ONE TUI work-pane and onboarding/distribution outputs, preserves the sim-one capability command families, and resolves every shared-file owner before mutation.",
+            "evidence": "runtime:evidence/implement-product-delivery/product-workstream-integration.json",
+            "id": "product-workstreams-integrated",
+            "kind": "review"
+          },
+          {
+            "criterion": "REL-WEB-001: the Web UI uses the authenticated gateway, connector-owned session policy, durable progress, and packaged configuration.",
+            "evidence": "runtime:evidence/implement-product-delivery/rel-web-001.json",
+            "id": "rel-web-001-resolved",
+            "kind": "policy"
+          },
+          {
+            "criterion": "docs/getting-started/pre-release-status.md retains every stable release ID, current implementation status, graph owner, and approved scope after product integration.",
+            "evidence": "runtime:evidence/implement-product-delivery/release-ledger.json",
+            "id": "release-ledger-current",
+            "kind": "review"
+          },
+          {
+            "criterion": "Product documentation, CLI/TUI behavior, CI, and release metadata consistently name the D5 canonical files, supported key registry, migration behavior, and secret boundary without documenting scattered production .env sources.",
+            "evidence": "runtime:evidence/implement-product-delivery/canonical-configuration-documentation.json",
+            "id": "canonical-configuration-documentation",
+            "kind": "review"
+          },
+          {
+            "criterion": "Trusted CI maps RUN_POD_API_KEY to RUNPOD_API_KEY only for the selected smoke process. No trial, provider or developer seed chooses a fresh installation’s primary or backup.",
+            "evidence": "runtime:evidence/implement-product-delivery/runpod-live-ci-selection.json",
+            "id": "runpod-live-ci-selection",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 3,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Use the Coding Worker lead and only its worker-local internal specialists. Before every repository mutation, call the already active Coding Worker approval service with the exact run, file path, proposed mutation or command, and scope; stop fail-closed on denied, missing, expired, or mismatched approval and record the decision. Emit typed progress events for every handoff, tool call, edit group, and verification result. If the domain is unaffected, produce an evidence-backed no-change record. Follow the implementation plan's exact file-ownership matrix. Stop and replan before editing a file assigned to another parallel workstream; shared or cross-domain files must be serialized or reconciled by the integration node.",
+          "kind": "agent",
+          "name": "SIM-ONE Coding Worker lead"
+        },
+        "goal": "Integrate authorized SIM-ONE product surfaces, shared build and CI contracts, Web UI scope, and release documentation after the TUI and onboarding workstreams while preserving capability-management subcommands.",
+        "id": "implement-product-delivery",
+        "inputs": [
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "artifact:sim-one-tui-work-pane-change",
+            "name": "SIM-ONE TUI work-pane change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:sim-one-onboarding-distribution-change",
+            "name": "SIM-ONE onboarding and distribution change",
+            "required": true
+          },
+          {
+            "artifact": "decision:d5-canonical-runtime-configuration",
+            "name": "resolved canonical runtime configuration decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-configuration-consolidation-change",
+            "name": "canonical runtime configuration change",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:product-delivery-change",
+            "format": "git-diff-or-no-change-record",
+            "name": "Implement Product Surfaces And Delivery"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:implementation-plan",
+            "artifact:beta-release-contract",
+            "artifact:sim-one-tui-work-pane-change",
+            "artifact:sim-one-onboarding-distribution-change",
+            "authorized project files",
+            "decision:d5-canonical-runtime-configuration",
+            "doc/decisions/d5-canonical-runtime-configuration.md",
+            "artifact:runtime-configuration-consolidation-change"
+          ],
+          "write": [
+            "shared product integration files assigned exclusively to this serialized member by artifact:implementation-plan",
+            ".github/workflows/",
+            "docs/architecture/product-flow.md",
+            "docs/architecture/tui-cli-session-flow.md when assigned exclusively to this workstream by artifact:implementation-plan",
+            "docs/operations/product-tui.md",
+            "docs/tui/",
+            "README.md",
+            "src/tests/ files assigned exclusively to this workstream by artifact:implementation-plan",
+            "package.json documentation-check script when assigned exclusively to this workstream by artifact:implementation-plan",
+            "scripts/check-documentation.py",
+            "AUTHORS.md",
+            "CHANGELOG.md",
+            "CODE_OF_CONDUCT.md",
+            "CONTRIBUTING.md",
+            "LICENSE",
+            "SECURITY.md",
+            "SUPPORT.md",
+            "THIRD_PARTY_NOTICES.md",
+            "docs/README.md",
+            "docs/getting-started/",
+            "docs/guides/",
+            "docs/reference/",
+            "docs/operations/telegram-connector.md",
+            "docs/operations/troubleshooting.md",
+            "docs/archive/readme-before-release-rewrite.md",
+            "docs/superpowers/plans/ documentation link maintenance when assigned exclusively to this workstream by artifact:implementation-plan",
+            "openwiki/",
+            "sim-one.config.example",
+            "scripts/test-ratatui-product.mjs",
+            "scripts/test-tui-e2e.mjs",
+            "scripts/runtime-configuration-files.test.mjs",
+            "src/core/config/runtime-environment.ts",
+            "src/core/models/",
+            "src/tests/models.test.ts",
+            "src/tests/runtime-environment.test.ts"
+          ]
+        },
+        "resources": [
+          "project:product-delivery"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Changes only approval-service-authorized files in the serialized product-delivery workstream.",
+          "level": "reversible",
+          "rollback": "Restore this workstream's files from the pre-change Git commit while preserving unrelated workstreams."
+        },
+        "state": "planned",
+        "tags": [
+          "implementation",
+          "cli",
+          "tui",
+          "packaging",
+          "ci",
+          "release",
+          "runpod",
+          "live-model"
+        ],
+        "title": "Implement Product Surfaces And Delivery",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "implement-runtime-configuration-consolidation",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "REL-CFG-001: tracked sim-one.config.example and ignored owner sim-one.config are the only supported SIM-ONE environment-file pair; the packaged runtime resolves <runtime-root>/sim-one.config without HOME, cwd, repository .env, or shell inheritance as a production fallback.",
+            "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/rel-cfg-001-canonical-files.json",
+            "id": "rel-cfg-001-canonical-files",
+            "kind": "test"
+          },
+          {
+            "criterion": "A typed registry covers every implemented key in doc/runtime-configuration-inventory.md, including Telegram, GitHub PAT, model providers, web research, memory, RAG, schedules, approvals, capabilities, protocols, Runpod, and MCP token slots; aliases and test controls remain explicitly classified.",
+            "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/key-registry-coverage.json",
+            "id": "key-registry-complete",
+            "kind": "schema"
+          },
+          {
+            "criterion": "The canonical configuration loads before Flue agents, provider registration, connectors, stores, schedules, CLI/TUI launchers, and worker capabilities consume environment values; production consumers no longer discover scattered .env files independently.",
+            "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/load-order-and-consumers.json",
+            "id": "canonical-load-order",
+            "kind": "test"
+          },
+          {
+            "criterion": "Local owner builds copy sim-one.config into the movable runtime root with owner-only permissions, while public release assembly includes sim-one.config.example and excludes sim-one.config, .env files, secret values, and local runtime data.",
+            "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/build-and-package-boundary.json",
+            "id": "build-and-package-secret-boundary",
+            "kind": "test"
+          },
+          {
+            "criterion": "Coding Worker configuration assistance is governed by the chat.runtime-configuration-routing base protocol and uses a dedicated trusted capability with redacted reads, schema validation, fail-closed approval-bound atomic writes, no general sandbox access, and only exact secret values explicitly supplied by the user for the current update without readback or value-bearing output.",
+            "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/coding-worker-config-boundary.json",
+            "id": "coding-worker-config-boundary",
+            "kind": "policy"
+          },
+          {
+            "criterion": "The chat.runtime-configuration-routing base protocol applies to chat messages, requires orchestrator delegation to the Coding Worker lead with the active protocol bundle, routes all configuration access through the dedicated tools, and prohibits secret echo or reuse.",
+            "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/runtime-configuration-protocol.json",
+            "id": "runtime-configuration-protocol-routing",
+            "kind": "policy"
+          },
+          {
+            "criterion": "Every repository mutation is approved through the current fail-closed Coding Worker approval service, and typed progress records implementation, handoffs, tool execution, verification, blockers, and completion.",
+            "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/approval-and-progress.json",
+            "id": "approval-and-progress-visible",
+            "kind": "policy"
+          },
+          {
+            "kind": "test",
+            "id": "owner-model-selection",
+            "criterion": "The public package starts without selecting a primary or backup. A fresh owner can select an enabled chat card without a mandatory cloud account or private Connect. Missing selection fails before inference with actionable choices. Invalid and embedding-only cards cannot start chat. Upgrades preserve the owner configuration byte for byte.",
+            "evidence": "runtime:evidence/implement-runtime-configuration-consolidation/owner-model-selection.json"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 3,
+          "timeout_minutes": 300
+        },
+        "executor": {
+          "instructions": "Implement D5 as one serialized cross-domain configuration workstream after the shared core, agent, capability, ingress, and runtime-root contracts. Follow artifact:implementation-plan file ownership exactly. Use the Coding Worker lead and worker-local specialists, request fail-closed approval before every write, never expose secret values in progress or evidence, and stop before unassigned files or a second production configuration source.",
+          "kind": "agent",
+          "name": "SIM-ONE Coding Worker lead"
+        },
+        "goal": "Consolidate all implemented SIM-ONE-owned environment configuration into one typed, install-relative, package-safe runtime contract with controlled Coding Worker assistance.",
+        "id": "implement-runtime-configuration-consolidation",
+        "inputs": [
+          {
+            "artifact": "artifact:implementation-plan",
+            "name": "implementation plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "decision:d5-canonical-runtime-configuration",
+            "name": "resolved canonical configuration decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:core-contracts-change",
+            "name": "core contracts change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:agent-runtime-change",
+            "name": "agent runtime change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:capabilities-security-change",
+            "name": "capabilities security change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:ingress-operations-change",
+            "name": "ingress operations change",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-root-layout-change",
+            "name": "runtime-root layout change",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:runtime-configuration-consolidation-change",
+            "format": "git-diff-or-no-change-record",
+            "name": "canonical runtime configuration change"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "artifact:implementation-plan",
+            "artifact:beta-release-contract",
+            "decision:d5-canonical-runtime-configuration",
+            "doc/product-spec-runtime-configuration.md",
+            "doc/architecture-spec-runtime-configuration.md",
+            "doc/acceptance-spec-runtime-configuration.md",
+            "doc/open-questions-runtime-configuration.md",
+            "doc/runtime-configuration-inventory.md",
+            "doc/decisions/d5-canonical-runtime-configuration.md",
+            ".env.example",
+            ".gitignore",
+            "package.json",
+            "src/core/config/",
+            "src/agents/",
+            "src/channels/",
+            "src/engine/",
+            "sim-one-cli/",
+            "tui/ratatui/",
+            "scripts/",
+            "docs/reference/configuration.md"
+          ],
+          "write": [
+            "sim-one.config.example",
+            ".env.example migration/deprecation content assigned exclusively to this member",
+            ".gitignore entries assigned exclusively to this member",
+            "src/core/config/ files assigned exclusively to this member",
+            "environment consumers assigned exclusively to this member",
+            "sim-one-cli/ configuration files assigned exclusively to this member",
+            "tui/ratatui/ configuration launcher files assigned exclusively to this member",
+            "scripts/ configuration build and package files assigned exclusively to this member",
+            "focused configuration tests and documentation assigned exclusively to this member"
+          ]
+        },
+        "resources": [
+          "project:runtime-configuration"
+        ],
+        "side_effects": {
+          "approval_required": true,
+          "description": "Changes only approval-service-authorized canonical configuration, consumer, launcher, build, package, test, and documentation files assigned to this serialized member.",
+          "level": "reversible",
+          "rollback": "Restore this member files from the pre-change Git commit while preserving the last valid owner configuration outside Git."
+        },
+        "state": "planned",
+        "tags": [
+          "implementation",
+          "configuration",
+          "runtime",
+          "security",
+          "packaging"
+        ],
+        "title": "Implement Canonical Runtime Configuration",
+        "type": "work"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "verify-http-integration",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "The configured built-HTTP integration suite passes and proves response behavior, not only that a process or port exists.",
+            "evidence": "runtime:evidence/verify-http-integration/result.json",
+            "id": "verification-passed",
+            "kind": "test"
+          },
+          {
+            "criterion": "The built HTTP suite rejects an explicit session resume from a different actor/conversation and returns the expected authorization failure.",
+            "evidence": "runtime:evidence/verify-http-integration/session-resume-boundary.json",
+            "id": "session-resume-boundary-passed",
+            "kind": "test"
+          },
+          {
+            "criterion": "The built HTTP suite proves fresh TUI session creation, exact owned id-or-name resume, missing-selector fresh fallback, duplicate-name rejection, and separation from Telegram connector persistence.",
+            "evidence": "runtime:evidence/verify-http-integration/tui-session-lifecycle.json",
+            "id": "tui-session-lifecycle-passed",
+            "kind": "test"
+          },
+          {
+            "criterion": "The built HTTP suite returns newest chronological transcript pages with stable cursors and nextOffset while preserving prompt/final correlation and excluding private startup instructions, raw tool results, and nested-worker responses.",
+            "evidence": "runtime:evidence/verify-http-integration/durable-transcript-projection.json",
+            "id": "durable-transcript-projection-passed",
+            "kind": "test"
+          },
+          {
+            "kind": "test",
+            "id": "live-checkout-replay",
+            "criterion": "Replay the original three messages independently three times on the reconciled revision with live Astra. Verify the receipt and requested repository, exact branch and pull request before one scoped approval. Check a clean checkout, commit, restart and absence of duplicate effects. Retain failures.",
+            "evidence": "runtime:evidence/verify-http-integration/live-checkout-replay.json"
+          }
+        ],
+        "execution": {
+          "capture_limit_bytes": 131072,
+          "command": [
+            "env",
+            "GOROMBO_TEST_MODE=1",
+            "pnpm",
+            "run",
+            "test:http"
+          ],
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "environment": [],
+          "max_attempts": 2,
+          "timeout_minutes": 20,
+          "timeout_seconds": 1200,
+          "working_directory": "."
+        },
+        "executor": {
+          "instructions": "Execute the exact repository script as an argv array and retain full stdout, stderr, exit status, timing, and declared artifact digests.",
+          "kind": "deterministic",
+          "name": "Verify Built HTTP Runtime"
+        },
+        "goal": "Exercise the built HTTP server routes, authentication boundaries, connector-scoped session lifecycle, durable transcript projection, and chat/runtime behavior.",
+        "id": "verify-http-integration",
+        "inputs": [
+          {
+            "artifact": "artifact:runtime-build",
+            "name": "runtime build",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:http-test-report",
+            "format": "verification-report",
+            "name": "Verify Built HTTP Runtime"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "authorized project tree",
+            "node_modules/"
+          ],
+          "write": [
+            ".gorombo test runtime state",
+            "external:tmp/sim-one-http-runtime-root"
+          ]
+        },
+        "resources": [
+          "local-runtime-probe"
+        ],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Writes only documented generated build or test artifacts.",
+          "level": "reversible",
+          "rollback": "Regenerate the documented build or test artifacts from the prior reviewed commit."
+        },
+        "state": "planned",
+        "tags": [
+          "verification",
+          "deterministic",
+          "http",
+          "integration",
+          "behavior"
+        ],
+        "title": "Verify Built HTTP Runtime",
+        "type": "verification"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "pi-verify",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "Each claimed surface has three independent passing records for every applicable scenario. Push is excluded without separate evidence.",
+            "evidence": "runtime:evidence/pi-verify/result.json",
+            "id": "verify-pi-verify",
+            "kind": "test"
+          },
+          {
+            "kind": "test",
+            "id": "model-continuity",
+            "criterion": "Show the actual selected card and prove retained history, decisions, memory scope and worker continuity across settled model switches, restart and desktop and phone handoffs. Test the native Pi Kit paths including authorization, expiry, reshare and revocation.",
+            "evidence": "runtime:evidence/pi-verify/model-continuity.json"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Each claimed surface has three independent passing records for every applicable scenario. Push is excluded without separate evidence.",
+          "max_attempts": 2,
+          "timeout_minutes": 180
+        },
+        "executor": {
+          "instructions": "Audit the complete required matrix against independent traces, scope and failure records before any release proposal. Follow doc/pi-kit/plan.md and the existing per-write approval policy. Limit changes to the approved slice. Bind any upstream checkout and external test authority separately before use. Record three independent results for V0–V12 except optional V8 in the acceptance matrix.",
+          "kind": "agent",
+          "name": "SIM-ONE integration reviewer"
+        },
+        "goal": "Audit the complete required matrix against independent traces, scope and failure records before any release proposal.",
+        "id": "pi-verify",
+        "inputs": [
+          {
+            "artifact": "artifact:pi-phone",
+            "name": "G7 · B1–B2 | Prove physical handoff",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-package",
+            "name": "G8 · B3 | Qualify desktop packaging",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-authorize-build",
+            "name": "Review proposed Pi Kit implementation",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-product",
+            "name": "Pi Kit product",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-session",
+            "name": "Pi Kit session",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-client",
+            "name": "Pi Kit client",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-access",
+            "name": "Pi Kit access",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-plan",
+            "name": "Pi Kit plan",
+            "required": true
+          },
+          {
+            "artifact": "artifact:pi-kit-acceptance",
+            "name": "Pi Kit acceptance",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:pi-verify",
+            "format": "application/json",
+            "name": "G9 | Review cross-device continuity"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [],
+          "read": [
+            "AGENTS.md",
+            "src",
+            "tui/ratatui",
+            "tests",
+            "scripts",
+            "package.json",
+            "docs/architecture",
+            "artifact:pi-phone",
+            "artifact:pi-package",
+            "artifact:pi-authorize-build",
+            "artifact:pi-kit-product",
+            "artifact:pi-kit-session",
+            "artifact:pi-kit-client",
+            "artifact:pi-kit-access",
+            "artifact:pi-kit-plan",
+            "artifact:pi-kit-acceptance"
+          ],
+          "write": []
+        },
+        "resources": [],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Records review evidence only.",
+          "level": "none",
+          "rollback": "none"
+        },
+        "state": "planned",
+        "tags": [
+          "pi-kit",
+          "integration"
+        ],
+        "title": "G9 | Review cross-device continuity",
+        "type": "verification"
+      }
+    },
+    {
+      "op": "replace-node",
+      "id": "verify-onboarding-distribution",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "A pre-publication isolated clean-home probe reads the exact versioned release-candidate archive and checksum manifest, verifies checksums before extraction, installs without a source checkout, and launches the packaged product from an arbitrary working directory.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/package-install.json",
+            "id": "package-install-passed",
+            "kind": "test"
+          },
+          {
+            "criterion": "REL-ONB-001: the packaged sim-one install flow validates configuration, protects secrets, obtains a real model response, and opens the first secure SIM-ONE TUI session with output-level evidence.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/onboarding.json",
+            "id": "packaged-onboarding-passed",
+            "kind": "test"
+          },
+          {
+            "criterion": "REL-OPS-001: isolated command probes prove config, doctor, status, start, restart, and stop behavior for local-process and service-managed modes without mutating the host production service.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/lifecycle-commands.json",
+            "id": "lifecycle-commands-passed",
+            "kind": "test"
+          },
+          {
+            "criterion": "The verification records exact platform coverage, archive and binary digests, temporary runtime roots, provider response evidence, and any unproved platform or service behavior that must block release.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/evidence-scope.json",
+            "id": "distribution-evidence-honest",
+            "kind": "policy"
+          },
+          {
+            "criterion": "REL-CFG-001: an isolated clean-home install creates validated owner-only sim-one.config, launches from arbitrary cwd without repository .env or shell-only configuration, and leaves the distributed example non-secret.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/rel-cfg-001-clean-install.json",
+            "id": "rel-cfg-001-clean-install",
+            "kind": "test"
+          },
+          {
+            "kind": "test",
+            "id": "independent-public-use",
+            "criterion": "Verify setup and continued use for 100 independent users on 100 different computers without private Gorombo Connect. Separate test doubles, profiles, retries, account and device evidence. Record three independent passes per applicable check with a separate tester on the reconciled build.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/independent-public-use.json"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 2,
+          "timeout_minutes": 45
+        },
+        "executor": {
+          "instructions": "Run the exact isolated packaging, installer, onboarding, command, and service-adapter probes introduced by the implementation plan. Bind their argv commands and expected artifacts before execution. Use temporary HOME and runtime roots; do not install or restart the host production service. Preserve full stdout, stderr, exit status, timing, digests, and output-level health evidence.",
+          "kind": "hybrid",
+          "name": "SIM-ONE packaged onboarding verification adapter"
+        },
+        "goal": "Prove the versioned SIM-ONE release candidate installs with integrity, onboards from a clean user environment, manages its runtime, and launches the finished product without a source checkout before publication.",
+        "id": "verify-onboarding-distribution",
+        "inputs": [
+          {
+            "artifact": "artifact:integrated-change",
+            "name": "integrated change set",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-build",
+            "name": "runtime build",
+            "required": true
+          },
+          {
+            "artifact": "artifact:sim-one-tui-build",
+            "name": "SIM-ONE TUI build",
+            "required": true
+          },
+          {
+            "artifact": "artifact:cli-build",
+            "name": "CLI build",
+            "required": true
+          },
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "artifact:release-package",
+            "name": "versioned release package",
+            "required": true
+          },
+          {
+            "artifact": "decision:d5-canonical-runtime-configuration",
+            "name": "resolved canonical runtime configuration decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-configuration-consolidation-report",
+            "name": "canonical runtime configuration verification report",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:onboarding-distribution-report",
+            "format": "verification-report",
+            "name": "Verify SIM-ONE Onboarding And Distribution"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [
+            "configured model-provider HTTPS endpoint declared by project model cards"
+          ],
+          "read": [
+            "authorized project tree",
+            "artifact:beta-release-contract",
+            "artifact:release-package",
+            "node_modules/",
+            "release-package paths and digests declared by artifact:release-package",
+            "decision:d5-canonical-runtime-configuration",
+            "doc/decisions/d5-canonical-runtime-configuration.md",
+            "artifact:runtime-configuration-consolidation-report"
+          ],
+          "write": [
+            "external:tmp/sim-one-onboarding-test-home",
+            "external:tmp/sim-one-packaged-runtime-root",
+            "isolated service-manager test state"
+          ]
+        },
+        "resources": [
+          "local-runtime-probe",
+          "isolated-packaged-install-probe"
+        ],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Creates only isolated temporary installation, onboarding, runtime, and service-test state.",
+          "level": "reversible",
+          "rollback": "Remove the isolated test roots and regenerate the package from the reviewed commit."
+        },
+        "state": "planned",
+        "tags": [
+          "verification",
+          "onboarding",
+          "packaging",
+          "installer",
+          "cli",
+          "service"
+        ],
+        "title": "Verify SIM-ONE Onboarding And Distribution",
+        "type": "verification"
+      }
+    }
+  ],
+  "invalidate": {
+    "nodes": [
+      "implement-agent-runtime",
+      "implement-product-delivery",
+      "implement-runtime-configuration-consolidation",
+      "verify-http-integration",
+      "pi-verify",
+      "verify-onboarding-distribution"
+    ],
+    "artifacts": [
+      "artifact:agent-runtime-change",
+      "artifact:product-delivery-change",
+      "artifact:runtime-configuration-consolidation-change",
+      "artifact:http-test-report",
+      "artifact:pi-verify",
+      "artifact:onboarding-distribution-report"
+    ]
+  },
+  "approval": null
+}
