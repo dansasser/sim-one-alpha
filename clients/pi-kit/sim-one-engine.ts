@@ -1,5 +1,5 @@
 // Installed in Pi Kit's NestJS backend by the pinned desktop build.
-// Only the backend sees the scoped grant. No model key or gateway owner secret.
+// Only the backend sees the scoped grant. No provider credentials or gateway owner secret.
 import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -28,6 +28,7 @@ interface Receipt {
   receipt: string;
   generation: number;
   state: string;
+  model?: string; // Admission label only. A different card can answer.
 }
 interface Action {
   id: string;
@@ -118,7 +119,7 @@ interface Row {
   summary?: string;
   preview?: string;
   prompt?: { id: string; text: string; continuation?: boolean };
-  assistant?: { id: string; text: string };
+  assistant?: { id: string; text: string; model?: string };
   reason?: string;
 }
 interface History {
@@ -218,6 +219,7 @@ export class SimOneEngine {
       id,
       cwd: this.binding.cwd,
       sessionCwd: this.binding.cwd,
+      // Composer configuration is gateway-wide. Each reply carries its own recorded model.
       harness: { kind: 'sim-one', model },
       title: title || 'SIM-ONE · ' + id.slice(-8),
       createdAt: this.started - i,
@@ -365,7 +367,14 @@ export class SimOneEngine {
               ]
             : []),
           ...(row.assistant
-            ? [{ role: 'assistant', id: 'answer-' + (row.prompt?.id ?? row.assistant.id), content: row.assistant.text }]
+            ? [{
+                role: 'assistant',
+                id: 'answer-' + (row.prompt?.id ?? row.assistant.id),
+                content: row.assistant.text,
+                ...(typeof row.assistant.model === 'string' && row.assistant.model.trim() && {
+                  metadata: { simOneModel: row.assistant.model },
+                }),
+              }]
             : []),
           ...(row.status === 'failed' && row.prompt
             ? [{ role: 'assistant', id: 'error-' + row.prompt.id, content: row.reason || 'Turn failed.' }]

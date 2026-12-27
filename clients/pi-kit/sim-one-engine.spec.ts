@@ -1,6 +1,7 @@
 // Run beside the installed adapter in the pinned Pi Kit backend's Vitest suite.
 import { EventType } from '@ag-ui/client';
 import { EventSchemas } from '@ag-ui/core/schemas';
+import { THREAD_HYDRATION_EVENT, THREAD_HYDRATION_HEADER } from '@pi-kit/protocol';
 import { firstValueFrom, toArray } from 'rxjs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SimOneEngine } from './sim-one-engine';
@@ -46,6 +47,76 @@ function fixture(ownerDecisions = true) {
     ] } } as never).pipe(toArray()));
   return { engine, action, connect, answer, posted, fetch };
 }
+
+it('keeps each reply’s recorded model across a gateway switch, paginated replay and hydration', async () => {
+  const f = fixture(false);
+  let configured = 'Model A';
+  const reply = (id: string, model?: string) => ({
+    status: 'completed', prompt: { id, text: 'Question ' + id }, assistant: { id, text: 'Reply ' + id, model },
+  });
+  f.fetch.mockImplementation(async (url) => {
+    if (url.endsWith('/sessions')) return Response.json({
+      sessions: [{ id: 'primary' }, { id: 'thread' }], permissions: ['send'],
+    });
+    if (url.endsWith('/status')) return Response.json({ model: configured, last: { model: 'Terminal' } });
+    if (url.endsWith('/thread/observe?limit=100')) return Response.json({
+      cursor: 'next', page: { before: 'older' }, exchanges: [reply('b', 'Model B')],
+    });
+    if (url.endsWith('/thread/transcript?limit=100&before=older')) return Response.json({
+      cursor: 'older', page: {}, exchanges: [reply('legacy'), reply('a', 'Model A')],
+    });
+    throw Error('Unexpected request');
+  });
+  const expected = [
+    { role: 'user', id: 'user-legacy', content: 'Question legacy' },
+    { role: 'assistant', id: 'answer-legacy', content: 'Reply legacy' },
+    { role: 'user', id: 'user-a', content: 'Question a' },
+    { role: 'assistant', id: 'answer-a', content: 'Reply a', metadata: { simOneModel: 'Model A' } },
+    { role: 'user', id: 'user-b', content: 'Question b' },
+    { role: 'assistant', id: 'answer-b', content: 'Reply b', metadata: { simOneModel: 'Model B' } },
+  ];
+  expect((await f.engine.rows())[1].harness).toMatchObject({ model: 'Model A' });
+  const events = await f.connect();
+  const snapshot = events.find((event) => event.type === EventType.MESSAGES_SNAPSHOT);
+  expect(EventSchemas.parse(snapshot)).toMatchObject({ messages: expected });
+  expect(snapshot).toEqual({ type: EventType.MESSAGES_SNAPSHOT, messages: expected });
+
+  configured = 'Model C';
+  expect((await f.engine.rows())[1].harness).toMatchObject({ model: 'Model C' });
+  const replay = await firstValueFrom(f.engine.connect({
+    threadId: 'thread', headers: { [THREAD_HYDRATION_HEADER]: '1' },
+  } as never).pipe(toArray()));
+  expect(replay).toContainEqual(expect.objectContaining({
+    type: EventType.CUSTOM, name: THREAD_HYDRATION_EVENT, value: expect.objectContaining({ messages: expected }),
+  }));
+});
+
+it('never credits a preview or final reply to the model on the admission receipt', async () => {
+  for (const model of ['Fallback card', undefined]) {
+    const f = fixture(false);
+    const prompt = { id: 'original', text: 'Read fixture' };
+    const receipt = { receipt: prompt.id, generation: 0, model: 'Admission only' };
+    f.fetch.mockResolvedValueOnce(Response.json({ ...receipt, state: 'running' }))
+      .mockResolvedValueOnce(Response.json({ cursor: 'first', page: {}, exchanges: [
+        { status: 'running', prompt, preview: 'Draft' },
+      ] }))
+      .mockResolvedValueOnce(Response.json({ ...receipt, state: 'completed' }))
+      .mockResolvedValueOnce(Response.json({ cursor: 'last', page: {}, exchanges: [
+        { status: 'completed', prompt, assistant: { id: 'reply', text: 'Done', model } },
+      ] }));
+    const events = await firstValueFrom(f.engine.run({ threadId: 'thread', input: {
+      threadId: 'thread', runId: 'send', messages: [{ role: 'user', content: prompt.text }],
+    } } as never).pipe(toArray()));
+    expect(events.at(-1)?.type).toBe(EventType.RUN_FINISHED);
+    expect(JSON.stringify(events)).not.toContain(receipt.model);
+    const snapshots = events.filter((event) => event.type === EventType.MESSAGES_SNAPSHOT);
+    expect(JSON.stringify(snapshots[0])).not.toContain('simOneModel');
+    expect(snapshots.at(-1)).toEqual({ type: EventType.MESSAGES_SNAPSHOT, messages: [
+      { role: 'user', id: 'user-original', content: prompt.text },
+      { role: 'assistant', id: 'answer-original', content: 'Done', ...(model && { metadata: { simOneModel: model } }) },
+    ] });
+  }
+});
 
 it('recovers one interrupted status read with the original grant and deadline', async () => {
   for (const code of ['ECONNRESET', 'UND_ERR_SOCKET']) {

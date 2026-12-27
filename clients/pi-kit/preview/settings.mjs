@@ -11,9 +11,21 @@ const gatewayKeys = new Set([
   'GITHUB_PERSONAL_ACCESS_TOKEN',
 ]);
 
+export function assertGatewaySelection(primary, status) {
+  if (typeof primary !== 'string' || !primary.trim() || status.modelKey !== primary.trim()) {
+    throw Error('The gateway did not confirm the requested card.');
+  }
+  if (typeof status.model !== 'string' || !status.model.trim()) {
+    throw Error('The gateway did not report a configured model label.');
+  }
+}
+
 export function desktopSettings(staged, owner, { astra = false, override, astraCheck = false } = {}) {
   const primary = astra ? 'connect-brain-astra' : override?.trim();
   const models = primary ? { primary } : { ...staged };
+  if (typeof models.primary !== 'string' || !models.primary.trim()) {
+    throw Error('Choose a model with sim-one models list and sim-one models select KEY, or set SIM_ONE_DESKTOP_MODEL.');
+  }
   const selected = new Set([models.primary, models.backup]);
   const allowed = astraCheck ? new Set() : new Set(gatewayKeys);
   if (selected.has('connect-brain-astra')) {

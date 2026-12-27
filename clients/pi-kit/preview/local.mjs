@@ -22,7 +22,7 @@ import { join, dirname } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseEnv } from 'node:util';
-import { desktopSettings } from './settings.mjs';
+import { assertGatewaySelection, desktopSettings } from './settings.mjs';
 import { readOnceAfterReset } from './connection.mjs';
 
 process.umask(0o077);
@@ -211,13 +211,12 @@ async function run(step, marker) {
   } else if (check) assert.equal(sessions.length, 1);
   assert.deepEqual([...permissions].sort(), [...permissionsForChat].sort());
   const status = await read('/' + id + '/status');
+  if (gatewayCheck || astra) assertGatewaySelection(models.primary, status);
   if (gatewayCheck) {
-    assert.ok(status.model, 'No model selected for the desktop session.');
     assert.equal((await read('/' + id + '/observe?limit=5')).exchanges.length, 0);
-    console.log('Verified desktop gateway and fresh session using', status.model);
+    console.log('Verified a fresh desktop session with the gateway configured for', status.model);
     return;
   }
-  if (astra && !/Astra/.test(status.model)) throw Error('Astra is unavailable for this session.');
   if (!check && !shortcut) {
     console.log('Keep this window open while chatting. Quit SIM-ONE Alpha to end access.');
     console.log('Choose Trust once for this chat folder, then select the SIM-ONE conversation.');

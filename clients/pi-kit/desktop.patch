@@ -388,15 +388,16 @@ index 75a17b9..3f4514d 100644
            properties:
              kind:
 diff --git a/libs/chat/data/src/lib/chat/with-chat-composer-view.ts b/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
-index 732caa5..2d85e87 100644
+index 732caa5..4aa4468 100644
 --- a/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
 +++ b/libs/chat/data/src/lib/chat/with-chat-composer-view.ts
-@@ -201,6 +201,8 @@ export function withChatComposerView<_>() {
+@@ -201,6 +201,9 @@ export function withChatComposerView<_>() {
          ),
          /** The first line of the hint row: what pi is doing and what a change of model or effort waits for. */
          hint: computed(() => {
 +          const bound = localAgentThread()?.harness;
-+          if (bound?.kind === 'sim-one') return ['SIM-ONE', bound.model].filter(Boolean).join(' · ');
++          if (bound?.kind === 'sim-one')
++            return bound.model ? `SIM-ONE · Configured model · ${bound.model}` : 'SIM-ONE';
            if (remoteAgent() && !store.waitingForAnswer())
              return translate('chat.composerToolbar.remoteAcp', { name: agentName() });
            if (localAgentThread())
@@ -591,6 +592,16 @@ diff --git a/apps/backend/src/skills/skill-installer.ts b/apps/backend/src/skill
      await git(temp, ['clone', '--depth=1', '--single-branch', '--no-tags', '--no-checkout', '--', source, repo]);
      let commit = (await git(repo, ['rev-parse', 'HEAD'])).trim();
      if (input.commit && commit !== input.commit) {
+diff --git a/libs/chat/feature-chat/src/lib/transcript.html b/libs/chat/feature-chat/src/lib/transcript.html
+index 7833127..015cf49 100644
+--- a/libs/chat/feature-chat/src/lib/transcript.html
++++ b/libs/chat/feature-chat/src/lib/transcript.html
+@@ -314,2 +314,5 @@
+ <ng-template #assistantBody let-message="message" let-piece="piece" let-loading="loading">
++  @if (chat.localAgentThread()?.harness?.kind === 'sim-one' && message.metadata?.['simOneModel']; as model) {
++    <small class="muted block break-words text-xs">Answered by {{ model }}</small>
++  }
+   <copilot-chat-assistant-message
 diff --git a/libs/chat/feature-chat/src/lib/transcript.ts b/libs/chat/feature-chat/src/lib/transcript.ts
 --- a/libs/chat/feature-chat/src/lib/transcript.ts
 +++ b/libs/chat/feature-chat/src/lib/transcript.ts

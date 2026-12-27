@@ -17,6 +17,8 @@ The script checks out [Pi Kit 1.1.0](https://github.com/Soverius-AI/pi-kit/tree/
 
 ## Follow a live turn
 
+The composer shows the gateway's **Configured model** for all chats. Each completed reply shows **Answered by** when the gateway recorded which card produced it. A fallback can answer instead of the configured card. Switching cards preserves the labels on earlier replies. Draft text and replies without a recorded model have no attribution.
+
 Select **Working** in the transcript to expand the activity panel. Select it again to collapse it. The timer keeps running, and the collapsed row shows the latest public step. After the turn, select **Activity** to review the steps. Pi Kit’s **Show thinking expanded** preference controls the initial state.
 
 The desktop follows the gateway’s grant-scoped Flue observation cursor. It shows public tool stages, coding and research checkpoints, verification and streaming answer text. A **Thinking summary** can appear when the provider explicitly publishes a public summary. The app never displays raw reasoning, tool arguments, or worker transcripts. A short answer can arrive in one update.
@@ -44,8 +46,10 @@ Run `bash clients/pi-kit/preview/launch.sh --check-rename` to verify the sidebar
 
 ## Check a public model configuration without opening a window
 
-After the [Linux source build](../../README.md#build-from-source), use your own
-provider settings. The source default is MiniMax M3 with `OLLAMA_API_KEY`.
+After the [Linux source build](../../README.md#build-from-source), use
+`sim-one models list` and `sim-one models select KEY` to choose a card if
+none is configured. Supply your own provider settings. For example,
+`minimax-m3-cloud` uses `OLLAMA_API_KEY`.
 You can select `kimi-k2-6-runpod` with `RUNPOD_API_KEY` by setting
 `SIM_ONE_DESKTOP_MODEL`. An override selects that card alone. Otherwise the
 desktop keeps the staged primary and any configured backup.
@@ -57,8 +61,9 @@ export SIM_ONE_OWNER_CONFIG="$PWD/sim-one.config"
 bash clients/pi-kit/preview/launch.sh --check-gateway
 ```
 
-This starts an isolated Linux gateway, checks a fresh chat, its grant and
-model label, revokes the grant and removes the test profile. It sends no
+This starts an isolated Linux gateway and checks a fresh chat and its grant.
+It verifies that the gateway reports the exact requested primary card key and a
+display name, revokes the grant and removes the test profile. It sends no
 prompt, so it cannot validate the provider's response or account access.
 No Windows application is needed. To open the interactive Windows preview
 with your own card, follow the setup below and launch without flags.
