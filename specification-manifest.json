@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 99,
-  "context_version": "alpha:owner-model-selection",
+  "graph_version": 100,
+  "context_version": "alpha:public-portability",
   "specification_root": "doc",
   "documents": [
     {

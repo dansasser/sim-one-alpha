@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "mutation_id": "public-portability-handoff",
+  "rationale": "Correct the public distribution requirement. A reference to one hundred computers described portability. It did not establish a participant quota. Separate test interference from product behavior.",
+  "evidence": [
+    "owner-direction:2026-12-27-public-portability",
+    "doc/implementation-lineage.md"
+  ],
+  "expected_graph_version": 99,
+  "expected_graph_checksum": "b702ddab1f6243f76fb36c973c47b7ab008776b0f9925ca2fd212b5d51ce47d4",
+  "new_context_version": "alpha:public-portability",
+  "operations": [
+    {
+      "op": "replace-node",
+      "id": "verify-onboarding-distribution",
+      "value": {
+        "acceptance": [
+          {
+            "criterion": "A pre-publication isolated clean-home probe reads the exact versioned release-candidate archive and checksum manifest, verifies checksums before extraction, installs without a source checkout, and launches the packaged product from an arbitrary working directory.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/package-install.json",
+            "id": "package-install-passed",
+            "kind": "test"
+          },
+          {
+            "criterion": "REL-ONB-001: the packaged sim-one install flow validates configuration, protects secrets, obtains a real model response, and opens the first secure SIM-ONE TUI session with output-level evidence.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/onboarding.json",
+            "id": "packaged-onboarding-passed",
+            "kind": "test"
+          },
+          {
+            "criterion": "REL-OPS-001: isolated command probes prove config, doctor, status, start, restart, and stop behavior for local-process and service-managed modes without mutating the host production service.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/lifecycle-commands.json",
+            "id": "lifecycle-commands-passed",
+            "kind": "test"
+          },
+          {
+            "criterion": "The verification records exact platform coverage, archive and binary digests, temporary runtime roots, provider response evidence, and any unproved platform or service behavior that must block release.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/evidence-scope.json",
+            "id": "distribution-evidence-honest",
+            "kind": "policy"
+          },
+          {
+            "criterion": "REL-CFG-001: an isolated clean-home install creates validated owner-only sim-one.config, launches from arbitrary cwd without repository .env or shell-only configuration, and leaves the distributed example non-secret.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/rel-cfg-001-clean-install.json",
+            "id": "rel-cfg-001-clean-install",
+            "kind": "test"
+          },
+          {
+            "criterion": "Verify clean installation, first use and continued use on supported systems with the owner's chosen model card and access. Check for dependencies on the developer's computer, local paths, credentials, network or private Gorombo Connect. No participant or machine count is required. Isolate test workloads, record resource interference and keep three independent passes per applicable check by a separate tester on the reconciled build.",
+            "evidence": "runtime:evidence/verify-onboarding-distribution/independent-public-use.json",
+            "id": "independent-public-use",
+            "kind": "test"
+          }
+        ],
+        "execution": {
+          "completion_condition": "Every acceptance criterion has durable, independently inspectable evidence.",
+          "max_attempts": 2,
+          "timeout_minutes": 45
+        },
+        "executor": {
+          "instructions": "Run the exact isolated packaging, installer, onboarding, command, and service-adapter probes introduced by the implementation plan. Bind their argv commands and expected artifacts before execution. Use temporary HOME and runtime roots; do not install or restart the host production service. Preserve full stdout, stderr, exit status, timing, digests, and output-level health evidence.",
+          "kind": "hybrid",
+          "name": "SIM-ONE packaged onboarding verification adapter"
+        },
+        "goal": "Prove the versioned SIM-ONE release candidate installs with integrity, onboards from a clean user environment, manages its runtime, and launches the finished product without a source checkout before publication.",
+        "id": "verify-onboarding-distribution",
+        "inputs": [
+          {
+            "artifact": "artifact:integrated-change",
+            "name": "integrated change set",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-build",
+            "name": "runtime build",
+            "required": true
+          },
+          {
+            "artifact": "artifact:sim-one-tui-build",
+            "name": "SIM-ONE TUI build",
+            "required": true
+          },
+          {
+            "artifact": "artifact:cli-build",
+            "name": "CLI build",
+            "required": true
+          },
+          {
+            "artifact": "artifact:beta-release-contract",
+            "name": "0.1.0 Beta release contract approval",
+            "required": true
+          },
+          {
+            "artifact": "artifact:release-package",
+            "name": "versioned release package",
+            "required": true
+          },
+          {
+            "artifact": "decision:d5-canonical-runtime-configuration",
+            "name": "resolved canonical runtime configuration decision",
+            "required": true
+          },
+          {
+            "artifact": "artifact:runtime-configuration-consolidation-report",
+            "name": "canonical runtime configuration verification report",
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "artifact": "artifact:onboarding-distribution-report",
+            "format": "verification-report",
+            "name": "Verify SIM-ONE Onboarding And Distribution"
+          }
+        ],
+        "permissions": {
+          "destructive": false,
+          "external": [
+            "configured model-provider HTTPS endpoint declared by project model cards"
+          ],
+          "read": [
+            "authorized project tree",
+            "artifact:beta-release-contract",
+            "artifact:release-package",
+            "node_modules/",
+            "release-package paths and digests declared by artifact:release-package",
+            "decision:d5-canonical-runtime-configuration",
+            "doc/decisions/d5-canonical-runtime-configuration.md",
+            "artifact:runtime-configuration-consolidation-report"
+          ],
+          "write": [
+            "external:tmp/sim-one-onboarding-test-home",
+            "external:tmp/sim-one-packaged-runtime-root",
+            "isolated service-manager test state"
+          ]
+        },
+        "resources": [
+          "local-runtime-probe",
+          "isolated-packaged-install-probe"
+        ],
+        "side_effects": {
+          "approval_required": false,
+          "description": "Creates only isolated temporary installation, onboarding, runtime, and service-test state.",
+          "level": "reversible",
+          "rollback": "Remove the isolated test roots and regenerate the package from the reviewed commit."
+        },
+        "state": "planned",
+        "tags": [
+          "verification",
+          "onboarding",
+          "packaging",
+          "installer",
+          "cli",
+          "service"
+        ],
+        "title": "Verify SIM-ONE Onboarding And Distribution",
+        "type": "verification"
+      }
+    }
+  ],
+  "invalidate": {
+    "nodes": [
+      "verify-onboarding-distribution"
+    ],
+    "artifacts": [
+      "artifact:onboarding-distribution-report"
+    ]
+  },
+  "approval": null
+}

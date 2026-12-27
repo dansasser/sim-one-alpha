@@ -12848,7 +12848,7 @@
     "baseline-context"
   ],
   "graph_id": "sim-one-alpha-lifecycle",
-  "graph_version": 99,
+  "graph_version": 100,
   "nodes": [
     {
       "acceptance": [
@@ -16672,7 +16672,7 @@
           "kind": "test"
         },
         {
-          "criterion": "Verify setup and continued use for 100 independent users on 100 different computers without private Gorombo Connect. Separate test doubles, profiles, retries, account and device evidence. Record three independent passes per applicable check with a separate tester on the reconciled build.",
+          "criterion": "Verify clean installation, first use and continued use on supported systems with the owner's chosen model card and access. Check for dependencies on the developer's computer, local paths, credentials, network or private Gorombo Connect. No participant or machine count is required. Isolate test workloads, record resource interference and keep three independent passes per applicable check by a separate tester on the reconciled build.",
           "evidence": "runtime:evidence/verify-onboarding-distribution/independent-public-use.json",
           "id": "independent-public-use",
           "kind": "test"
@@ -27750,7 +27750,7 @@
     }
   ],
   "project": {
-    "context_version": "alpha:owner-model-selection",
+    "context_version": "alpha:public-portability",
     "instructions": [
       "AGENTS.md",
       "src/AGENTS.md",

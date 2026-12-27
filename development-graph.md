@@ -1,4 +1,4 @@
-<!-- development-graph-sha256: b702ddab1f6243f76fb36c973c47b7ab008776b0f9925ca2fd212b5d51ce47d4 -->
+<!-- development-graph-sha256: bd6d0c8b8d83c844159867726a7ec7d830266d307be4caaefffc6f604fa0bd8e -->
 <!-- Generated from canonical JSON. Do not edit by hand. -->
 # SIM-ONE Alpha Development Lifecycle
 
@@ -9,16 +9,16 @@ Govern future SIM-ONE Alpha changes from an authorized request through grounded 
 | Field | Value |
 |---|---|
 | Graph ID | `sim-one-alpha-lifecycle` |
-| Graph version | `99` |
+| Graph version | `100` |
 | Schema version | `1` |
 | Status | `validated` |
 | Project | sim-one-alpha |
 | Project root | `.` |
-| Context version | `alpha:owner-model-selection` |
+| Context version | `alpha:public-portability` |
 | Templates | discovery-to-delivery, parallel-fanout-fanin, human-gate, bounded-feedback, rollback-observation, specification-to-delivery |
 | Entry nodes | baseline-context |
 | Terminal nodes | closeout-release |
-| Canonical checksum | `b702ddab1f6243f76fb36c973c47b7ab008776b0f9925ca2fd212b5d51ce47d4` |
+| Canonical checksum | `bd6d0c8b8d83c844159867726a7ec7d830266d307be4caaefffc6f604fa0bd8e` |
 
 ## Flow
 
@@ -2952,7 +2952,7 @@ flowchart TD
   - `lifecycle-commands-passed` (test): REL-OPS-001: isolated command probes prove config, doctor, status, start, restart, and stop behavior for local-process and service-managed modes without mutating the host production service. Evidence: `runtime:evidence/verify-onboarding-distribution/lifecycle-commands.json`
   - `distribution-evidence-honest` (policy): The verification records exact platform coverage, archive and binary digests, temporary runtime roots, provider response evidence, and any unproved platform or service behavior that must block release. Evidence: `runtime:evidence/verify-onboarding-distribution/evidence-scope.json`
   - `rel-cfg-001-clean-install` (test): REL-CFG-001: an isolated clean-home install creates validated owner-only sim-one.config, launches from arbitrary cwd without repository .env or shell-only configuration, and leaves the distributed example non-secret. Evidence: `runtime:evidence/verify-onboarding-distribution/rel-cfg-001-clean-install.json`
-  - `independent-public-use` (test): Verify setup and continued use for 100 independent users on 100 different computers without private Gorombo Connect. Separate test doubles, profiles, retries, account and device evidence. Record three independent passes per applicable check with a separate tester on the reconciled build. Evidence: `runtime:evidence/verify-onboarding-distribution/independent-public-use.json`
+  - `independent-public-use` (test): Verify clean installation, first use and continued use on supported systems with the owner's chosen model card and access. Check for dependencies on the developer's computer, local paths, credentials, network or private Gorombo Connect. No participant or machine count is required. Isolate test workloads, record resource interference and keep three independent passes per applicable check by a separate tester on the reconciled build. Evidence: `runtime:evidence/verify-onboarding-distribution/independent-public-use.json`
 
 ### `verify-tui-e2e` — Verify Gateway And CLI Smoke
 
