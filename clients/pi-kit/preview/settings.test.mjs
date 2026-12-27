@@ -5,6 +5,23 @@ import { join, resolve } from 'node:path';
 import { assertGatewaySelection, desktopSettings, gatewayCodexHome } from './settings.mjs';
 
 const seed = { primary: 'minimax-m3-cloud' };
+for (const role of ['primary', 'backup']) {
+  test('preview recognizes a padded installed Codex ' + role + ' without changing the staged selection', () => {
+    const padded = ' \tinstalled-codex-astra  ';
+    const staged = Object.freeze({ ...seed, [role]: padded });
+    const home = resolve('gateway owner');
+    const profile = join(home, 'owner profile');
+    const { models, settings } = desktopSettings(staged, { CODEX_HOME: profile });
+    assert.equal(models[role], 'installed-codex-astra');
+    assert.equal(staged[role], padded);
+    assert.deepEqual(settings, []);
+    assert.deepEqual(gatewayCodexHome(models, home, profile), { CODEX_HOME: profile });
+    assert.deepEqual(gatewayCodexHome(staged, home), { CODEX_HOME: join(home, '.codex') });
+    const override = desktopSettings(staged, {}, { override: seed.primary });
+    assert.deepEqual(gatewayCodexHome(override.models, home, profile), {});
+  });
+}
+
 test('preview keeps the selected CLI profile separate from isolated gateway storage', () => {
   const home = resolve('gateway owner');
   const primary = 'installed-codex-astra';

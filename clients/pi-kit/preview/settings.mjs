@@ -13,10 +13,20 @@ const gatewayKeys = new Set([
   'GITHUB_PERSONAL_ACCESS_TOKEN',
 ]);
 
+// Match the gateway config reader without modifying the owner's staged keys.
+function normalizedModels(staged) {
+  const models = { ...staged };
+  for (const role of ['primary', 'backup']) {
+    if (typeof models[role] === 'string') models[role] = models[role].trim();
+  }
+  return models;
+}
+
 // The preview replaces HOME with a private session directory. Let an
 // explicitly selected local CLI find its own profile without copying it.
 export function gatewayCodexHome(models, home, codexHome) {
-  if (![models.primary, models.backup].includes('installed-codex-astra')) return {};
+  const { primary, backup } = normalizedModels(models);
+  if (![primary, backup].includes('installed-codex-astra')) return {};
   return { CODEX_HOME: codexHome?.trim() ? resolve(codexHome) : join(home, '.codex') };
 }
 
@@ -31,8 +41,8 @@ export function assertGatewaySelection(primary, status) {
 
 export function desktopSettings(staged, owner, { astra = false, override, astraCheck = false } = {}) {
   const primary = astra ? 'connect-brain-astra' : override?.trim();
-  const models = primary ? { primary } : { ...staged };
-  if (typeof models.primary !== 'string' || !models.primary.trim()) {
+  const models = primary ? { primary } : normalizedModels(staged);
+  if (typeof models.primary !== 'string' || !models.primary) {
     throw Error('Choose a model with sim-one models list and sim-one models select KEY, or set SIM_ONE_DESKTOP_MODEL.');
   }
   const selected = new Set([models.primary, models.backup]);
