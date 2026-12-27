@@ -298,7 +298,8 @@ struct ServerLogDrain {
 
 impl ServerLogDrain {
     fn attach(&mut self, output: impl Write + Send + 'static) -> Result<PipeWriter, String> {
-        let (reader, boundary) = pipe().map_err(|e| format!("Cannot open gateway log pipe: {e}"))?;
+        let (reader, boundary) =
+            pipe().map_err(|e| format!("Cannot open gateway log pipe: {e}"))?;
         let child = boundary
             .try_clone()
             .map_err(|e| format!("Cannot share gateway log pipe: {e}"))?;
