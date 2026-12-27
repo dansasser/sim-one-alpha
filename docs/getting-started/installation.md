@@ -5,7 +5,9 @@
 Install in a Linux terminal on **Ubuntu 24.04 x86-64**, including Ubuntu
 under WSL2. Keep the runtime on the Linux filesystem. Allow 3 GB of free
 space for a fresh install. Node.js, the terminal UI, the memory engine and
-the embedding model are bundled. You supply your own model credentials.
+the embedding model are bundled. Each user needs access to a supported
+chat model and their own provider key. Gorombo Connect is private and
+is unnecessary for the setup below.
 
 ```bash
 sudo apt-get update
@@ -29,12 +31,44 @@ as your normal user in a fresh directory.
 )
 ```
 
-The installer verifies the archive before extracting it. Open
-`~/.gorombo/sim-one.config` in your editor and fill in the existing
-`GOROMBO_BRAIN_API_KEY=` line with your Connect Brain key. Keep this file
-private. For a different provider, change `models.primary` in
-`~/.gorombo/gorombo.config.json` and supply the matching
-[model credentials](../../README.md#select-models). Only the selected model needs a key.
+The installer verifies the archive before extracting it. It checks gateway
+startup before you configure a provider. A successful install alone does
+not establish that a model can answer.
+
+### Configure your chat provider
+
+The published `0.1.0-alpha.1` installer selects a private card and prints
+a Connect Brain key prompt. **Change the model before first launch.**
+In `~/.gorombo/gorombo.config.json`, replace just the `models` object
+with the following, preserving the other settings and the comma between
+JSON fields.
+
+```json
+{
+  "primary": "minimax-m3-cloud"
+}
+```
+
+The source tree and the unreleased `0.1.0-alpha.2` installer already
+use this selection on fresh installs. Upgrades keep your previous choice.
+
+Open `~/.gorombo/sim-one.config` in an editor and fill in the existing
+`OLLAMA_API_KEY=` line with your own Ollama Cloud key. Your account needs
+access to `minimax-m3`. Leave the other credentials blank. Keep the file
+private with mode `0600`. The gateway reads this file at launch and
+ignores provider keys exported in your shell.
+
+For another [included chat card](../../README.md#select-models), use its
+key for `models.primary` and fill in its matching settings. For example,
+`kimi-k2-6-runpod` uses `RUNPOD_API_KEY`. To use an alternate compatible
+service, set the selected card's base URL (`OLLAMA_CLOUD_BASE_URL` or
+`RUNPOD_CHAT_BASE_URL`) to its trusted OpenAI-compatible API root including
+`/v1`. The service must accept the card's model ID and support streaming
+and tool calls. This setting sends your credentials and prompts to that
+service. Omit `models.backup` unless you also have credentials for the
+second card. A backup selection does not enable automatic failover.
+
+### Verify a conversation
 
 ```bash
 export PATH="$HOME/.gorombo:$PATH"
@@ -42,8 +76,10 @@ sim-one
 ```
 
 The PATH change lasts for this shell. You can always run
-`~/.gorombo/sim-one` directly. Wait for **agent: ready**, then try one of
-these requests in the terminal.
+`~/.gorombo/sim-one` directly. Wait for a greeting, send a short prompt
+such as “What is 7 plus 5?” and check the answer. If a provider key is
+missing, check the selected card and its matching key in the two files
+above, then restart. You can also try the following tasks.
 
 - **Research** — “Check local knowledge first. Research Titan’s orbital period, open the source page and cite the passage you used.”
 - **Code** — Put a scratch project in `~/.gorombo/workspace/`, then ask “Ask the coding worker to inspect this project and identify its test command. Don’t change any files.”
@@ -71,8 +107,8 @@ installer, archive and checksums from the same release into an empty
 directory. Run `sha256sum --check SHA256SUMS` there, then
 `sh sim-one.sh --offline .`. The installer also checks the archive against
 the digest built into the verified script. Offline installation still
-requires the host packages above. Astra and web research require network
-access.
+requires the host packages above. Cloud chat and web research require
+network access.
 
 To remove the application, exit and stop the gateway, then move the entire
 runtime directory to a private backup location. Remove any PATH entry you
@@ -161,11 +197,13 @@ cp sim-one.config.example sim-one.config
 chmod 600 sim-one.config
 ```
 
-Fill in the provider and integration values required by the selected model and
-enabled connectors, then build:
+Set `OLLAMA_API_KEY` in the checkout's `sim-one.config` for the default
+card. For another provider, follow [the same model and key pairing](#configure-your-chat-provider)
+using `src/core/config/gorombo.config.json` as the JSON seed. Configure
+credentials only for the integrations you enable, then build the product.
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm fetch-embedding-model
 pnpm run wasm:build
 pnpm run build

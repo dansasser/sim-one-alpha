@@ -128,14 +128,14 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
   }),
 
   define('OLLAMA_API_KEY', 'ollama-cloud', 'secret', 'Primary Ollama Cloud credential.', {
-    requiredWhen: 'An Ollama Cloud model or web search is selected',
+    requiredWhen: 'An Ollama Cloud model or Ollama search is selected and OLLAMA_CLOUD_API_KEY is unset',
   }),
   define(
     'OLLAMA_CLOUD_API_KEY',
     'ollama-cloud',
     'secret',
     'Compatibility credential used when OLLAMA_API_KEY is unset.',
-    { requiredWhen: 'An Ollama Cloud model is selected and OLLAMA_API_KEY is unset' },
+    { requiredWhen: 'An Ollama Cloud model or Ollama search is selected and OLLAMA_API_KEY is unset' },
   ),
   define('OLLAMA_CLOUD_BASE_URL', 'ollama-cloud', 'url', 'OpenAI-compatible Ollama Cloud base URL.', {
     defaultDescription: 'https://ollama.com/v1',
@@ -156,14 +156,14 @@ export const runtimeEnvironmentDefinitions: readonly RuntimeEnvironmentDefinitio
     requiredWhen: 'The Connect Brain card is selected',
   }),
   define('GOROMBO_BRAIN_BASE_URL', 'gorombo-brain', 'url', 'OpenAI-compatible Connect Brain base URL.', {
-    defaultDescription: 'https://connect.gorombo.com/brain/v1',
+    defaultDescription: 'Private operator route for Connect Brain',
   }),
 
   define('GOROMBO_CONNECT_API_KEY', 'gorombo-connect', 'secret', 'Gorombo Connect API credential.', {
     requiredWhen: 'A Gorombo Connect model card is selected',
   }),
   define('GOROMBO_CONNECT_BASE_URL', 'gorombo-connect', 'url', 'OpenAI-compatible Gorombo Connect base URL.', {
-    defaultDescription: 'https://connect.gorombo.com/qwen/v1',
+    defaultDescription: 'Private operator route for Gorombo Connect',
   }),
 
   define('GOROMBO_WEB_SEARCH_PROVIDER', 'web-search', 'enum', 'Default web-search provider.', {

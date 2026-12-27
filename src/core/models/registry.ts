@@ -63,7 +63,8 @@ export function createModelRegistry(
 }
 
 export function selectModelCardForRole(registry: ModelRegistry, role: ModelRole): AgentModelCard {
-  const card = registry.cards.find((candidate) => candidate.roles.includes(role));
+  const candidates = role === 'embedding' ? registry.cards : registry.modelCandidates;
+  const card = candidates.find((candidate) => candidate.roles.includes(role));
   if (!card) {
     throw new Error(`No model card is configured for role: ${role}`);
   }
@@ -127,10 +128,14 @@ function resolveConfiguredModelCard(
 ): AgentModelCard {
   const card = byKey.get(modelKey);
   if (!card) {
+    const publicChatCards = [...byKey.values()].filter(candidate =>
+      candidate.roles.includes('agentic-chat') &&
+      candidate.providerId !== goromboBrainProviderId &&
+      candidate.providerId !== goromboConnectProviderId,
+    );
     throw new Error(
-      `No model card named "${modelKey}" is configured for ${configField}. Use one of: ${[
-        ...byKey.keys(),
-      ].join(', ')}`,
+      `No model card named "${modelKey}" is configured for ${configField}. ` +
+        `Available chat cards include ${publicChatCards.map(candidate => candidate.key).join(', ')}.`,
     );
   }
 
@@ -149,7 +154,7 @@ function assertNoModelChoiceEnv(env: Record<string, unknown>): void {
   if (deprecated.length) {
     throw new Error(
       `${deprecated.join(', ')} ${deprecated.length === 1 ? 'is' : 'are'} no longer supported. ` +
-        'Choose model card keys in the shipped gorombo.config.json runtime config and keep only secrets in .env.',
+        'Choose model card keys in gorombo.config.json and keep provider credentials in sim-one.config.',
     );
   }
 }

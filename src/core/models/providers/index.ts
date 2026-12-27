@@ -6,6 +6,8 @@ import { registerOllamaLocalProvider } from '../../../core/models/providers/olla
 import { registerRunpodProvider } from '../../../core/models/providers/runpod/index.js';
 
 export function configureModelProviders(env: Record<string, unknown> = process.env): void {
+  // Registration does no network I/O. Keep each credentialed transport available
+  // when the owner explicitly switches cards between turns in the same session.
   registerOllamaCloudProvider(env);
   registerCodexBrainProvider(env);
   registerGoromboBrainProvider(env);
