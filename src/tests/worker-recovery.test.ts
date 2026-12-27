@@ -132,6 +132,47 @@ test('report_blocked preserves actionable PR evidence across a list call and rel
   assert.deepEqual(await reload.run.finish(), outcomes[0]);
 });
 
+test('a repository-only read and a later list preserve the last verified PR details', async () => {
+  const { run, goalTool, outcomes } = delegated();
+  const read = (name: string, payload: object) => runToolDirect(run.wrap(defineTool({
+    name, description: 'inspect', run: () => JSON.stringify({ actions: [{ payload }] }),
+  })), {});
+  await read('coding_github_read_context', { available: true, pullRequest: { number: 102 } });
+  await read('coding_github_verify_pr', { available: true, verified: true,
+    pullRequest: { number: 102, headRefOid: 'a'.repeat(40) } });
+  await read('coding_github_read_context', { available: true, repository: { name: 'private-name' } });
+  await read('coding_github_list_prs', { pullRequests: [{ number: 105 }] });
+  const result = await runToolForText(goalTool('report_blocked'), { reason: 'Missing viewerPermission or diff.' });
+  assert.equal(outcomes[0].status, 'blocked');
+  assert.match(result, /PR #102.*repository permissions.*authorize a checkout.*diff/);
+  assert.doesNotMatch(result, /head commit|access problem|#105|private-name/);
+});
+
+test('an empty checkout uses the clone preflight even if the worker tries to list a missing destination', async t => {
+  const { workspaceRoot, root, env } = fixture(t);
+  const worker = createCodingWorkerComposition({ workspaceRoot, env,
+    approvalEvent: () => 'original', approvalDelivery: () => '10203040-5020-4410-8212-abcdef012345' });
+  const { run, goalTool, outcomes, record } = delegated(workspaceRoot);
+  await runToolDirect(goalTool('update_plan'), { revision: 0, goal: 'Checkout PR', nodes: [
+    { ...checkoutStep, status: 'running' },
+  ] });
+  const tool = (name: string) => run.wrap(worker.tools.find(item => item.name === name)!);
+  await runToolDirect(tool('coding_repo_discover'), {});
+  let shells = 0;
+  const shell = run.wrap(defineTool({ name: 'coding_shell_run', description: 'probe',
+    run() { shells++; throw Object.assign(new Error('missing'), { code: 'ENOENT' }); } }));
+  const hint = await runToolForText(shell, { command: 'ls -ld repos repos/private-name' });
+  assert.match(hint, /No shell command ran.*coding_repo_clone/);
+  assert.equal(shells, 0);
+  assert.equal(outcomes.length, 0);
+  const clone = tool('coding_repo_clone');
+  await Promise.all([runToolDirect(clone, cloneData), runToolDirect(clone, cloneData)]);
+  assert.equal(outcomes.length, 1);
+  assert.equal(outcomes[0].status, 'awaiting_approval');
+  assert.equal((await createFileCodingApprovalService(join(root, 'approvals')).listRecords()).length, 1);
+  assert.doesNotMatch(JSON.stringify(await record()), /private-name/);
+});
+
 test('a blocker cannot replace an observed failure with a model success claim or invent missing PR fields', async () => {
   for (const available of [true, false]) {
     const { run, goalTool, outcomes } = delegated();

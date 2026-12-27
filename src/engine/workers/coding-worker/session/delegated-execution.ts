@@ -6,6 +6,7 @@ import type { WorkerProgress } from '../../worker-progress.js';
 import { createCodingWorkerEvent, type CodingWorkerEvent } from '../events/coding-worker-events.js';
 import type { GoalGraphRunContext } from '../goal-graph/goal-graph-context.js';
 import { GOAL_NO_PROGRESS_LIMIT } from '../goal-graph/loop-brain.js';
+import { checkoutStep } from './approval-checkpoint.js';
 
 export interface CodingDisposition {
   taskId: string;
@@ -48,9 +49,10 @@ function blockedGuidance(reason: string, events: CodingWorkerEvent[]): string {
   const latest = events.findLast(event => event.type === 'coding.error' ||
     event.type === 'coding.action.completed' && event.action !== 'update_plan');
   if (latest?.type === 'coding.error' && latest.summary) return latest.summary;
-  if (/\b(?:PR|pull request|github|permission|head|oid|sha|source|diff|checkout)\b/i.test(reason)) {
-    const read = events.findLast(event =>
-      event.action === 'coding_github_read_context' || event.action === 'coding_github_verify_pr');
+  if (/\b(?:PR|pull request|github|permissions?|viewerPermission|access|head|oid|sha|source|diff|checkout)\b/i.test(reason)) {
+    // A later repository-only read has no PR evidence. Preserve the last relevant result.
+    const read = events.findLast(event => event.summary &&
+      (event.action === 'coding_github_read_context' || event.action === 'coding_github_verify_pr'));
     if (read?.summary) {
       return read.summary + (read.type === 'coding.error' ? '' :
         ' To inspect the changes at the PR head, authorize a checkout or provide the diff.');
@@ -203,14 +205,25 @@ export class DelegatedCodingRun {
             (tool.name === 'coding_github_request_approval' && data.actionType === 'repo.clone');
           const blocker = tool.name === 'report_blocked' && typeof data.reason === 'string'
             ? blockedGuidance(data.reason, (await store.get(taskId))?.events ?? []) : undefined;
+          // The destination may not exist yet. The clone tool owns its preflight and approval.
+          const running = tool.name === 'coding_shell_run'
+            ? (await store.get(taskId))?.goalGraph?.graph.nodes.filter(node => node.status === 'running') : undefined;
+          const checkoutOnly = running?.length === 1 && running[0].id === checkoutStep.id &&
+            running[0].title === checkoutStep.title;
           let result;
           let observation;
           let error: unknown;
           try {
-            result = await tool.run(clone ? { ...ctx, data: {
-              ...data, taskId, pullRequestNumber: this.pullRequestNumber ?? data.pullRequestNumber,
-            } } : blocker ? { ...ctx, data: { ...data, reason: blocker } } : ctx);
-            observation = inspect(tool.name, result);
+            if (checkoutOnly) {
+              const summary = 'No shell command ran. Use coding_repo_clone once for the requested checkout. It validates the destination and requests approval.';
+              result = { output: { blocked: true, reason: summary } };
+              observation = { failed: true, summary };
+            } else {
+              result = await tool.run(clone ? { ...ctx, data: {
+                ...data, taskId, pullRequestNumber: this.pullRequestNumber ?? data.pullRequestNumber,
+              } } : blocker ? { ...ctx, data: { ...data, reason: blocker } } : ctx);
+              observation = inspect(tool.name, result);
+            }
           } catch (caught) {
             error = caught;
             const enoent = object(caught).code === 'ENOENT';
@@ -241,7 +254,7 @@ export class DelegatedCodingRun {
           await store.upsert({ ...record, updatedAt: new Date().toISOString() });
           if (ctx.signal?.aborted) await this.stop('failed', interrupted);
           else if (observation.pending) await this.stop('awaiting_approval', observation.summary, observation.pending);
-          else if (tool.name === 'coding_shell_run' && observation.failed) await this.stop('failed', observation.summary!);
+          else if (tool.name === 'coding_shell_run' && observation.failed && !checkoutOnly) await this.stop('failed', observation.summary!);
           else if (record.goalGraph?.loop.phase === 'stuck') await this.stop('blocked', this.lastFailure ?? noEvidence);
           else if (this.streak > GOAL_NO_PROGRESS_LIMIT) {
             await this.stop('blocked', this.lastFailure ?? 'Repeated coding tools returned unchanged results. Check the target and remaining work.');
