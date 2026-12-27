@@ -60,6 +60,14 @@ const classifiedNonOwnerKeys = new Set([
   'TELEGRAM_API_BASE',
 ]);
 
+test('the supported owner inventory matches the canonical example in both directions', () => {
+  const inventory = readFileSync(resolve('doc/runtime-configuration-inventory.md'), 'utf8');
+  const section = inventory.split('## Supported User Configuration')[1].split('\n## ')[0];
+  const listed = [...section.matchAll(/`([A-Z][A-Z0-9_]+)`/g)].map(match => match[1]);
+  const keys = Object.keys(parseEnv(readFileSync(resolve('sim-one.config.example'), 'utf8')));
+  assert.deepEqual(listed.sort(), keys.sort());
+});
+
 test('production configuration keys are registered and represented in the canonical example', () => {
   const registered = new Set(
     Object.keys(

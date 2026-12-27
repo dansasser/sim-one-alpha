@@ -486,10 +486,11 @@ do not fall back into a surrounding source checkout.
 
 ### Apply Changes
 
-Configuration is loaded when the gateway starts. After changing a file or
-secret, restart the gateway through the process or service manager that launched
-it, then open `sim-one` and verify an end-to-end response. The packaged
-`restart` and `doctor` commands are not available in the pre-release CLI.
+Change a card between settled turns. The next turn reads the new selection.
+After changing credentials, provider endpoints or other startup settings,
+restart the gateway through the process or service manager that launched it.
+Then open `sim-one` and verify a response. The pre-release CLI has no
+`restart` or `doctor` command.
 
 Startup fails closed for invalid JSON, unsupported configuration versions, invalid gateway values, unknown model-card keys, duplicate primary/backup selection, or missing credentials for a selected model.
 

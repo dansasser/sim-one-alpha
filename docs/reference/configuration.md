@@ -22,10 +22,10 @@ runtime root.
 
 ## Applying Configuration
 
-The pre-release CLI does not include an owner-facing onboarding command yet.
-Edit non-secret JSON and the owner configuration directly, then restart the
-gateway through the process or service manager that launched it. The gateway
-loads both files at startup.
+Use `sim-one models list` and `sim-one models select KEY` in the local alpha.2
+build. The gateway reads the card selection on the next turn after the
+current task settles. Restart the gateway through its launcher when you
+change credentials, endpoints or other startup settings.
 
 `sim-one.config` is authoritative for every registered environment-style key.
 The bootstrap clears inherited values for those keys before loading the file,
@@ -96,16 +96,17 @@ capability fields.
 
 ## Models
 
-The public default is MiniMax M3 with one Ollama Cloud key. Gorombo Connect
-is private. If upgrading an installation that still selects Astra, set
-`models.primary` to a card in the table below and remove any unused backup
-before restarting. Existing installations keep their settings on upgrade.
+New alpha.2 packages have `models.primary` set to `null` until the owner
+selects a card. The MiniMax selection above is a source example. An upgrade
+preserves the existing selection. The published alpha.1 package selected
+private Gorombo Connect. If you do not have access, switch cards and clear
+any unused backup with `sim-one models select KEY --clear-backup` after
+upgrading.
 
-`models.primary` is required. `models.backup` is optional and must select a
-different model card. The registry validates both selected cards and their
-credentials at startup. The backup card is currently configuration metadata;
-the runtime does not automatically fail over to it when the primary model
-fails.
+The gateway requires a chat card to answer. An optional `models.backup`
+must be a different chat card. The registry checks both cards and the
+settings they require. A backup does not trigger automatic failover.
+Installed Codex checks its own account and model at request time.
 
 | Model card | Required credentials |
 | --- | --- |
@@ -115,6 +116,9 @@ fails.
 | `kimi-k2.7-code-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `kimi-k2-6-runpod` | `RUNPOD_API_KEY` |
 | `codex-brain` | `CODEX_BRAIN_LOCAL_API_URL` and `CODEX_BRAIN_LOCAL_API_KEY` |
+| `installed-codex-astra` | [Installed Codex](../architecture/installed-codex.md) with owner sign-in and GPT-6.3 Astra entitlement |
+| `connect-brain-astra` | Private Gorombo Connect access with `GOROMBO_BRAIN_API_KEY` and optional `GOROMBO_BRAIN_BASE_URL` |
+| `qwen4-35b-a3b-512k-gorombo-connect` | Private Gorombo Connect access with `GOROMBO_CONNECT_API_KEY` and optional `GOROMBO_CONNECT_BASE_URL` |
 
 Ollama Cloud defaults to `https://ollama.com/v1`.
 RunPod chat defaults to
@@ -352,8 +356,8 @@ normal capability management rather than editing the configuration array.
 
 ## Validation
 
-After changes, restart the gateway through its launcher and verify an
-end-to-end terminal response.
+After a card change, check the next terminal reply in the same session.
+For startup settings, restart through the launcher before this check.
 
 See [Troubleshooting](../operations/troubleshooting.md) when configuration or
 credential validation fails.

@@ -45,6 +45,11 @@ preserve the existing primary, optional backup and credentials. After a
 turn finishes you can run the selection command again. Restart the gateway
 if you change credentials or endpoints.
 
+For the optional [installed Codex card](../architecture/installed-codex.md),
+choose `installed-codex-astra` in an alpha.2 build. The Linux gateway
+user must have a compatible Codex CLI on PATH and their own access to
+hosted GPT-6.3 Astra. Codex manages its own login.
+
 The published `0.1.0-alpha.1` installer selects a private card and prints
 a Connect Brain key prompt. **Change the model before first launch.**
 In `~/.gorombo/gorombo.config.json`, replace just the `models` object
