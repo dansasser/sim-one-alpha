@@ -20,7 +20,7 @@ const replacement = { path: 'one.txt', content: 'replacement' };
 const identity = { id: 'trusted-operator', roles: ['operator'] };
 
 async function fixture(t: TestContext, durable = false) {
-  const parent = mkdtempSync(join(tmpdir(), 'file-approval-'));
+  const parent = mkdtempSync(join(tmpdir(), 'models-file-approval-'));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
   const root = join(parent, '.gorombo');
   const workspaceRoot = join(root, 'workspace');
@@ -58,7 +58,13 @@ test('file edit requires a trusted run and service even if model data asserts pe
 
 test('file edit decisions are bound to the original task, event, session, contents and operation', async t => {
   const f = await fixture(t);
-  const data = { ...replacement, taskId: 'model', eventId: 'model', sessionId: 'model' };
+  const original = 'fixture-before-18ace3';
+  const data = {
+    path: 'one.txt', content: 'fixture-after-a054e8',
+    taskId: 'fixture-untrusted-task-1e84', eventId: 'fixture-untrusted-event-a2c1',
+    sessionId: 'fixture-untrusted-session-9b36',
+  };
+  writeFileSync(f.path(data.path), original);
   const first = await f.run(write, data);
   assert.equal(first.evaluation.status, 'pending');
   assert.equal(first.request.taskId, f.scope.taskId);
@@ -67,7 +73,13 @@ test('file edit decisions are bound to the original task, event, session, conten
   assert.equal(first.request.metadata.scope, 'allow_once');
   assert.equal(first.request.target, 'one.txt');
   assert.match(first.request.metadata.digest, /^[a-f0-9]{64}$/);
-  assert.doesNotMatch(JSON.stringify(first), /replacement|base|model/);
+  // The approved workspace path can contain ordinary words such as "models".
+  // Inspect the whole response and stored request for each exact input instead.
+  assert.match(first.request.metadata.workspaceRoot, /models-file-approval-/);
+  const serialized = JSON.stringify([first, await f.service.getRecord(first.request.id)]);
+  for (const value of [original, data.content, data.taskId, data.eventId, data.sessionId]) {
+    assert.equal(serialized.includes(value), false, 'File contents or untrusted identity reached approval metadata');
+  }
   const lifetime = Date.parse(first.request.expiresAt) - Date.parse(first.request.createdAt);
   assert.ok(lifetime > 0 && lifetime <= 15 * 60_000);
   assert.equal((await f.run(write, data)).request.id, first.request.id);
@@ -81,7 +93,7 @@ test('file edit decisions are bound to the original task, event, session, conten
   }
   assert.equal((await f.run(write, { ...data, path: 'two.txt' })).evaluation.status, 'pending');
   assert.equal((await f.run(write, { ...data, content: 'other' })).evaluation.status, 'pending');
-  const edit = { path: 'one.txt', oldText: 'base', newText: 'replacement' };
+  const edit = { path: data.path, oldText: original, newText: data.content };
   assert.equal((await f.run(exact, edit)).evaluation.status, 'pending');
   assert.equal((await f.run(patch, { path: edit.path, edits: [edit] })).evaluation.status, 'pending');
   writeFileSync(f.path('one.txt'), 'changed');
@@ -93,6 +105,10 @@ test('file edit decisions are bound to the original task, event, session, conten
 test('file edit native ingress permits one racing claim and persists it across restart', async t => {
   const f = await fixture(t, true);
   const proposals = await Promise.all([f.run(write, replacement), f.run(write, replacement)]);
+  for (const proposal of proposals) {
+    assert.equal(proposal.evaluation?.status, 'pending');
+    assert.ok(proposal.request?.id, 'Each concurrent proposal must receive its approval request');
+  }
   assert.equal(proposals[0].request.id, proposals[1].request.id);
   const { request } = proposals[0];
   await f.decide(request.id);
