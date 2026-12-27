@@ -183,8 +183,8 @@ as your normal user in a fresh directory.
 The installer verifies the archive before extracting it. The published
 `v0.1.0-alpha.1` package selects Astra through private Gorombo Connect.
 Before the first launch, choose a [model card](#select-models) you can
-access. Fresh builds from this branch already select MiniMax M3 on Ollama
-Cloud with no backup. Upgrades preserve the existing model selection.
+access. A fresh alpha.2 package built from this branch leaves that choice
+to you. Upgrades preserve your existing model and backup settings.
 
 For example, to use MiniMax M3 through Ollama Cloud with your own API key:
 
@@ -244,7 +244,7 @@ cd sim-one-alpha
 install -m 600 sim-one.config.example sim-one.config
 ```
 
-For the default MiniMax M3 card, set `OLLAMA_API_KEY` in the repository's
+For the MiniMax M3 development example, set `OLLAMA_API_KEY` in the repository's
 private `sim-one.config` file. To use another [model card](#select-models),
 edit `models.primary` in `src/core/config/gorombo.config.json` before building
 and set the matching provider credential. Each user supplies their own
@@ -356,9 +356,24 @@ A returned task alone does not establish that the checks passed.
 
 ### Select Models
 
-SIM-ONE Alpha supports any model with an OpenAI-compatible API. Choose an
-included model card below or [add your own](docs/architecture/model-system.md#adding-models)
-in a source build. If you add a new provider, register it before using the card.
+Choose an included card below or [add your own](docs/architecture/model-system.md#adding-models)
+in a source build. A compatible API endpoint must support the model ID,
+streaming and tools declared by its card.
+
+On an alpha.2 build, run `~/.gorombo/sim-one models list` and choose a key.
+To see private operator cards as well, use `models list --all`. For example,
+if you have RunPod access, these commands select Kimi and show its setup.
+
+```bash
+~/.gorombo/sim-one models list
+~/.gorombo/sim-one models select kimi-k2-6-runpod
+```
+
+Set `RUNPOD_API_KEY` in `~/.gorombo/sim-one.config` for that example.
+The selection command changes only the card settings. It preserves an
+existing backup unless you specify `--backup KEY` or `--clear-backup`.
+An unconfigured installation can show help and list cards before you
+provide credentials. The published alpha.1 uses the manual procedure below.
 
 Set `models.primary` to the card key. For example, the [Quick Start](#quick-start)
 uses MiniMax M3 through Ollama Cloud. Replace only the value of `models`

@@ -1,15 +1,4 @@
-﻿import {
-  codexBrainCard,
-  goromboBrainCard,
-  deepseekV4ProCard,
-  kimik27codeCard,
-  minimaxM3Card,
-  nomicEmbedTextCloudCard,
-  nomicEmbedTextLocalCard,
-  qwen35Card,
-  kimiK26RunpodCard,
-  qwen435bA3b512kGoromboConnectCard,
-} from '../../core/models/catalog.js';
+﻿import { allModelCards } from '../../core/models/catalog.js';
 import { loadGoromboConfig, type LoadGoromboConfigOptions } from '../../core/config/index.js';
 import { resolveModelCardEnv } from '../../core/models/env.js';
 import {
@@ -27,8 +16,7 @@ export function configureRuntimeModels(
   env: Record<string, unknown>,
   options: ModelRegistryOptions = {},
 ): ModelRegistry {
-  const cards = createModelCards();
-  const registry = createModelRegistry(env, cards, options);
+  const registry = createModelRegistry(env, allModelCards, options);
   validateConfiguredModels(env, registry);
 
   return registry;
@@ -36,12 +24,18 @@ export function configureRuntimeModels(
 
 export function createModelRegistry(
   env: Record<string, unknown>,
-  cards: AgentModelCard[] = createModelCards(),
+  cards: readonly AgentModelCard[] = allModelCards,
   options: ModelRegistryOptions = {},
 ): ModelRegistry {
   assertNoModelChoiceEnv(env);
   const config = loadGoromboConfig(options);
   const byKey = new Map(cards.filter((card) => card.enabled).map((card) => [card.key, card]));
+  if (config.models.primary === null) {
+    throw new Error(
+      'Choose a chat model first. Run "sim-one models list" and "sim-one models select KEY", ' +
+      'or set models.primary in gorombo.config.json. Set credentials in sim-one.config if the selected card needs them.',
+    );
+  }
   const selectedModelCard = resolveConfiguredModelCard(config.models.primary, 'models.primary', byKey);
   const backupModelCard = config.models.backup
     ? resolveConfiguredModelCard(config.models.backup, 'models.backup', byKey)
@@ -72,19 +66,9 @@ export function selectModelCardForRole(registry: ModelRegistry, role: ModelRole)
   return card;
 }
 
-function createModelCards(): AgentModelCard[] {
-  return [
-    minimaxM3Card,
-    deepseekV4ProCard,
-    qwen35Card,
-    kimik27codeCard,
-    codexBrainCard,
-    goromboBrainCard,
-    kimiK26RunpodCard,
-    qwen435bA3b512kGoromboConnectCard,
-    nomicEmbedTextCloudCard,
-    nomicEmbedTextLocalCard,
-  ];
+export function publicChatCards(cards: Iterable<AgentModelCard> = allModelCards): AgentModelCard[] {
+  return [...cards].filter(card => card.enabled && card.roles.includes('agentic-chat') &&
+    card.providerId !== goromboBrainProviderId && card.providerId !== goromboConnectProviderId);
 }
 
 function validateConfiguredModels(env: Record<string, unknown>, registry: ModelRegistry): void {
@@ -128,14 +112,9 @@ function resolveConfiguredModelCard(
 ): AgentModelCard {
   const card = byKey.get(modelKey);
   if (!card) {
-    const publicChatCards = [...byKey.values()].filter(candidate =>
-      candidate.roles.includes('agentic-chat') &&
-      candidate.providerId !== goromboBrainProviderId &&
-      candidate.providerId !== goromboConnectProviderId,
-    );
     throw new Error(
       `No model card named "${modelKey}" is configured for ${configField}. ` +
-        `Available chat cards include ${publicChatCards.map(candidate => candidate.key).join(', ')}.`,
+        `Available chat cards include ${publicChatCards(byKey.values()).map(candidate => candidate.key).join(', ')}.`,
     );
   }
 

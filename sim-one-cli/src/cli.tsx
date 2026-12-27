@@ -5,6 +5,7 @@ import { Command, Option } from 'commander';
 import { render } from 'ink';
 import React from 'react';
 import { configureRuntimeModels } from '../../src/core/models/registry.js';
+import { listChatModels, selectChatModel } from './commands/models.js';
 import {
   createGoromboRuntimePaths,
   resolveGoromboRuntimeRoot,
@@ -256,6 +257,22 @@ function addKindCommands(program: Command, kind: 'skill' | 'tool' | 'worker'): v
 addKindCommands(program, 'skill');
 addKindCommands(program, 'tool');
 addKindCommands(program, 'worker');
+
+const models = program.command('models').description('Choose the chat model for this installation');
+models.command('list')
+  .description('Show available chat cards and their configuration keys')
+  .option('--all', 'Include private operator services')
+  .action((options: { all?: boolean }) => listChatModels(options.all));
+models.command('select <key>')
+  .description('Set the primary card for subsequent turns, preserving an existing backup')
+  .addOption(new Option('--backup <key>', 'Set an optional second card').conflicts('clearBackup'))
+  .option('--clear-backup', 'Remove the current backup')
+  .action((key: string, options: { backup?: string; clearBackup?: boolean }) => {
+    const paths = createGoromboRuntimePaths(resolveGoromboRuntimeRoot({ modulePath: import.meta.url }));
+    selectChatModel(paths.config, key, options);
+    console.log(`Selected ${key} in ${paths.config} for subsequent turns.`);
+    console.log(`If you change provider settings in ${paths.environmentConfig}, restart the gateway.`);
+  });
 
 const mcpCmd = program.command('mcp').description('Manage MCP servers');
 

@@ -20,13 +20,28 @@ const selection = join(root, 'gorombo.config.json');
 const template = readFileSync(join(root, 'sim-one.config.example'), 'utf8');
 assert.equal(readFileSync(owner, 'utf8'), template);
 const config = JSON.parse(readFileSync(selection, 'utf8'));
-assert.deepEqual(config.models, { primary: 'minimax-m3-cloud' });
+assert.deepEqual(config.models, { primary: null });
 const defaults = parseEnv(template);
 assert.equal(defaults.GOROMBO_WEB_SEARCH_PROVIDER, 'duckduckgo');
 assert.equal(defaults.GOROMBO_WEB_SEARCH_FALLBACK, 'none');
 assert.equal(defaults.GOROMBO_DOC_INDEX_EMBEDDER, 'onnx');
 assert.doesNotMatch(template, /connect\.gorombo\.com/i);
 const launch = promisify(execFile);
+const models = (...args) => launch(join(root, 'sim-one'), ['models', ...args], {
+  cwd, timeout: 30_000, env: { HOME: home, PATH: '/usr/bin:/bin' },
+});
+const before = readFileSync(selection, 'utf8');
+const listed = (await models('list')).stdout;
+for (const key of ['minimax-m3-cloud', 'kimi-k2-6-runpod', 'codex-brain']) {
+  assert.ok(listed.includes(key + '\t'));
+}
+assert.doesNotMatch(listed, /connect-brain|gorombo-connect|embed-text|all-minilm/);
+assert.match((await models('list', '--all')).stdout, /connect-brain-astra/);
+for (const args of [['unknown'], ['all-minilm-l6-v2-onnx'], ['kimi-k2-6-runpod', '--backup', 'kimi-k2-6-runpod']]) {
+  await assert.rejects(models('select', ...args), error =>
+    error.code === 1 && /No model card|not suitable|must be different/.test(error.stderr));
+  assert.equal(readFileSync(selection, 'utf8'), before);
+}
 
 async function freePort() {
   const probe = createServer();
@@ -49,7 +64,8 @@ await assert.rejects(run({
   SIM_ONE_BUILD_MODE: '1', NODE_ENV: 'test', SIM_ONE_TUI_EXIT_AFTER_STARTUP: '1',
 }), error => {
   assert.equal(error.code, 1);
-  assert.match(error.stderr, /OLLAMA_API_KEY/);
+  assert.match(error.stderr, /models select/);
+  assert.doesNotMatch(error.stderr, /OLLAMA_API_KEY/);
   assert.ok(error.stderr.includes(owner) && error.stderr.includes(selection));
   assert.doesNotMatch(error.stderr, /ignored-shell-value|GOROMBO_(BRAIN|CONNECT)|CODEX_BRAIN/);
   return true;
@@ -76,9 +92,9 @@ for (const [card, model, key, url] of [
     },
   });
   try {
-    if (card !== config.models.primary) {
-      writeFileSync(selection, JSON.stringify({ ...config, models: { primary: card } }));
-    }
+    await models('select', card);
+    assert.deepEqual(JSON.parse(readFileSync(selection, 'utf8')), { ...config, models: { primary: card } });
+    await assert.rejects(run({}), error => error.code === 1 && error.stderr.includes(key));
     writeFileSync(owner, template
       .replace(new RegExp('^' + key + '=.*$', 'm'), key + '=' + credential)
       .replace(new RegExp('^' + url + '=.*$', 'm'), url + '=' + provider.baseUrl));
@@ -149,7 +165,7 @@ try {
   let previous;
   let count = 0;
   for (const [card, model] of [...routes, routes[0]]) {
-    writeFileSync(selection, JSON.stringify({ ...config, models: { primary: card } }));
+    await models('select', card);
     const turn = await post('/api/chat/events', { ...identity, session, text: 'Current provider check ' + ++count });
     assert.equal(turn.session.id, session);
     assert.equal(requests.length, count, 'Unexpected provider request during model switch');
@@ -161,6 +177,14 @@ try {
     previous = 'Turn ' + count + ' via ' + card;
     assert.equal(turn.result.text, previous);
   }
+  await models('select', 'kimi-k2-6-runpod', '--backup', 'connect-brain-astra');
+  await models('select', 'qwen4-35b-a3b-512k-gorombo-connect');
+  assert.deepEqual(JSON.parse(readFileSync(selection, 'utf8')).models, {
+    primary: 'qwen4-35b-a3b-512k-gorombo-connect', backup: 'connect-brain-astra',
+  });
+  await models('select', 'connect-brain-astra', '--clear-backup');
+  assert.deepEqual(JSON.parse(readFileSync(selection, 'utf8')).models, { primary: 'connect-brain-astra' });
+  await models('select', 'kimi-k2-6-runpod', '--backup', 'connect-brain-astra');
   console.log('Explicit RunPod, Astra, Qwen and RunPod switches retained one session and its history');
 } finally {
   if (gateway && gateway.exitCode === null && gateway.signalCode === null) {

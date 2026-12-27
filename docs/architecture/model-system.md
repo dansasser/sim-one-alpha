@@ -70,10 +70,9 @@ Cloud model cards use the direct Ollama Cloud model IDs, such as `minimax-m3` an
 | `nomic-embed-text-local` | `ollama-local/nomic-embed-text` | Embedding |
 | `all-minilm-l6-v2-onnx` | `onnx-local/all-minilm-l6-v2` | Embedding |
 
-`minimax-m3-cloud` is the default agentic-chat card. The runtime chat registry
-uses the provider-backed chat and embedding cards from
-`createModelCards()`. The embedding chain reads the complete catalog so the
-bundled ONNX card participates in cloud-to-local fallback.
+The registry, selection command and embedding chain use `allModelCards`.
+Only enabled cards with the agentic chat role can be selected for chat.
+The local ONNX card is an embedding option.
 
 | Card key | Advertised context | Guaranteed or provider-reported context | Output limit or embedding dimensions |
 | --- | ---: | ---: | ---: |
@@ -115,12 +114,16 @@ The public configuration selects neither private card.
 5. Raw Flue model specifiers are not accepted as configuration.
 6. If a requested card key is missing, startup fails instead of choosing an unreviewed fallback.
 
-The shipped primary remains `minimax-m3-cloud`. Trusted live-model tests may
+The development seed contains `minimax-m3-cloud`. In a fresh public alpha.2
+package, `models.primary` is explicitly null and there is no backup. A chat
+request fails before inference until the owner chooses a key with `sim-one models select KEY`
+or edit the installed JSON. A missing primary field remains invalid.
+Trusted live-model tests may
 set `SIM_ONE_TEST_MODEL_CARD` to select another reviewed card inside the test
 process; production runtime model selection still comes only from
 `gorombo.config.json`.
 
-Current default runtime config:
+Example of a configured runtime:
 
 ```json
 {
@@ -145,7 +148,13 @@ Add a card file under the provider that owns the model, such as `src/core/models
 - max output tokens
 - provider env requirements
 
-Provider transport belongs in `src/core/models/providers/<provider>/provider.ts`. Register custom providers from `src/app.ts` through the model runtime bootstrap before any agent uses the card specifier.
+Export the card through the provider's `cards/index.ts`, include it in
+the provider's card array and add that array to `allModelCards` in
+`src/core/models/catalog.ts`. For a new provider, register its ID, implement
+`src/core/models/providers/<provider>/provider.ts` and connect it to
+`configureModelProviders` in `providers/index.ts`. Declare any settings in
+the runtime environment registry and example file and validate them in
+`registry.ts`. Test the actual transport and tool calls before release.
 
 Embedding selection is role-based. The current chain tries
 `nomic-embed-text-cloud`, then the bundled `all-minilm-l6-v2-onnx`, then

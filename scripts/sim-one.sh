@@ -107,10 +107,13 @@ with tempfile.TemporaryDirectory(prefix='.sim-one-stage-', dir=root.parent) as t
         for name in program + configs:
             (stage / name).rename(fresh / name)
         fresh.rename(root)
-        print('Set OLLAMA_API_KEY in', root / 'sim-one.config',
-              'for the default minimax-m3-cloud card (Ollama Cloud).')
-        print('For another provider, change models.primary in', root / 'gorombo.config.json',
-              'and set the matching credentials in sim-one.config.')
+        from shlex import quote
+        cli = quote(str(root / 'sim-one'))
+        print('Choose your chat model before starting SIM-ONE Alpha.')
+        print(f'List available cards with {cli} models list')
+        print(f'Select a card with {cli} models select KEY using a key from the list.')
+        print('Your choice is stored in', root / 'gorombo.config.json')
+        print('If the selected card needs credentials, set them in', root / 'sim-one.config')
     else:
         check_upgrade()
         # Persona markdown is loaded from the application tree, separate

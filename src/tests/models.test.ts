@@ -11,13 +11,19 @@ import { resolveOllamaLocalProviderRegistration } from '../core/models/providers
 import { registerRunpodProvider } from '../core/models/providers/runpod/index.js';
 import { createDefaultWebSearchProvider } from '../engine/rag/providers.js';
 
-test('the shipped configuration needs just one Ollama key and keeps keyless search', () => {
+test('an unconfigured owner is never assigned a provider from available credentials', () => {
+  assert.throws(() => configureRuntimeModels({
+    OLLAMA_API_KEY: 'fixture', RUNPOD_API_KEY: 'fixture', GOROMBO_BRAIN_API_KEY: 'fixture',
+  }, { config: { version: 1, models: { primary: null } } }), /models list.*models select/);
+});
+
+test('an explicit Ollama card needs just one Ollama key and keeps keyless search', () => {
   const template = parseEnv(readFileSync('sim-one.config.example', 'utf8'));
   assert.equal(createDefaultWebSearchProvider(template).name, 'duckduckgo');
   assert.equal(template.GOROMBO_WEB_SEARCH_FALLBACK, 'none');
   for (const key of ['OLLAMA_API_KEY', 'OLLAMA_CLOUD_API_KEY']) {
     const env = { ...template, [key]: 'fixture' };
-    const registry = configureRuntimeModels(env);
+    const registry = configureRuntimeModels(env, { config: { version: 1, models: { primary: 'minimax-m3-cloud' } } });
     assert.deepEqual(registry.modelCandidates.map(card => card.key), ['minimax-m3-cloud']);
     assert.equal(createDefaultWebSearchProvider(env).name, 'duckduckgo');
   }

@@ -2,10 +2,20 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadGoromboConfig, validateGoromboConfig } from '../core/config/index.js';
 
-test('GOROMBO config loads model card keys from the shipped runtime config file', () => {
+test('GOROMBO config loads the development fixture independently of release packaging', () => {
   const config = loadGoromboConfig();
 
   assert.deepEqual(config.models, { primary: 'minimax-m3-cloud' });
+});
+
+test('only explicit null with no backup denotes a fresh owner selection', () => {
+  assert.deepEqual(validateGoromboConfig({ version: 1, models: { primary: null } }).models, { primary: null });
+  for (const models of [
+    { primary: ' ' }, { primary: false }, { primary: null, backup: 'codex-brain' },
+    { primary: 'codex-brain', backup: '' }, { primary: 'codex-brain', backup: 123 },
+  ]) {
+    assert.throws(() => validateGoromboConfig({ version: 1, models }), /models\./);
+  }
 });
 
 test('GOROMBO config validates the main model config shape', () => {

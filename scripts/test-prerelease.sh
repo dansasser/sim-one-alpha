@@ -5,7 +5,15 @@ scripts=$(cd "$(dirname "$0")" && pwd -P)
 cd "$scripts/../dist/v0.1.0-alpha.2"
 sha256sum --check SHA256SUMS
 tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+finish() {
+  local status=$?
+  if (( status == 0 )); then
+    rm -rf -- "$tmp"
+  else
+    printf 'Private installer failure evidence retained at %s\n' "$tmp" >&2
+  fi
+}
+trap finish EXIT
 export HOME="$tmp/home with spaces"
 mkdir -p "$HOME"
 # The release must work without a developer PATH, owner keys or test flags.
@@ -22,9 +30,10 @@ fi
 grep -F 'SHA-256 mismatch' "$tmp/log"
 test ! -e "$root"
 run_installer --offline . | tee "$tmp/install-log"
-grep -F 'Set OLLAMA_API_KEY' "$tmp/install-log"
-if grep -Ei 'GOROMBO_(BRAIN|CONNECT)|connect-brain|connect\.gorombo' "$tmp/install-log"; then
-  echo 'Fresh installation requested private operator settings' >&2
+grep -F 'models list' "$tmp/install-log"
+grep -F 'models select' "$tmp/install-log"
+if grep -Ei 'GOROMBO_(BRAIN|CONNECT)|connect-brain|connect\.gorombo|ollama|runpod' "$tmp/install-log"; then
+  echo 'Fresh installation directed the owner to a specific provider' >&2
   exit 1
 fi
 test "$(stat -c %a "$root/sim-one.config")" = 600

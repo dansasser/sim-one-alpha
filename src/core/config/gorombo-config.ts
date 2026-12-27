@@ -35,7 +35,8 @@ export interface GoromboConfig {
 }
 
 export interface GoromboModelConfig {
-  primary: string;
+  // A fresh public installation awaits an explicit owner selection.
+  primary: string | null;
   backup?: string;
 }
 
@@ -103,12 +104,15 @@ export function validateGoromboConfig(value: unknown, source = 'GOROMBO config')
     throw new Error(`${source} must define a models object.`);
   }
 
-  const primary = readString(value.models.primary);
-  if (!primary) {
+  const primary = value.models.primary === null ? null : readString(value.models.primary);
+  if (primary === undefined) {
     throw new Error(`${source} must define models.primary as a model card key.`);
   }
 
   const backup = readString(value.models.backup);
+  if ('backup' in value.models && (!backup || primary === null)) {
+    throw new Error(`${source} requires a selected models.primary and a valid card key for models.backup.`);
+  }
   const storage = validateStorageConfig(value.storage, source);
   const capabilities = validateCapabilitiesConfig(value.capabilities, source);
   const gateway = validateGatewayConfig(value.gateway, source);

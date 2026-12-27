@@ -67,10 +67,11 @@ for path in root.rglob('*'):
         sys.exit(f'Unexpected private file {path}')
     if path.is_symlink() and (path.readlink().is_absolute() or not path.resolve(strict=True).is_relative_to(root)):
         sys.exit(f'Nonportable link {path}')
-# Keep the checked-in, tested model selection byte-for-byte. Refuse to
-# distribute a private route or a second required provider by mistake.
-if json.loads((root / 'gorombo.config.json').read_text()).get('models') != {'primary': 'minimax-m3-cloud'}:
-    sys.exit('Expected the public minimax-m3-cloud card with no backup in gorombo.config.json.')
+# The archive carries no developer selection. Preserve all other checked settings.
+selection = root / 'gorombo.config.json'
+config = json.loads(selection.read_text(encoding='utf-8'))
+config['models'] = {'primary': None}
+selection.write_text(json.dumps(config, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 PY
 for asset in sim-one-alpha/{server.mjs,memory/gorombo_memory_bg.wasm,assets/models/embeddings/all-MiniLM-L6-v2/model.onnx} sim-one-ratatui/sim-one-ratatui-tui sim-one-cli/{cli.js,sim-one}; do
   test -s "$stage/$asset"

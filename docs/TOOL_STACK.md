@@ -18,7 +18,8 @@ This register describes the integration boundary for the Linux terminal release 
 | Rust, Cargo and wasm-pack | Structured memory WASM and the native Ratatui client. |
 | Python 3 and local ONNX embeddings | Portable Doc Index adapter and local vector generation. The orchestrator controls retention. |
 | Linux Bubblewrap | Existing isolation for worker commands, Git and checks. |
-| Model cards | Public setup uses MiniMax M3 on Ollama Cloud or an owner-selected card such as Kimi K2.6 on RunPod. Connect Brain Astra and Gorombo Connect Qwen are private options. Product history survives a card change. |
+| Model cards | Owners choose a chat card and an optional backup. Ollama Cloud and RunPod are examples. Connect Brain Astra and Gorombo Connect Qwen are private options. SIM-ONE owns conversation history across card changes. |
+| Locally installed Codex | Optional owner-selected interface for the installed client. Client version, available hosted models, tool isolation and end-to-end support require independent verification. The Codex Brain service is a separate card. |
 | Research tools | DuckDuckGo, page reader, public GitHub evidence and optional configured providers. Preserve cost controls and source provenance. |
 | Telegram | Separate authenticated connector with its own conversation scope. |
 | Git and GitHub | Worktrees, reviewed changes, CI, tagged releases and artifact checksums. D1 uses the local GitHub CLI through the trusted Coding Worker with optional official GitHub MCP fallback. |

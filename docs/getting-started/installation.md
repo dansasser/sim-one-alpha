@@ -37,6 +37,14 @@ not establish that a model can answer.
 
 ### Configure your chat provider
 
+**Local alpha.2 builds** leave the primary unset. Run
+`~/.gorombo/sim-one models list`, then
+`~/.gorombo/sim-one models select KEY` with the key you chose. Set any
+required credentials for that card in `~/.gorombo/sim-one.config`. Upgrades
+preserve the existing primary, optional backup and credentials. After a
+turn finishes you can run the selection command again. Restart the gateway
+if you change credentials or endpoints.
+
 The published `0.1.0-alpha.1` installer selects a private card and prints
 a Connect Brain key prompt. **Change the model before first launch.**
 In `~/.gorombo/gorombo.config.json`, replace just the `models` object
@@ -49,10 +57,7 @@ JSON fields.
 }
 ```
 
-The source tree and the unreleased `0.1.0-alpha.2` installer already
-use this selection on fresh installs. Upgrades keep your previous choice.
-
-Open `~/.gorombo/sim-one.config` in an editor and fill in the existing
+For the MiniMax example, open `~/.gorombo/sim-one.config` and fill in the
 `OLLAMA_API_KEY=` line with your own Ollama Cloud key. Your account needs
 access to `minimax-m3`. Leave the other credentials blank. Keep the file
 private with mode `0600`. The gateway reads this file at launch and
@@ -197,8 +202,8 @@ cp sim-one.config.example sim-one.config
 chmod 600 sim-one.config
 ```
 
-Set `OLLAMA_API_KEY` in the checkout's `sim-one.config` for the default
-card. For another provider, follow [the same model and key pairing](#configure-your-chat-provider)
+Set `OLLAMA_API_KEY` in the checkout's `sim-one.config` for the development
+example. For another provider, follow [the same model and key pairing](#configure-your-chat-provider)
 using `src/core/config/gorombo.config.json` as the JSON seed. Configure
 credentials only for the integrations you enable, then build the product.
 
