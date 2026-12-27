@@ -148,6 +148,35 @@ test('discovery alone cannot settle a requested checkout as inspected', async ()
   assert.equal((await record())?.goalGraph?.graph.nodes[0].status, 'blocked');
 });
 
+test('an earlier checkout needs real local HEAD and status evidence even after a skipped probe', async () => {
+  for (const valid of [false, true]) {
+    const { run, goalTool, record } = delegated();
+    await runToolDirect(goalTool('update_plan'), { revision: 0, goal: 'Checkout', nodes: [
+      { ...checkoutStep, status: 'running' },
+    ] });
+    const path = 'repos/sample';
+    const shell = run.wrap(defineTool({ name: 'coding_shell_run', description: 'probe',
+      run() { assert.fail('probe reached the shell'); } }));
+    await runToolDirect(shell, { command: 'git status' });
+    await runToolDirect(run.wrap(defineTool({ name: 'coding_repo_clone', description: 'prior',
+      run: () => JSON.stringify({ status: 'already_present', repoRelativePath: path }) })), {});
+    await runToolDirect(run.wrap(defineTool({ name: 'coding_repo_git_state', description: 'inspect',
+      run: () => JSON.stringify({ repoRelativePath: path, status: { exitCode: 0 },
+        git: { head: valid ? 'a'.repeat(40) : 'short', isDirty: true } }) })), {});
+    const outcome = await run.finish();
+    const after = await record();
+    if (!valid) {
+      assert.equal(outcome?.status, 'blocked');
+      continue;
+    }
+    assert.equal(outcome, undefined);
+    assert.equal(after?.status, 'completed');
+    assert.equal(after?.goalGraph?.loop.phase, 'inspected');
+    assert.match(after?.goalGraph?.loop.evidence ?? '', /repos\/sample.*a{40}.*dirty.*No new clone/);
+    assert.equal(after?.goalGraph?.graph.nodes[0].status, 'pending');
+  }
+});
+
 test('report_blocked preserves actionable PR evidence across a list call and reload without publishing worker prose', async t => {
   const { root, workspaceRoot } = fixture(t);
   const dir = join(root, 'blocked');
@@ -481,6 +510,20 @@ test('continuation uses the exact approved checkout once and verifies the remote
   assert.equal((await executeApprovedClone(request, options, { ...binding, eventId: 'other' })).status, 'failed');
   assert.equal((await approvalService.getRecord(request.id))?.execution?.status, 'cloned');
   assert.equal(clones, 1);
+  mkdirSync(join(workspaceRoot, 'repos/project/.git'), { recursive: true });
+  const next = createCodingWorkerComposition({ workspaceRoot, env: {
+    GOROMBO_RUNTIME_ROOT: root, GOROMBO_WORKSPACE_ROOT: workspaceRoot,
+  }, approvalEvent: () => 'later' });
+  for (const name of ['coding_repo_clone', 'coding_github_request_approval']) {
+    const again = JSON.parse(await runToolForText(next.tools.find(tool => tool.name === name)!, {
+      ...cloneData, taskId: 'new-task', actionType: 'repo.clone', summary: 'checkout', risk: 'files', reason: 'test',
+    }));
+    const payload = again.actions?.[0]?.payload ?? again;
+    assert.equal(payload.status, 'already_present');
+    assert.equal(payload.repoRelativePath, 'repos/project');
+    assert.equal(payload.request, undefined);
+  }
+  assert.equal((await approvalService.listRecords()).length, 1);
 });
 
 test('direct and resumed PR checkouts reject mismatches and interrupted verification without replay', async t => {

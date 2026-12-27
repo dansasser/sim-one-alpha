@@ -1,6 +1,6 @@
 import { defineTool, type ToolDefinition } from '@flue/runtime';
 import * as v from 'valibot';
-import { cloneApprovalInput, executeApprovedClone } from './approved-clone.js';
+import { cloneApprovalInput, executeApprovedClone, existingCloneDestination } from './approved-clone.js';
 import {
   createInMemoryCodingApprovalService,
   type CodingApprovalService,
@@ -166,7 +166,10 @@ export function createCodingRepoWorkflowTools(options: CodingRepoWorkflowToolsOp
       }),
       run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
-        const request = await approvalService.createRequest(cloneApprovalInput(sandbox.workspaceRoot, args));
+        const input = cloneApprovalInput(sandbox.workspaceRoot, args);
+        const prior = await existingCloneDestination(input, approvalService, getSandbox);
+        if (prior) return toToolJson(prior);
+        const request = await approvalService.createRequest(input);
         const evaluation = await approvalService.evaluateRequest(request);
         if (!evaluation.allowed) {
           if (evaluation.status === 'pending') emitApprovalRequested(options, request, evaluation.reason);

@@ -17,7 +17,7 @@ import {
 } from '../../../../engine/workers/coding-worker/tools/sandbox-runtime.js';
 import { evaluateGitApproval } from '../../../../engine/workers/coding-worker/tools/coding-git-tools.js';
 import { evaluateRepoApproval } from '../../../../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
-import { cloneApprovalInput } from '../tools/approved-clone.js';
+import { cloneApprovalInput, existingCloneDestination } from '../tools/approved-clone.js';
 import type { CodingWorkspaceTargetInput } from '../../../../engine/workers/coding-worker/repo/workspace-target.js';
 import type { CodingGithubAction, CodingGithubResult } from '../../../../core/schemas/coding-worker.js';
 import type {
@@ -599,8 +599,13 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
       run: async ({ data: args }) => {
         const taskId = readString(args.taskId) ?? 'unknown';
         return withGithubToolProgress(options, taskId, 'approve_request', 'Request approval', async () => {
-          const request = await approvalService.createRequest(args.actionType === 'repo.clone'
-            ? cloneApprovalInput(options.workspaceRoot ?? options.sandbox?.workspaceRoot ?? '', args) : {
+          const clone = args.actionType === 'repo.clone'
+            ? cloneApprovalInput(options.workspaceRoot ?? options.sandbox?.workspaceRoot ?? '', args) : undefined;
+          if (clone) {
+            const prior = await existingCloneDestination(clone, approvalService, getSandbox);
+            if (prior) return toGithubResult({ action: 'approve_request', payload: prior });
+          }
+          const request = await approvalService.createRequest(clone ?? {
             taskId,
             actionType: args.actionType,
             summary: args.summary,

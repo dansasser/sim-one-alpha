@@ -81,6 +81,19 @@ function inspect(tool: string, result: unknown) {
   if (tool !== 'coding_shell_run' && typeof exitCode === 'number' && exitCode !== 0) {
     return { failed: true, summary: 'The inspection exited with code ' + exitCode + '. Check the selected repository.' };
   }
+  if (tool === 'coding_repo_git_state' && exitCode === 0) {
+    const git = object(output.git);
+    const path = output.repoRelativePath;
+    if (typeof path === 'string' && /^(?:repos|projects)\/[\w.-]+$/.test(path) &&
+        typeof git.head === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(git.head) &&
+        typeof git.isDirty === 'boolean') {
+      return { context: 'Existing checkout at ' + path + '. HEAD ' + git.head +
+        (git.isDirty ? '. Working tree dirty.' : '. Working tree clean.') + ' No new clone ran.' };
+    }
+  }
+  if ((tool === 'coding_repo_clone' || tool === 'coding_github_request_approval') && payload.status === 'already_present') {
+    return { existing: true, context: 'The destination already exists. Use coding_repo_git_state to inspect it.' };
+  }
   if (payload.available === false || payload.verified === false || payload.error) {
     return { failed: true, summary: 'The requested repository information could not be verified. Check repository access and the requested reference.' };
   }
@@ -152,7 +165,7 @@ export class DelegatedCodingRun {
     return this.disposition ? { terminate: true, output: this.disposition.summary } : undefined;
   }
 
-  private async settleInspection() {
+  private async settleInspection(summary = inspected) {
     const { port } = this.resolve();
     await port.mutate(state => {
       // A read cannot certify arbitrary plan items. Release unfinished work
@@ -160,7 +173,7 @@ export class DelegatedCodingRun {
       const graph = state.graph;
       const active = graph.nodes.some(node => node.status === 'running');
       return {
-        ...state, loop: { ...state.loop, phase: 'inspected', evidence: inspected, reason: null },
+        ...state, loop: { ...state.loop, phase: 'inspected', evidence: summary, reason: null },
         graph: active ? { ...graph, revision: graph.revision + 1,
           nodes: graph.nodes.map(node => node.status === 'running' ? { ...node, status: 'pending' } : node),
         } : graph,
@@ -244,9 +257,9 @@ export class DelegatedCodingRun {
           let error: unknown;
           try {
             if (checkoutOnly) {
-              const summary = 'No shell command ran. Use coding_repo_clone once for the requested checkout. It validates the destination and requests approval.';
+              const summary = 'No shell command ran. For an existing checkout use coding_repo_git_state with repoRelativePath. Otherwise use coding_repo_clone once to check the destination and request approval.';
               result = { output: { blocked: true, reason: summary } };
-              observation = { failed: true, summary };
+              observation = { empty: true, summary };
             } else {
               result = await tool.run(clone ? { ...ctx, data: {
                 ...data, taskId, pullRequestNumber: this.pullRequestNumber ?? data.pullRequestNumber,
@@ -277,7 +290,8 @@ export class DelegatedCodingRun {
           record.events.push(createCodingWorkerEvent({
             type: observation.failed ? 'coding.error' : 'coding.action.completed',
             taskId, action: tool.name, evidence: [signature],
-            ...(readOnly(tool.name, data) ? { purpose: 'inspection' } : {}),
+            ...(checkoutOnly || observation.existing ? { purpose: 'checkout-guidance' } :
+              readOnly(tool.name, data) ? { purpose: 'inspection' } : {}),
             status: stalled ? 'stalled' : 'progress', summary: observation.summary ?? observation.context ?? blocker,
           }));
           await store.upsert({ ...record, updatedAt: new Date().toISOString() });
@@ -308,14 +322,19 @@ export class DelegatedCodingRun {
     }
     if (state.loop.phase === 'done' || state.loop.phase === 'inspected') return;
     const record = await store.get(taskId);
-    if (record?.events.some(event => event.purpose === 'inspection') &&
+    if (record?.events.some(event => event.purpose === 'inspection' || event.purpose === 'checkout-guidance') &&
         record.events.every(event => event.type === 'coding.action.completed' &&
-          (event.purpose === 'inspection' || event.action === 'update_plan'))) {
-      if (state.graph.nodes.some(node => node.status === 'running' &&
-          node.id === checkoutStep.id && node.title === checkoutStep.title)) {
+          (event.purpose === 'inspection' || event.purpose === 'checkout-guidance' || event.action === 'update_plan'))) {
+      const checkout = state.graph.nodes.some(node => node.status === 'running' &&
+        node.id === checkoutStep.id && node.title === checkoutStep.title);
+      const local = record.events.findLast(event => event.action === 'coding_repo_git_state')?.summary;
+      if (record.events.some(event => event.purpose === 'checkout-guidance') && !local) {
+        return this.stop('blocked', 'The checkout was not verified. Inspect an existing checkout with coding_repo_git_state or request a clone for an empty destination.');
+      }
+      if (checkout && !local) {
         return this.stop('blocked', 'Inspection finished without a checkout. Request the clone and review its approval.');
       }
-      await this.settleInspection();
+      await this.settleInspection(local);
       return;
     }
     return this.stop('blocked', this.lastFailure ?? noEvidence);

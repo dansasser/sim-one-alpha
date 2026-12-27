@@ -538,6 +538,33 @@ test('git_snapshot is a read-only view of the workspace git state', async () => 
   assert.ok(!execLog.some((command) => /commit|push|checkout|merge/.test(command)));
 });
 
+test('git_snapshot scopes only its read commands to a resolved nested checkout', async () => {
+  const port = makePort(new InMemoryCodingTaskRunStore(), 'snapshot-cwd');
+  const sandbox = makeFakeSandbox({}).sandbox;
+  const paths: Array<string | undefined> = [];
+  const tools = createGoalGraphTools({
+    port, profile: 'task', workspaceDigest: async () => 'unchanged',
+    getSandbox: async () => ({ ...sandbox, async exec(_command: string, options?: { cwd?: string; signal?: AbortSignal; timeoutSeconds?: number }) {
+      paths.push(options?.cwd);
+      return { exitCode: 0, stdout: '', stderr: '' };
+    } }),
+    resolveGitReadCwd: async path => {
+      if (path !== 'repos/demo') throw Error('Unknown checkout');
+      return path;
+    },
+  });
+  const tool = findTool(tools, 'git_snapshot');
+  for (const input of [{ repoRelativePath: 'repos/demo' }, { cwd: 'repos/demo' }]) {
+    const result = await callTool(tool, input);
+    assert.equal(result.output.repoRelativePath, 'repos/demo');
+    assert.equal(result.output.isRepo, true);
+  }
+  assert.deepEqual(paths, Array(10).fill('repos/demo'));
+  await assert.rejects(callTool(tool, { repoRelativePath: 'repos/demo', cwd: 'repos/other' }), /Conflicting/);
+  await assert.rejects(callTool(tool, { cwd: 'outside' }), /Unknown checkout/);
+  assert.equal(paths.length, 10);
+});
+
 test('assemble_conventions_brief records the brief and is idempotent', async () => {
   const store = new InMemoryCodingTaskRunStore();
   const port = makePort(store, 'task-brief');

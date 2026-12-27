@@ -7,6 +7,7 @@ import { createCodingApprovalRequest } from '../approvals/approval-policy.js';
 import { createRegisteredRepo, type CodingRepoRegistry } from '../repo/repo-registry.js';
 import { normalizeProjectSlug } from '../repo/workspace-target.js';
 import type { CodingSandboxRuntime } from './sandbox-runtime.js';
+import { workspaceCheckouts } from './git-read-target.js';
 import {
   githubAnonymousCredentialOptions, githubUrlCredentialOptions, isManagedGithubHttpsRemote,
 } from './github-credential-utils.js';
@@ -56,6 +57,28 @@ export function cloneApprovalInput(workspaceRoot: string, input: CloneInput) {
       ...(owner ? { owner } : {}), ...(repo ? { repo } : {}), ...(defaultBranch ? { defaultBranch } : {}),
     },
   };
+}
+
+// A previous receipt can prevent a redundant prompt. It never authorizes a
+// new operation or attests to the current remote, branch, PR or local files.
+export async function existingCloneDestination(
+  input: ReturnType<typeof cloneApprovalInput>,
+  service: CodingApprovalService,
+  getSandbox: () => Promise<CodingSandboxRuntime>,
+) {
+  const prior = (await service.listRecords()).some(({ request, execution, status }) =>
+    status === 'approved' && execution?.status === 'cloned' &&
+    request.actionType === 'repo.clone' && request.taskId !== input.taskId &&
+    request.target === input.target && request.metadata?.simOneEvent &&
+    request.metadata.workspaceRoot === input.metadata.workspaceRoot &&
+    request.metadata.remoteUrl === input.metadata.remoteUrl);
+  if (!prior) return;
+  const sandbox = await getSandbox();
+  if (sandbox.targetKind !== 'workspace' || resolve(sandbox.workspaceRoot) !== input.metadata.workspaceRoot) return;
+  for await (const { repoRelativePath } of workspaceCheckouts(sandbox, input.target)) {
+    return { status: 'already_present' as const, repoRelativePath,
+      message: 'The earlier destination exists. No new clone or approval ran. Use coding_repo_git_state to inspect the checkout. The current remote and PR are unverified.' };
+  }
 }
 
 interface CloneExecution {

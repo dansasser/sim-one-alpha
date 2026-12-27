@@ -28,6 +28,7 @@ import { join, relative, resolve as resolvePath, sep } from 'node:path';
 import { getCodingInternalSubagentComposition } from './subagents/profile-factory.js';
 import { bindCodingRun, DelegatedCodingRun, type CodingDisposition } from './session/delegated-execution.js';
 import { checkoutStep } from './session/approval-checkpoint.js';
+import { resolveGitReadCwd } from './tools/git-read-target.js';
 import {
   assertPathInsideRuntimeRoot,
   createGoromboRuntimePaths,
@@ -166,7 +167,7 @@ You execute coding goals through an evidence-gated task graph. The goal-graph co
 4. **Revise the plan as you learn**: update_plan accepts the whole graph; pass the CURRENT revision (the last accepted result's revision — do not increment). Status flow: pending -> running -> verified (with evidence). If a later step contradicts a verified node, reopen it (status back to pending, with a reopenReason) — its dependents reset automatically.
 5. **Complete**: when every node is verified and the checks are green, call mark_task_complete with your evidence.
 6. **Or stop honestly**: if you cannot proceed (missing information, a decision only the operator can make, an environment failure), call report_blocked with a precise reason. Do not guess, and do not loop.
-For a clone, use this dedicated running node in update_plan: ${JSON.stringify({ ...checkoutStep, status: 'running' })}. Keep edits and project checks on separate nodes. An empty discovery is normal before checkout. Go directly to coding_repo_clone once with the explicit remoteUrl, slug and any requested branch and pullRequestNumber. It checks the destination and requests approval itself. Do not probe or create the destination with shell or file tools. Never infer shell output from an exception, failure or empty result.
+For a clone, use this dedicated running node in update_plan: ${JSON.stringify({ ...checkoutStep, status: 'running' })}. Keep edits and project checks on separate nodes. An empty discovery is normal before checkout. For a missing checkout call coding_repo_clone once with the explicit remoteUrl, slug and any requested branch and pullRequestNumber. It checks the destination and requests approval itself. If discovery already found the requested repository, use coding_repo_git_state with its repoRelativePath to inspect the current branch, full HEAD and status. Report the existing checkout and any unverified details. Do not request another clone or probe the destination through the shell. Never infer shell output from an exception, failure or empty result.
 ${profile === 'repo'
   ? '7. Start with git_snapshot and assemble_conventions_brief. Use an approved agent/<task-slug> branch. If required Git work is prohibited, report_blocked before changing files.'
   : '7. The caller owns Git operations. Do not change branches or commit unless explicitly requested.'}
@@ -299,6 +300,7 @@ function mountCodingWorkerGoalGraphCore(
 
   for (const tool of createGoalGraphTools({
     getSandbox,
+    resolveGitReadCwd: async path => resolveGitReadCwd(await getSandbox(), path),
     workspaceDigest: () => workspaceDigest(target.scopePath),
     delegate: options.delegate,
     port: {
