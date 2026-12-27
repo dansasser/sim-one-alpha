@@ -170,6 +170,19 @@ index 4dce045..5806672 100644
      tray.setContextMenu(Menu.buildFromTemplate([{ role: 'quit' }]));
      return;
    }
+@@ -284,6 +290,12 @@
+ function createTray(): void {
+   if (tray) return;
++  // GTK requires a display connection for the OS tray. The isolated Linux
++  // composer trial uses Electron's headless platform without a desktop.
++  if (process.platform === 'linux' && !app.isPackaged &&
++      process.env['SIM_ONE_DESKTOP_HEADLESS'] === '1' &&
++      !process.env['DISPLAY'] && !process.env['WAYLAND_DISPLAY'] &&
++      app.commandLine.getSwitchValue('ozone-platform') === 'headless') return;
+   const size = process.platform === 'darwin' ? 18 : 20;
+   // Keep the real app artwork on every platform; a macOS template image would replace its colours with a silhouette.
+   const appIcon = nativeImage.createFromPath(APP_ICON).resize({ width: size, height: size });
+   tray = new Tray(appIcon);
 @@ -354,7 +355,7 @@ function createSplash(): BrowserWindow {
      skipTaskbar: true,
      show: false,
