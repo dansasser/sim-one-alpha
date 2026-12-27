@@ -135,3 +135,115 @@ test('a timed-out backend revocation still removes the in-memory authority immed
   await assert.rejects(shares.revoke(phone));
   assert.equal(shares.authorize(phone), undefined);
 });
+
+const grantPath = '/api/chat/sessions/one/grants/';
+const issued = (grantId) => ({ token, grantId, expiresAt: Date.now() + 60000 });
+
+test('revoke denies immediately, joins concurrent cleanup and retries only on an explicit call', async () => {
+  const attempt = Promise.withResolvers();
+  const deleted = [];
+  const shares = new MobileShares(async (path, method) => {
+    if (!method) return { scope };
+    if (method === 'POST') return issued('mobile');
+    assert.equal(method, 'DELETE');
+    deleted.push(path);
+    if (deleted.length === 1) await attempt.promise;
+  }, () => [{ id: phone }]);
+  await shares.share(phone, scope);
+  const first = shares.revoke(phone);
+  assert.equal(shares.authorize(phone), undefined);
+  const second = shares.revoke(phone);
+  const results = Promise.allSettled([first, second]);
+  attempt.reject(Error('Gateway response lost'));
+  assert.deepEqual((await results).map(result => result.status), ['rejected', 'rejected']);
+  assert.deepEqual(deleted, [grantPath + 'mobile']);
+  assert.equal(shares.authorize(phone), undefined);
+  await shares.revoke(phone);
+  await shares.close();
+  assert.deepEqual(deleted, [grantPath + 'mobile', grantPath + 'mobile']);
+});
+
+test('close retries just the failed grant and leaves a different device alone until shutdown', async () => {
+  const deleted = [];
+  let issues = 0, removals = 0;
+  const shares = new MobileShares((path, method) => {
+    if (!method) return { scope };
+    if (method === 'POST') return issued(String(++issues));
+    assert.equal(method, 'DELETE');
+    deleted.push(path);
+    if (path === grantPath + '1' && ++removals <= 2) throw Error('Gateway offline');
+  }, () => [{ id: phone }, { id: second }]);
+  await shares.share(phone, scope);
+  await shares.share(second, scope);
+  await assert.rejects(shares.revoke(phone), /offline/);
+  assert.equal(shares.authorize(phone), undefined);
+  assert.ok(shares.authorize(second));
+  const closing = shares.close();
+  assert.equal(shares.authorize(second), undefined);
+  await assert.rejects(closing, /offline/);
+  await shares.close();
+  await shares.close();
+  assert.deepEqual(deleted.sort(), [grantPath + '1', grantPath + '1', grantPath + '1', grantPath + '2']);
+});
+
+for (const stop of ['close', 'revoke']) {
+  test(stop + ' cancels pending issuance and keeps failed late cleanup separate from a replacement', async () => {
+    const late = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const fresh = 'simone_session_' + 'f'.repeat(43);
+    const deleted = [];
+    let issues = 0;
+    const shares = new MobileShares(async (path, method) => {
+      if (!method) return { scope };
+      if (method === 'POST') {
+        if (++issues > 1) return { ...issued('new'), token: fresh };
+        started.resolve();
+        return late.promise;
+      }
+      assert.equal(method, 'DELETE');
+      deleted.push(path);
+      if (deleted.length === 1) throw Error('Gateway unavailable');
+    }, () => [{ id: phone }]);
+    const request = shares.share(phone, scope);
+    await started.promise;
+    if (stop === 'close') await shares.close();
+    else await shares.revoke(phone);
+    assert.equal(shares.authorize(phone), undefined);
+    await shares.share(phone, scope);
+    const replacement = shares.authorize(phone);
+    assert.equal(replacement.split('.').at(-1), fresh);
+    late.resolve(issued('late'));
+    await assert.rejects(request, /Gateway unavailable/);
+    assert.equal(shares.authorize(phone), replacement);
+    assert.deepEqual(deleted, [grantPath + 'late']);
+    await shares.close();
+    assert.deepEqual(deleted.slice(1).sort(), [grantPath + 'late', grantPath + 'new']);
+    assert.equal(shares.authorize(phone), undefined);
+  });
+}
+
+test('an older removal cannot forget the failed removal of a replacement for the same device', async () => {
+  const old = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const deleted = [];
+  let issues = 0;
+  const shares = new MobileShares(async (path, method) => {
+    if (!method) return { scope };
+    if (method === 'POST') return issued(String(++issues));
+    deleted.push(path);
+    if (path === grantPath + '1') {
+      started.resolve();
+      await old.promise;
+    } else if (deleted.length === 2) throw Error('Replacement removal failed');
+  }, () => [{ id: phone }]);
+  await shares.share(phone, scope);
+  const original = shares.revoke(phone);
+  await started.promise;
+  await shares.share(phone, scope);
+  const replacement = assert.rejects(shares.revoke(phone), /Replacement removal failed/);
+  assert.equal(shares.authorize(phone), undefined);
+  old.resolve();
+  await Promise.all([original, replacement]);
+  await shares.revoke(phone);
+  assert.deepEqual(deleted, [grantPath + '1', grantPath + '2', grantPath + '2']);
+});
