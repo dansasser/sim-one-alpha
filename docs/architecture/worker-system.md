@@ -107,9 +107,18 @@ and reconstructs it from the same public fields on reconnect.
 The worker owns the tools needed for repository inspection, code intelligence,
 planning, task memory, file changes, verification, Git operations, GitHub
 operations, and schedules. Commit, push, and GitHub mutation tools pass through
-the approval service. Current write and patch tools use workspace and sandbox
-boundaries but do not call the approval service; that enforcement remains a
-release gate. The model cannot create its own approval.
+the approval service. The delegated worker also requests a single-use
+`file.edit` decision for writes, patches, exact edits, transactions and
+generated project README files. It binds the request to the original
+task, session, event, paths, content and operation. It checks a 15-minute
+expiry and claims the approved request once before writing. A changed
+target or file fails the check. The model cannot approve its own work.
+
+Without a trusted event the write stays blocked. Only the original
+operation can consume its decision. Pi Kit can record an owner decision
+for a file edit. It cannot restart that edit after the turn ends.
+The automatic continuation path remains limited to reviewed clones.
+End-to-end approval and execution of an edit remain a release gate.
 
 The Coding Worker also persists task checkpoints and uses structured task
 memory, including notes, todos, and checklists, to maintain execution state
