@@ -1,6 +1,6 @@
 # SIM-ONE mobile transport pilot
 
-This is the emulator portion of [D20](../../../doc/decisions/d20-remote-access.md). It uses the Pi Kit 1.1.0 Android remote client, its Angular entry screen, Capacitor bridge and app lock. The desktop transport runs as a separate development process alongside the SIM-ONE gateway. The installed Electron launcher does not start it.
+This is the emulator portion of [D20](../../../doc/decisions/d20-remote-access.md). It uses the Pi Kit 1.1.0 Android remote client, its Angular entry screen, Capacitor bridge and app lock. The paired trial runs the desktop service host without an Electron window. The installed launcher stays unchanged.
 
 ## What the phone can do
 
@@ -8,7 +8,7 @@ The normal Android build keeps Pi Kit's DirectRemotePlugin, pairing form, app lo
 
 Supplying the library adds an Android Application, manifest and JNI library only under src/debug. On MainActivity resume, the Application checks for files/invitation and waits for app unlock. It starts the embedded Tailscale node once per process on a background thread and writes the final status to private files/pilot-result. The original read-only trial runs independently of the pairing form. The [workbench trial](#paired-workbench) additionally carries the existing WebView through that node. Both use the upstream Capacitor plugins. The emulator receives a two-minute, single-use invitation through its private debug files. It submits the coordinator's approval URL to the desktop. The desktop calls Tailscale's test coordinator to approve the device. Both nodes use temporary state. The application connection uses TLS 1.3 with the certificate supplied by the invitation.
 
-The desktop identifies the peer with Tailscale WhoIs, checks a separate application proof, and binds the first accepted request to that peer's node key. Each read checks the grant with the real SIM-ONE gateway. The only response data is the ID of one authorized session. The desktop retains the SIM-ONE grant and owner credentials. Revoking the grant blocks the next read, even while the device remains enrolled.
+The desktop identifies the peer with Tailscale WhoIs, checks a separate application proof, and binds the first accepted request to that peer's node key. In the read-only trial each read checks the grant with the real SIM-ONE gateway and returns only the ID of one authorized session. The desktop retains the SIM-ONE grant and owner credentials. Revoking the grant blocks the next read, even while the device remains enrolled.
 
 The coordinator and relay run locally. ADB reverse maps their ports for the emulator. The application listener and SIM-ONE gateway have no ADB port mapping. The bootstrap uses local HTTP and a test-only DERP configuration. Keep this fixture out of release builds.
 
@@ -82,16 +82,50 @@ git -C $pi apply --check --ignore-space-change "$PWD\clients\pi-kit\mobile\mobil
 if ($LASTEXITCODE) { throw 'Unexpected desktop overlay' }
 git -C $pi apply --ignore-space-change "$PWD\clients\pi-kit\mobile\mobile-host.patch"
 Copy-Item clients\pi-kit\mobile\mobile-scope.ts "$pi\apps\backend\src\agui\engines\"
+git -C $pi apply --check "$PWD\clients\pi-kit\mobile\embedded-host.patch"
+if ($LASTEXITCODE) { throw 'Unexpected paired workbench overlay' }
+git -C $pi apply "$PWD\clients\pi-kit\mobile\embedded-host.patch"
+if ($LASTEXITCODE) { throw 'Embedded host overlay failed' }
 ```
 
-Use the Pi Kit toolchain, install its frozen dependencies and apply its SIM-ONE branding. Build the production `backend` and `renderer` Nx targets in that checkout. For the isolated host integration checks use Pi Kit's Node 24+ and run from the SIM-ONE worktree.
+Keep this extra overlay in the disposable checkout. Use Pi Kit's pinned Node 24+ toolchain and pnpm 11.28.11. Install the frozen dependencies, run `node clients/pi-kit/brand.mjs $pi` from the SIM-ONE root, then run the following build and headless checks.
 
 ```powershell
+$env:NX_DAEMON = 'false'
+$env:NX_TUI = 'false'
+$env:NX_NO_CLOUD = 'true'
+Push-Location $pi
+try {
+    .\node_modules\.bin\nx.cmd run-many -t build -p desktop backend renderer -c production --parallel=3 --output-style=static
+    if ($LASTEXITCODE) { throw 'Pilot build failed' }
+} finally { Pop-Location }
 $env:PI_KIT_MOBILE_TEST_ROOT = (Resolve-Path $pi).Path
-node --test clients/pi-kit/mobile/prepare.test.mjs clients/pi-kit/mobile/mobile-shares.test.mjs clients/pi-kit/mobile/pilot-host.test.mjs
+node --test clients/pi-kit/mobile/prepare.test.mjs clients/pi-kit/mobile/mobile-shares.test.mjs clients/pi-kit/mobile/embedded-transport.test.mjs clients/pi-kit/mobile/pilot-host.test.mjs
 ```
 
-The host tests use three disposable profiles, the actual Pi Kit RemoteGateway, NestJS and AG-UI runner with deterministic SIM-ONE HTTP responses. They exercise the device cookie and CSRF, cross-session denial, shell and control denial, message submission, reconnect, replay, grant revocation and independent desktop access. The integration cases skip if the environment variable is missing.
+The [extra overlay](embedded-host.patch) shares the desktop's host construction with the [private trial](pilot-host.mjs). Pi Kit's `ServiceHost` owns the backend and its `RemoteAccess` controller manages native pairing, rejection, device removal and shutdown. For the pilot, explicit Start binds the workbench to the embedded node on port 443. It never looks for a system Tailscale install or restores a previous network. Only the driver receives the temporary enrollment invitation. Disabling access, losing the transport or locking direct access disconnects the gateway and revokes the short-lived shares. A new Start needs a fresh invitation and separate session review.
+
+The Windows tests use three disposable profiles with the actual service host, RemoteGateway, NestJS and AG-UI runner. The test controls transport readiness and SIM-ONE responses. It checks pairing, device cookies and CSRF, cross-session denial, shell and control denial, submission, replay, reply attribution, revocation and uninterrupted desktop access. The host cases skip without `PI_KIT_MOBILE_TEST_ROOT`. The Go process case runs separately below.
+
+### Check the embedded process without a desktop or phone
+
+From this directory in WSL with Go 1.27.5, the pinned dependencies and Node 24+, start the real [host](cmd/host/main.go) in a disposable network namespace. The local test coordinator and relay use loopback. The dummy interface lets tsnet detect a network without a route to the internet.
+
+```sh
+export TMPDIR="$(mktemp -d)"
+export SIM_ONE_EMBEDDED_HOST="$TMPDIR/host"
+go mod verify
+go build -mod=readonly -tags ts_omit_logtail -o "$SIM_ONE_EMBEDDED_HOST" ./cmd/host
+unshare -Urn bash -ec '
+  ip link set lo up
+  ip link add simpilot type dummy
+  ip address add 192.0.2.1/24 dev simpilot
+  ip link set simpilot up
+  node --test embedded-transport.test.mjs
+'
+```
+
+This checks the private workbench invitation and process shutdown. A full Android handoff still needs the separate trial below.
 
 To exercise the same grant controller against a real Linux gateway, set `SIM_ONE_MOBILE_BUILD` to the absolute path of a disposable build containing `sim-one-alpha/app.mjs` and `gorombo.config.json` on the Linux temporary filesystem. Use Node 22 from the repository root. The test requires only loopback inside a private namespace.
 

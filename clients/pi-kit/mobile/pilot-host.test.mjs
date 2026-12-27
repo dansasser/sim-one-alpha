@@ -5,6 +5,7 @@ import { createServer, request } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { once } from 'node:events';
+import { setImmediate as tick } from 'node:timers/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
@@ -81,7 +82,7 @@ for (let n = 0; n < 3; n++) test('paired session, protected operations and revoc
         const { intent, text } = JSON.parse(input);
         sends++;
         turns.push({ status: 'completed', prompt: { id: intent, text },
-          assistant: { id: randomUUID(), text: 'Phone answer ' + sends } });
+          assistant: { id: randomUUID(), text: 'Phone answer ' + sends, model: 'Recorded card' } });
         return respond({ receipt: intent, state: 'running', generation: 1 }, 202);
       }
       if (op.startsWith('turns/')) return respond({ receipt: op.slice(6), state: 'completed', generation: 1 });
@@ -96,14 +97,28 @@ for (let n = 0; n < 3; n++) test('paired session, protected operations and revoc
       rmSync(directory, { recursive: true, force: true });
     });
     const gateway = 'http://127.0.0.1:' + server.address().port;
-    host = await startPilot({ root, directory, owner, gateway, desktopGrant });
+    let disconnect, pauseStart, finishStart, launches = 0;
+    const launch = (target) => {
+      assert.match(target, /^http:\/\/127\.0\.0\.1:\d+$/);
+      launches++;
+      const exited = new Promise((done) => { disconnect = done; });
+      const ready = pauseStart ? new Promise((done) => { finishStart = done; }) : Promise.resolve();
+      pauseStart?.();
+      return { ready, exited, kill: disconnect };
+    };
+    host = await startPilot({ root, directory, owner, gateway, desktopGrant, launch });
     const { backend, remote, shares } = host;
+    assert.equal((await remote.status()).url, origin);
+    assert.equal((await remote.start(443)).state, 'serving');
+    await assert.rejects(remote.start(8443), /443/);
+    assert.equal(launches, 1);
     const call = phone(host.address);
-    const pair = remote.beginPairing();
+    const { pairing: pair } = await remote.beginPairing();
     assert.equal((await call('/api/threads')).status, 401);
     const { id } = (await call('/phone/pair', 'POST', { code: pair.code })).value;
     assert.equal((await phone(host.address)('/phone/pair', 'POST', { code: pair.code })).status, 400);
-    remote.approve(id);
+    assert.equal((await remote.status()).requests[0].id, id);
+    await remote.approvePairing(id);
     assert.equal((await call('/phone/pair/status')).value.status, 'approved');
     assert.equal((await call('/phone/session')).status, 200);
     assert.equal((await call('/api/threads')).status, 403, 'pairing cannot inherit the desktop grant');
@@ -114,7 +129,7 @@ for (let n = 0; n < 3; n++) test('paired session, protected operations and revoc
     const message = (threadId) => ({ threadId, runId: randomUUID(), tools: [], context: [], state: {},
       forwardedProps: {}, messages: [{ id: randomUUID(), role: 'user', content: 'Phone question' }] });
     for (const [path, method, body] of [
-      ['/api/threads/' + other], ['/api/threads', 'POST', { cwd: backend.project }], [open + '/bash', 'POST', {}],
+      ['/api/threads/' + other], ['/api/threads', 'POST', { cwd: join(directory, 'project') }], [open + '/bash', 'POST', {}],
       ['/api/instance/devices'], ['/api/secrets'], ['/api/threads/events'], ['/api/workspaces/example/files'],
       [agent + 'run', 'POST', message(other)], [agent + 'connect', 'POST', message(other)],
       [agent + 'stop/' + sessionId, 'POST', {}], [open, 'PATCH', { title: 'Wrong title' }],
@@ -133,21 +148,64 @@ for (let n = 0; n < 3; n++) test('paired session, protected operations and revoc
     const result = await call(agent + 'run', 'POST', message(sessionId));
     assert.equal(result.status, 200);
     assert.match(result.text, /Phone answer 1/);
+    assert.match(result.text, /Recorded card/);
     assert.match(result.text, /RUN_FINISHED/);
     const replay = await call(agent + 'connect', 'POST', { ...message(sessionId), messages: [] });
     assert.match(replay.text, /Phone answer 1/);
+    assert.match(replay.text, /Recorded card/);
     assert.equal(sends, 1);
-    for (const sensitive of [other, backend.token, backend.project, desktopGrant, issued.token])
+    for (const sensitive of [other, backend.token, join(directory, 'project'), desktopGrant, issued.token])
       assert.ok(![result.text, replay.text, list.text].join('').includes(sensitive));
     assert.equal(desktopRequests, 0);
     if (n === 2) {
       revoked = true;
       assert.equal((await call(open)).status, 403, 'gateway revocation checked on next read');
     }
-    await remote.revoke(id);
+    await remote.revokeDevice(id);
     assert(revoked);
     assert.equal((await call(open)).status, 401);
     assert.equal((await call(agent + 'run', 'POST', message(sessionId))).status, 401);
     assert.equal(sends, 1);
-    assert.equal((await backend.owner('/api/threads')).length, 2);
+    const desktop = async () => {
+      const result = await fetch(backend.url + '/api/threads', { headers: { authorization: 'Bearer ' + backend.token } });
+      assert.equal(result.status, 200);
+      assert.equal((await result.json()).length, 2);
+    };
+    await desktop();
+
+    // A transport ending without device removal must still end this session share.
+    const peer = phone(host.address);
+    const { pairing } = await remote.beginPairing();
+    const { id: next } = (await peer('/phone/pair', 'POST', { code: pairing.code })).value;
+    await remote.approvePairing(next);
+    assert.equal((await peer('/phone/pair/status')).value.status, 'approved');
+    await peer('/phone/session');
+    revoked = false;
+    await shares.share(next, scope);
+    assert.equal((await peer(open)).status, 200);
+    if (n === 0) await remote.stop();
+    if (n === 1) { disconnect(); await tick(); }
+    if (n === 2) await remote.setDirectAccessLocked(true);
+    assert.notEqual((await remote.status()).state, 'serving');
+    assert(revoked);
+    assert.equal(shares.authorize(next), undefined);
+    await assert.rejects(shares.share(next, scope), /Unavailable device/);
+    await remote.restore();
+    await remote.setDirectAccessLocked(false);
+    assert.equal(launches, 1, 'no automatic restart or renewal');
+    await desktop();
+    if (n === 0) {
+      // Disable while enrollment has no invitation. A later result cannot open the host.
+      const launched = new Promise((done) => { pauseStart = done; });
+      const starting = remote.start(443);
+      await launched;
+      const stopping = remote.stop();
+      assert.notEqual((await starting).state, 'serving');
+      assert.equal((await stopping).state, 'available');
+      finishStart();
+      await tick();
+      assert.equal((await remote.status()).state, 'available');
+      await assert.rejects(remote.beginPairing(), /not serving/);
+      await desktop();
+    }
   });
