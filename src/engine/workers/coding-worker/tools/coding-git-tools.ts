@@ -20,6 +20,7 @@ import type { CodingWorkspaceTargetInput } from '../../../../engine/workers/codi
 import type { CodingGithubAction } from '../../../../core/schemas/coding-worker.js';
 import type { GitHubClient } from '../../../../engine/workers/coding-worker/github/github-client.js';
 import { githubCredentialOptions } from './github-credential-utils.js';
+import { resolveGitReadCwd } from './git-read-target.js';
 
 export interface CodingGitToolsOptions extends CodingWorkspaceTargetInput {
   env?: Record<string, string | undefined>;
@@ -54,24 +55,27 @@ export function createCodingGitTools(options: CodingGitToolsOptions): ToolDefini
   return [
     defineTool({
       name: 'coding_git_status',
-      description: 'Read git status for the selected coding-worker project/repo scope.',
-      input: v.object({}),
-      run: async () => {
+      description: 'Read Git status in the selected scope. For a workspace checkout, pass repoRelativePath from coding_repo_discover.',
+      input: v.object({ repoRelativePath: v.optional(v.string()) }),
+      run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
-        const result = await sandbox.exec('git status --short --branch', { timeoutSeconds: 30 });
+        const cwd = await resolveGitReadCwd(sandbox, args.repoRelativePath);
+        const result = await sandbox.exec('git status --short --branch', { cwd, signal, timeoutSeconds: 30 });
         return toToolJson(result);
       },
     }),
     defineTool({
       name: 'coding_git_diff',
-      description: 'Read git diff for the selected coding-worker project/repo scope.',
+      description: 'Read Git diff in the selected scope. For a workspace checkout, pass repoRelativePath from coding_repo_discover.',
       input: v.object({
+        repoRelativePath: v.optional(v.string()),
         statOnly: v.optional(v.boolean()),
       }),
-      run: async ({ data: args }) => {
+      run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
+        const cwd = await resolveGitReadCwd(sandbox, args.repoRelativePath);
         const command = args.statOnly === true ? 'git diff --stat' : 'git diff';
-        const result = await sandbox.exec(command, { timeoutSeconds: 30 });
+        const result = await sandbox.exec(command, { cwd, signal, timeoutSeconds: 30 });
         return toToolJson(result);
       },
     }),

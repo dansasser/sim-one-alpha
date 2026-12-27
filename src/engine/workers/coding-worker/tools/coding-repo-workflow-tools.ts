@@ -26,6 +26,7 @@ import {
   type CodingSandboxRuntime,
 } from '../../../../engine/workers/coding-worker/tools/sandbox-runtime.js';
 import { githubCredentialOptions } from './github-credential-utils.js';
+import { resolveGitReadCwd, workspaceCheckouts } from './git-read-target.js';
 
 export interface CodingRepoWorkflowToolsOptions extends CodingWorkspaceTargetInput {
   env?: Record<string, string | undefined>;
@@ -178,18 +179,23 @@ export function createCodingRepoWorkflowTools(options: CodingRepoWorkflowToolsOp
     }),
     defineTool({
       name: 'coding_repo_git_state',
-      description: 'Read branch, dirty state, and changed files for the selected coding-worker repo scope.',
-      input: v.object({}),
-      run: async () => {
+      description: 'Read branch, HEAD, dirty state and changed files. For a workspace checkout, pass repoRelativePath from coding_repo_discover.',
+      input: v.object({ repoRelativePath: v.optional(v.string()) }),
+      run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
-        const status = await sandbox.execFile('git', ['status', '--short', '--branch'], {
-          timeoutSeconds: 30,
-        });
-        const branch = await sandbox.execFile('git', ['branch', '--show-current'], {
-          timeoutSeconds: 30,
-        });
+        const cwd = await resolveGitReadCwd(sandbox, args.repoRelativePath);
+        const read = { cwd, signal, timeoutSeconds: 30 };
+        const status = await sandbox.execFile('git', ['status', '--short', '--branch'], read);
+        const branch = await sandbox.execFile('git', ['branch', '--show-current'], read);
+        const revision = await sandbox.execFile('git', ['rev-parse', '--verify', 'HEAD'], read);
+        const head = revision.stdout.trim();
+        const repoRelativePath = cwd ?? sandbox.projectRelativePath;
         return toToolJson({
-          git: parseGitStatusShort(status.stdout, branch.stdout.trim() || 'unknown'),
+          repoRelativePath: repoRelativePath === '.' ? undefined : repoRelativePath,
+          git: {
+            ...parseGitStatusShort(status.stdout, branch.stdout.trim() || 'unknown'),
+            head: revision.exitCode === 0 && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(head) ? head : undefined,
+          },
           status,
         });
       },
@@ -449,47 +455,19 @@ async function discoverWorkspaceRepos(
     discovered.set(record.repoRelativePath, record);
   }
 
-  for (const root of ['repos', 'projects']) {
-    if (!(await sandbox.existsWorkspace(root))) {
-      continue;
-    }
-    const entries = await sandbox.readdirWorkspace(root);
-    for (const entry of entries) {
-      const repoRelativePath = `${root}/${entry}`;
-      const stat = await safeWorkspaceStat(sandbox, repoRelativePath);
-      if (!stat?.isDirectory) {
-        continue;
-      }
-      if (!(await sandbox.existsWorkspace(`${repoRelativePath}/.git`))) {
-        continue;
-      }
-      const existing = discovered.get(repoRelativePath);
-      discovered.set(
+  for await (const { entry, repoRelativePath } of workspaceCheckouts(sandbox)) {
+    if (!discovered.has(repoRelativePath)) {
+      discovered.set(repoRelativePath, createRegisteredRepo({
+        slug: normalizeProjectSlug(entry),
         repoRelativePath,
-        existing ??
-          createRegisteredRepo({
-            slug: normalizeProjectSlug(entry),
-            repoRelativePath,
-            repoPath: sandbox.resolveWorkspacePath(repoRelativePath),
-          }),
-      );
+        repoPath: sandbox.resolveWorkspacePath(repoRelativePath),
+      }));
     }
   }
 
   return [...discovered.values()].sort((left, right) =>
     left.repoRelativePath.localeCompare(right.repoRelativePath),
   );
-}
-
-async function safeWorkspaceStat(
-  sandbox: CodingSandboxRuntime,
-  path: string,
-): Promise<{ isFile: boolean; isDirectory: boolean } | undefined> {
-  try {
-    return await sandbox.statWorkspace(path);
-  } catch {
-    return undefined;
-  }
 }
 
 function normalizeRepoWorkspaceRelativePath(value: string): string {
