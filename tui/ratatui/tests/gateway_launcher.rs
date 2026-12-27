@@ -3,8 +3,7 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::Command;
 
-#[cfg(unix)]
-use std::os::fd::AsRawFd;
+use std::sync::Mutex;
 
 use sim_one_ratatui_tui::gateway::{
     read_gateway_port_from_config, resolve_node_executable, resolve_server_cwd,
@@ -173,6 +172,47 @@ fn built_binary_accepts_base_url_smoke_without_server_artifact() {
     );
 }
 
+// A reserved, listening FD looks like an occupied port during discovery.
+// Release the probe socket before launch and serialize these two fixtures.
+// A different process taking the port must fail the test, never count as reuse.
+static TEST_STARTUP: Mutex<()> = Mutex::new(());
+
+fn unused_loopback_port() -> u16 {
+    TcpListener::bind(("127.0.0.1", 0))
+        .expect("can select a loopback port")
+        .local_addr()
+        .unwrap()
+        .port()
+}
+
+const TEST_GATEWAY: &str = r#"
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import { join } from 'node:path';
+
+const port = Number(process.env.PORT);
+const root = realpathSync(process.env.GOROMBO_RUNTIME_ROOT);
+const instance = 'sim-one-alpha/1 ' + randomUUID();
+if (process.env.SIM_ONE_TEST_CWD_MARKER) writeFileSync(process.env.SIM_ONE_TEST_CWD_MARKER, process.cwd());
+console.error('startup-visible');
+const server = http.createServer((request, response) => {
+  if (request.url !== '/health' || request.headers['x-sim-one-gateway'] !== 'sim-one-alpha/1') {
+    response.writeHead(400).end();
+    return;
+  }
+  mkdirSync(join(root, 'db'), { recursive: true });
+  writeFileSync(join(root, 'db', '.gateway-' + port + '.json'), JSON.stringify({ root, instance }));
+  response.writeHead(200, { 'content-type': 'application/json', 'x-sim-one-gateway': instance });
+  response.end('{"ok":true}');
+});
+process.on('SIGTERM', () => {
+  console.error('shutdown-noise');
+  setTimeout(() => process.exit(0), 25);
+});
+server.listen(port, '127.0.0.1');
+"#;
+
 #[test]
 fn built_binary_launches_packaged_server_from_runtime_root_when_called_elsewhere() {
     let runtime_root = TestTempDir::new("packaged-cwd");
@@ -181,49 +221,16 @@ fn built_binary_launches_packaged_server_from_runtime_root_when_called_elsewhere
     create_dir_all(&server_dir).expect("packaged server dir should be creatable");
     let server_path = server_dir.join("server.mjs");
     let cwd_marker = runtime_root.path().join("server-cwd.txt");
-    write(
-        &server_path,
-        r#"
-import { writeFileSync } from 'node:fs';
-import http from 'node:http';
-
-const port = Number(process.env.PORT);
-const listenFd = Number(process.env.SIM_ONE_TEST_LISTEN_FD || 0);
-writeFileSync(process.env.SIM_ONE_TEST_CWD_MARKER, process.cwd());
-
-const server = http.createServer((request, response) => {
-  if (request.url === '/health') {
-    response.writeHead(200, { 'content-type': 'text/plain' });
-    response.end('ok');
-    return;
-  }
-
-  response.writeHead(404, { 'content-type': 'text/plain' });
-  response.end('missing');
-});
-
-process.on('SIGTERM', () => {
-  setTimeout(() => process.exit(0), 25);
-});
-
-if (listenFd) {
-  server.listen({ fd: listenFd });
-} else {
-  server.listen(port, '127.0.0.1');
-}
-"#,
-    )
-    .expect("test server should be writable");
-
-    let reserved_port = ReservedPort::new();
+    write(&server_path, TEST_GATEWAY).expect("test server should be writable");
+    let _launch = TEST_STARTUP.lock().unwrap();
+    let port = unused_loopback_port();
     let output = Command::new(env!("CARGO_BIN_EXE_sim-one-ratatui-tui"))
         .current_dir(launch_dir.path())
         .arg("--smoke-startup")
         .arg("--server-path")
         .arg(&server_path)
         .arg("--port")
-        .arg(reserved_port.port().to_string())
-        .env("SIM_ONE_TEST_LISTEN_FD", reserved_port.raw_fd().to_string())
+        .arg(port.to_string())
         .env("SIM_ONE_TEST_CWD_MARKER", &cwd_marker)
         .env("GOROMBO_RUNTIME_ROOT", runtime_root.path().join(".gorombo"))
         .env(
@@ -238,6 +245,7 @@ if (listenFd) {
         "fake packaged server should satisfy product startup smoke, stderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("(started: true)"));
     let observed_cwd = read_to_string(&cwd_marker).expect("server should write cwd marker");
     let expected_cwd = runtime_root
         .path()
@@ -253,49 +261,19 @@ if (listenFd) {
 #[test]
 fn built_binary_silences_child_logs_after_gateway_is_healthy() {
     let root = TestTempDir::new("post-health-logs");
+    let runtime = root.path().join(".gorombo");
+    create_dir_all(&runtime).expect("runtime should be creatable");
     let server_path = root.path().join("server.mjs");
-    write(
-        &server_path,
-        r#"
-import http from 'node:http';
-
-	const port = Number(process.env.PORT);
-	const listenFd = Number(process.env.SIM_ONE_TEST_LISTEN_FD || 0);
-	console.error('startup-visible');
-
-const server = http.createServer((request, response) => {
-  if (request.url === '/health') {
-    response.writeHead(200, { 'content-type': 'text/plain' });
-    response.end('ok');
-    return;
-  }
-
-  response.writeHead(404, { 'content-type': 'text/plain' });
-  response.end('missing');
-});
-
-process.on('SIGTERM', () => {
-  console.error('shutdown-noise');
-  setTimeout(() => process.exit(0), 25);
-});
-
-	if (listenFd) {
-	  server.listen({ fd: listenFd });
-	} else {
-	  server.listen(port, '127.0.0.1');
-	}
-	"#,
-    )
-    .expect("test server should be writable");
-
-    let reserved_port = ReservedPort::new();
+    write(&server_path, TEST_GATEWAY).expect("test server should be writable");
+    let _launch = TEST_STARTUP.lock().unwrap();
+    let port = unused_loopback_port();
     let output = Command::new(env!("CARGO_BIN_EXE_sim-one-ratatui-tui"))
         .arg("--smoke-startup")
         .arg("--server-path")
         .arg(&server_path)
         .arg("--port")
-        .arg(reserved_port.port().to_string())
-        .env("SIM_ONE_TEST_LISTEN_FD", reserved_port.raw_fd().to_string())
+        .env("GOROMBO_RUNTIME_ROOT", &runtime)
+        .arg(port.to_string())
         .env("SIM_ONE_TUI_LOG_PATH", root.path().join("tui.jsonl"))
         .output()
         .expect("built binary should run");
@@ -306,6 +284,7 @@ process.on('SIGTERM', () => {
         String::from_utf8_lossy(&output.stderr)
     );
 
+    assert!(String::from_utf8_lossy(&output.stdout).contains("(started: true)"));
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         stderr.contains("startup-visible"),
@@ -345,73 +324,4 @@ impl Drop for TestTempDir {
     fn drop(&mut self) {
         let _ = remove_dir_all(&self.path);
     }
-}
-
-#[cfg(unix)]
-struct ReservedPort {
-    listener: TcpListener,
-}
-
-#[cfg(unix)]
-impl ReservedPort {
-    fn new() -> Self {
-        let listener =
-            TcpListener::bind(("127.0.0.1", 0)).expect("reserved port should be allocatable");
-        make_inheritable(listener.as_raw_fd());
-        Self { listener }
-    }
-
-    fn port(&self) -> u16 {
-        self.listener
-            .local_addr()
-            .expect("local addr should be readable")
-            .port()
-    }
-
-    fn raw_fd(&self) -> i32 {
-        self.listener.as_raw_fd()
-    }
-}
-
-#[cfg(not(unix))]
-struct ReservedPort {
-    port: u16,
-}
-
-#[cfg(not(unix))]
-impl ReservedPort {
-    fn new() -> Self {
-        let listener =
-            TcpListener::bind(("127.0.0.1", 0)).expect("reserved port should be allocatable");
-        let port = listener
-            .local_addr()
-            .expect("local addr should be readable")
-            .port();
-        drop(listener);
-        Self { port }
-    }
-
-    fn port(&self) -> u16 {
-        self.port
-    }
-
-    fn raw_fd(&self) -> i32 {
-        0
-    }
-}
-
-#[cfg(unix)]
-fn make_inheritable(fd: i32) {
-    const F_GETFD: i32 = 1;
-    const F_SETFD: i32 = 2;
-    const FD_CLOEXEC: i32 = 1;
-
-    unsafe extern "C" {
-        fn fcntl(fd: i32, cmd: i32, ...) -> i32;
-    }
-
-    let flags = unsafe { fcntl(fd, F_GETFD) };
-    assert!(flags >= 0, "fcntl(F_GETFD) failed");
-    let result = unsafe { fcntl(fd, F_SETFD, flags & !FD_CLOEXEC) };
-    assert!(result >= 0, "fcntl(F_SETFD) failed");
 }
