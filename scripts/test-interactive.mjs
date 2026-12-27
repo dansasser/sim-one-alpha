@@ -214,5 +214,6 @@ try {
 } finally {
   await stop();
   await provider.close();
-  rmSync(dir, { recursive: true, force: true });
+  // A child helper can finish writing user state just after the gateway exits.
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 }
