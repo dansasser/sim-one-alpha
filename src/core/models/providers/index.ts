@@ -1,4 +1,5 @@
 import { registerCodexBrainProvider } from '../../../core/models/providers/codex-brain/index.js';
+import { registerInstalledCodexProvider } from './installed-codex/index.js';
 import { registerGoromboBrainProvider } from '../../../core/models/providers/gorombo-brain/index.js';
 import { registerGoromboConnectProvider } from '../../../core/models/providers/gorombo-connect/index.js';
 import { registerOllamaCloudProvider } from '../../../core/models/providers/ollama-cloud/index.js';
@@ -10,6 +11,7 @@ export function configureModelProviders(env: Record<string, unknown> = process.e
   // when the owner explicitly switches cards between turns in the same session.
   registerOllamaCloudProvider(env);
   registerCodexBrainProvider(env);
+  registerInstalledCodexProvider();
   registerGoromboBrainProvider(env);
   registerGoromboConnectProvider(env);
   registerOllamaLocalProvider(env);
