@@ -1,9 +1,15 @@
 import * as ort from 'onnxruntime-node';
 import { existsSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 import { resolveModelPath } from '../../engine/embeddings/model-loader.js';
 
 const sessions = new Map<string, ort.InferenceSession | Promise<ort.InferenceSession>>();
+
+export function embeddingSessionOptions(parallelism = availableParallelism()): ort.InferenceSession.SessionOptions {
+  // An implicit pool can pin a worker to every host core, even outside the launcher's CPU set.
+  return { executionProviders: ['cpu'], intraOpNumThreads: Math.max(1, Math.min(4, parallelism)) };
+}
 
 export async function getOnnxSession(modelPath?: string): Promise<ort.InferenceSession> {
   const resolvedPath = modelPath ?? resolveModelPath();
@@ -17,9 +23,7 @@ export async function getOnnxSession(modelPath?: string): Promise<ort.InferenceS
     return existing;
   }
 
-  const sessionPromise = ort.InferenceSession.create(modelFile, {
-    executionProviders: ['cpu'],
-  });
+  const sessionPromise = ort.InferenceSession.create(modelFile, embeddingSessionOptions());
   sessions.set(modelFile, sessionPromise);
 
   try {
