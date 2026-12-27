@@ -99,6 +99,55 @@ test('successful pwd and GitHub inspection keep their evidence, while an unsucce
   assert.equal((await git.run.finish())?.status, 'blocked');
 });
 
+test('read-only settlement clears active nodes once and repairs an earlier unfinished inspection on reattach', async t => {
+  const { root, workspaceRoot } = fixture(t);
+  const dir = join(root, 'inspection');
+  const store = JsonFileCodingTaskRunStore.atStateRoot(dir);
+  const { run, goalTool, record } = delegated(workspaceRoot, store);
+  await runToolDirect(goalTool('update_plan'), { revision: 0, goal: 'Inspect', nodes: [
+    { id: 'inspect', title: 'Read listing', status: 'running' },
+    { id: 'edit', title: 'Unverified changes', status: 'pending', dependsOn: ['inspect'] },
+  ] });
+  const list = defineTool({ name: 'coding_repo_list_files', description: 'inspect', run: () => JSON.stringify({ files: [] }) });
+  await runToolDirect(run.wrap(list), {});
+  const earlier = (await record())!;
+  await run.finish();
+  await run.finish();
+  for (const legacy of [false, true]) {
+    const completed = (await record())!;
+    assert.equal(completed.status, 'completed');
+    assert.equal(completed.goalGraph?.loop.phase, 'inspected');
+    assert.deepEqual(completed.plan.map(item => item.status), ['pending', 'pending']);
+    assert.deepEqual(completed.goalGraph!.graph.nodes.map(item => item.status), ['pending', 'pending']);
+    assert.equal(evaluateCompletionGate({
+      graph: completed.goalGraph!.graph, loop: completed.goalGraph!.loop, profile: 'task',
+      lastCheck: { passed: true, signature: 'old', ranAt: 'old', results: [] },
+    }).allowed, false);
+    if (legacy) await store.upsert({ ...earlier, status: 'completed', events: completed.events });
+    const reload = delegated(workspaceRoot, JsonFileCodingTaskRunStore.atStateRoot(dir));
+    let calls = 0;
+    const result = await runToolDirect(reload.run.wrap(defineTool({ name: 'coding_repo_list_files',
+      description: 'already inspected', run: () => { calls++; return 'unexpected'; } })), {});
+    assert.ok(typeof result === 'object' && result.terminate);
+    assert.equal(calls, 0);
+    const seam = await runGoalGraphSeam({ append: () => assert.fail('inspection restarted') }, reload.context);
+    assert.equal(seam.phase, 'inspected');
+    assert.equal((await record())?.events.filter(e => e.status === 'inspected').length, 1);
+    assert.equal((await record())?.plan[0].status, 'pending');
+  }
+});
+
+test('discovery alone cannot settle a requested checkout as inspected', async () => {
+  const { run, goalTool, record } = delegated();
+  await runToolDirect(goalTool('update_plan'), { revision: 0, goal: 'Checkout', nodes: [
+    { ...checkoutStep, status: 'running' },
+  ] });
+  await runToolDirect(run.wrap(defineTool({ name: 'coding_repo_discover', description: 'inspect',
+    run: () => JSON.stringify({ discovered: [] }) })), {});
+  assert.equal((await run.finish())?.status, 'blocked');
+  assert.equal((await record())?.goalGraph?.graph.nodes[0].status, 'blocked');
+});
+
 test('report_blocked preserves actionable PR evidence across a list call and reload without publishing worker prose', async t => {
   const { root, workspaceRoot } = fixture(t);
   const dir = join(root, 'blocked');

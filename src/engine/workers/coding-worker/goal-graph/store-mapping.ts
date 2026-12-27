@@ -31,6 +31,7 @@ const PHASE_TO_TASK_RUN_STATUS: Record<CodingGoalLoopPhase, CodingTaskRunStatus>
   done: 'completed',
   stuck: 'blocked',
   cloned: 'cloned',
+  inspected: 'completed',
 };
 
 const CHECK_OUTPUT_SUMMARY_LIMIT = 500;

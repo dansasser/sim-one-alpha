@@ -144,6 +144,11 @@ test('goal-loop phases map onto worker run and task-run statuses', () => {
   assert.equal(v.safeParse(GoalLoopStateSchema, checkout).success, false);
   assert.equal(goalLoopPhaseToWorkerRunStatus('cloned'), 'cloned');
   assert.equal(goalLoopPhaseToTaskRunStatus('cloned'), 'cloned');
+  const inspection = { ...SAMPLE_RUN_STATE.loop, phase: 'inspected' };
+  assert.equal(v.safeParse(GoalGraphRunStateSchema, { ...SAMPLE_RUN_STATE, loop: inspection }).success, true);
+  assert.equal(v.safeParse(GoalLoopStateSchema, inspection).success, false);
+  assert.equal(goalLoopPhaseToWorkerRunStatus('inspected'), 'completed');
+  assert.equal(goalLoopPhaseToTaskRunStatus('inspected'), 'completed');
   assert.equal(goalLoopPhaseToWorkerRunStatus('done'), 'completed');
   assert.equal(goalLoopPhaseToWorkerRunStatus('stuck'), 'blocked');
   assert.equal(goalLoopPhaseToWorkerRunStatus('working'), undefined);

@@ -142,6 +142,11 @@ evidence. Reopening a settled task returns the recorded outcome. If a
 read-only inspection stops early, the reply can explain which GitHub
 metadata was available and what the owner can supply to continue.
 
+A completed read-only task records an `inspected` loop and one inspection
+receipt. Active plan items return to pending unless already verified. A
+read cannot satisfy the coding completion gate or a requested checkout.
+Reopening an earlier inspection also clears any obsolete running state.
+
 ## Governance Mapping
 
 | Current phase-loop element | Goal-graph core element | Governance body |

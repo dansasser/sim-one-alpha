@@ -88,11 +88,11 @@ export const GoalLoopStateSchema = v.object({
 
 export type GoalLoopState = v.InferOutput<typeof GoalLoopStateSchema>;
 
-// An approved checkout settles one coding action. Keep that outcome distinct
-// from a verified goal and out of the research worker's shared loop schema.
+// A checkout or a read-only inspection can settle independently of a verified
+// coding goal. Both outcomes stay out of the research worker's loop schema.
 export const CodingGoalLoopStateSchema = v.object({
   ...GoalLoopStateSchema.entries,
-  phase: v.union([GoalLoopPhaseSchema, v.literal('cloned')]),
+  phase: v.union([GoalLoopPhaseSchema, v.literal('cloned'), v.literal('inspected')]),
 });
 export type CodingGoalLoopState = v.InferOutput<typeof CodingGoalLoopStateSchema>;
 export type CodingGoalLoopPhase = CodingGoalLoopState['phase'];
@@ -246,6 +246,7 @@ export function goalLoopPhaseToWorkerRunStatus(
   switch (phase) {
     case 'cloned':
       return 'cloned';
+    case 'inspected':
     case 'done':
       return 'completed';
     case 'stuck':

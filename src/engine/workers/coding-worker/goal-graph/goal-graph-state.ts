@@ -7,6 +7,7 @@ import {
 } from '../../../../core/schemas/goal-graph.js';
 import { GOAL_LOOP_BUDGET_PROFILES } from '../../../../core/schemas/goal-graph.js';
 import { createCodingWorkerSessionPlan } from '../session/child-session-names.js';
+import { createCodingWorkerEvent } from '../events/coding-worker-events.js';
 import {
   JsonFileCodingTaskRunStore,
   type CodingTaskRunRecord,
@@ -142,6 +143,11 @@ function applyProjections(record: CodingTaskRunRecord, state: GoalGraphRunState)
   record.verificationEvidence = state.lastCheck ? goalCheckRunToVerificationEvidence(state.lastCheck) : [];
   if (state.loop.phase !== 'working') {
     if (state.loop.phase === 'stuck' && (record.status === 'failed' || record.status === 'awaiting_approval')) return;
+    // Persist the read-only receipt in the same write as the settled plan.
+    if (state.loop.phase === 'inspected' && record.events.at(-1)?.status !== 'inspected') {
+      record.events.push(createCodingWorkerEvent({ taskId: record.taskId, type: 'coding.completed',
+        status: 'inspected', summary: state.loop.evidence ?? undefined }));
+    }
     record.status = goalLoopPhaseToTaskRunStatus(state.loop.phase);
     return;
   }

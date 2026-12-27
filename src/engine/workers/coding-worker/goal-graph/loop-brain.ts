@@ -395,6 +395,9 @@ export function evaluateCompletionGate(
 ): CompletionGateOutcome {
   const { graph, loop, lastCheck } = input;
 
+  if (loop.phase === 'inspected') {
+    return { allowed: false, reason: 'A read-only inspection does not verify a coding change.' };
+  }
   if (loop.phase === 'cloned') {
     return { allowed: false, reason: 'The checkout settled separately. Further coding work needs its own verification.' };
   }

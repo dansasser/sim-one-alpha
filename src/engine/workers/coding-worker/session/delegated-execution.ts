@@ -19,6 +19,7 @@ type Publish = (outcome: CodingDisposition) => void;
 const interrupted = 'Coding stopped before verification. Inspect the last workspace changes before resuming.';
 const missing = 'The requested path was not found (ENOENT). Check the selected workspace and relative path.';
 const noEvidence = 'The worker returned without verified evidence. Inspect the workspace and rerun the required checks.';
+const inspected = 'Read-only inspection returned tool evidence. No changes were made.';
 
 const inspections = new Set([
   'coding_repo_discover', 'coding_repo_list_files', 'coding_repo_read_file', 'coding_repo_search',
@@ -129,6 +130,7 @@ function inspect(tool: string, result: unknown) {
 // Only completed tool runs can contribute evidence. Each delegated task has its
 // own queue so parallel calls cannot race a pending decision or overwrite it.
 export class DelegatedCodingRun {
+  private inspectionSettled = false;
   private queue: Promise<unknown> = Promise.resolve();
   private disposition?: CodingDisposition;
   private initialized = false;
@@ -147,7 +149,25 @@ export class DelegatedCodingRun {
   ) {}
 
   private terminalResult() {
+    if (this.inspectionSettled) return { terminate: true, output: inspected };
     return this.disposition ? { terminate: true, output: this.disposition.summary } : undefined;
+  }
+
+  private async settleInspection() {
+    const { port } = this.resolve();
+    await port.mutate(state => {
+      // A read cannot certify arbitrary plan items. Release unfinished work
+      // while retaining the inspection evidence and any already verified nodes.
+      const graph = state.graph;
+      const active = graph.nodes.some(node => node.status === 'running');
+      return {
+        ...state, loop: { ...state.loop, phase: 'inspected', evidence: inspected, reason: null },
+        graph: active ? { ...graph, revision: graph.revision + 1,
+          nodes: graph.nodes.map(node => node.status === 'running' ? { ...node, status: 'pending' } : node),
+        } : graph,
+      };
+    });
+    this.inspectionSettled = true;
   }
 
   async start(sessionId?: string) {
@@ -156,6 +176,14 @@ export class DelegatedCodingRun {
     const record = await store.get(taskId);
     if (!record) await port.mutate(state => state);
     this.initialized = true;
+    if (record?.goalGraph?.loop.phase === 'inspected') {
+      this.inspectionSettled = true;
+      return;
+    }
+    if (record?.status === 'completed' && record.goalGraph?.loop.phase === 'working' &&
+        record.events.at(-1)?.status === 'inspected') {
+      return this.settleInspection();
+    }
     if (record?.goalGraph?.loop.phase === 'stuck' || record?.status === 'cloned') {
       const status = record.status === 'awaiting_approval' || record.status === 'failed' || record.status === 'cloned'
         ? record.status : 'blocked';
@@ -176,6 +204,7 @@ export class DelegatedCodingRun {
   }
 
   async beforeModel(turnId?: string) {
+    if (this.inspectionSettled) throw new Error(inspected);
     // Flue intercepts opening the provider stream, each iterator read and
     // the final result under the same turn ID. Count the model request once.
     if (turnId && this.lastModelTurn === turnId) return;
@@ -197,6 +226,7 @@ export class DelegatedCodingRun {
           // Flue may reattach a child directly to a pending tool batch.
           // Restore terminal checkpoints even when there is no new task start.
           if (!this.initialized) await this.start();
+          if (this.inspectionSettled) return this.terminalResult();
           if (ctx.signal?.aborted) await this.stop('failed', interrupted);
           if (this.disposition) return { terminate: true, output: this.disposition.summary };
           this.turnsWithoutTools = 0;
@@ -269,6 +299,7 @@ export class DelegatedCodingRun {
 
   async finish(error?: unknown) {
     await this.queue;
+    if (this.inspectionSettled) return;
     if (this.disposition) return this.disposition;
     const { port, store, taskId } = this.resolve();
     const state = await port.read();
@@ -276,14 +307,16 @@ export class DelegatedCodingRun {
       return this.stop('failed', object(error).name === 'AbortError' ? interrupted :
         'Coding was interrupted before verification. Review the last recorded action and retry the unfinished work.');
     }
-    if (state.loop.phase === 'done') return;
+    if (state.loop.phase === 'done' || state.loop.phase === 'inspected') return;
     const record = await store.get(taskId);
     if (record?.events.some(event => event.purpose === 'inspection') &&
         record.events.every(event => event.type === 'coding.action.completed' &&
           (event.purpose === 'inspection' || event.action === 'update_plan'))) {
-      record.events.push(createCodingWorkerEvent({ taskId, type: 'coding.completed', status: 'inspected',
-        summary: 'Read-only inspection returned tool evidence. No changes were made.' }));
-      await store.upsert({ ...record, status: 'completed', updatedAt: new Date().toISOString() });
+      if (state.graph.nodes.some(node => node.status === 'running' &&
+          node.id === checkoutStep.id && node.title === checkoutStep.title)) {
+        return this.stop('blocked', 'Inspection finished without a checkout. Request the clone and review its approval.');
+      }
+      await this.settleInspection();
       return;
     }
     return this.stop('blocked', this.lastFailure ?? noEvidence);
