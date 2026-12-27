@@ -50,8 +50,11 @@ SIM-ONE Alpha is a protocol-governed AI employee from [Gorombo](https://gorombo.
 SIM-ONE Alpha is the base architecture behind [Gorombo](https://gorombo.com)'s AI Employees. The pre-release source provides the `sim-one` CLI, SIM-ONE terminal UI, gateway API, Telegram connector, scheduled jobs, runtime capability management, memory/RAG, worker delegation, protocol loading, and approval-gated Git and GitHub actions. The Linux prerelease and beta release gates are tracked in [Pre-Release Status](docs/getting-started/pre-release-status.md).
 
 **Gorombo Connect is coming soon to the public.** You can use SIM-ONE Alpha
-today with any model that offers an OpenAI-compatible API. Choose an included
-[model card](#select-models) or add your own.
+with any model whose OpenAI-compatible API supports the streaming and tools
+its card declares. Choose an included [model card](#select-models) or
+[add a card and rebuild](docs/architecture/model-system.md#adding-models).
+The experimental [installed Codex card](docs/architecture/installed-codex.md)
+uses the gateway owner's Codex CLI.
 
 ## What Is SIM-ONE Alpha?
 

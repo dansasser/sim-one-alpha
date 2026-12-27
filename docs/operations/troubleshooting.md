@@ -67,19 +67,29 @@ locations.
 | Ollama Cloud cards | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | Kimi K2.6 on RunPod | `RUNPOD_API_KEY` |
 | Codex Brain | `CODEX_BRAIN_LOCAL_API_URL` and `CODEX_BRAIN_LOCAL_API_KEY` |
+| [Installed Codex](../architecture/installed-codex.md) | The gateway user's own signed-in CLI with access to GPT-6.3 Astra |
 
 If a public installation asks for a Gorombo Connect key, check
 `models.primary` and `models.backup`. Version `0.1.0-alpha.1` selected a
-private card. Choose `minimax-m3-cloud` with an Ollama Cloud key or
-`kimi-k2-6-runpod` with a RunPod key and remove unused backup entries.
+private card. In an alpha.2 build, use `sim-one models list` and then
+`sim-one models select KEY --clear-backup` if you only want one card.
+The installation guide gives the manual steps for the older version.
+
+If `installed-codex-astra` cannot start, check `codex --version` and
+`codex login status` as the user running the Linux gateway. Windows and
+WSL can have different installations. A missing isolation acknowledgment
+means the CLI cannot run this card safely. The CLI must recognize isolated
+dynamic tools, and the account must be able to use hosted GPT-6.3 Astra.
+No Codex token belongs in the SIM-ONE configuration files.
 
 The Codex Brain URL must include `/v1`. Remove an unused backup card when its
 provider is intentionally not configured. The current runtime validates backup
 metadata and credentials but does not automatically fail over from the primary
 card.
 
-After changes, restart the gateway through its launcher and verify a real model
-response.
+After a card-only change, verify a real reply in the existing session.
+Restart the gateway through its launcher if you changed credentials or
+endpoints.
 
 ## Session Cannot Be Resumed
 
