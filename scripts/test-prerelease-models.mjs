@@ -162,6 +162,12 @@ try {
   };
   const identity = { connector: 'tui', actorId: 'local-tui', conversationId: 'local-tui', threadId: 'local-tui' };
   const session = (await post('/api/chat/sessions', identity)).session.id;
+  const expectedCards = new Map([
+    ['kimi-k2-6-runpod', 'Kimi K2.6 on RunPod'],
+    ['connect-brain-astra', 'Astra on Gorombo Connect Brain'],
+    ['qwen4-35b-a3b-512k-gorombo-connect', 'Qwen4 35B-A3B 512k on Gorombo Connect'],
+  ]);
+  const expectedTurns = [];
   let previous;
   let count = 0;
   for (const [card, model] of [...routes, routes[0]]) {
@@ -176,7 +182,13 @@ try {
     if (previous) assert.ok(last.history.includes(previous), 'Model switch lost the previous answer');
     previous = 'Turn ' + count + ' via ' + card;
     assert.equal(turn.result.text, previous);
+    expectedTurns.push([previous, expectedCards.get(card)]);
   }
+  const transcript = await fetch(base + '/api/chat/sessions/' + encodeURIComponent(session) +
+    '/transcript?' + new URLSearchParams(identity), { signal: AbortSignal.timeout(10_000) });
+  assert.ok(transcript.ok, 'Could not replay switched turns');
+  const history = await transcript.json();
+  assert.deepEqual(history.exchanges.map(row => [row.assistant?.text, row.assistant?.model]), expectedTurns);
   await models('select', 'kimi-k2-6-runpod', '--backup', 'connect-brain-astra');
   await models('select', 'qwen4-35b-a3b-512k-gorombo-connect');
   assert.deepEqual(JSON.parse(readFileSync(selection, 'utf8')).models, {

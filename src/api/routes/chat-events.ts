@@ -10,7 +10,7 @@ import {
 import { normalizeWebApiMessage, type WebApiMessageInput } from '../../api/connectors/web-api.js';
 import { goromboPersistenceRuntime } from '../../db.js';
 import { requireApiSecret, runtimeEnvForRequest } from '../../api/middleware/api-secret.js';
-import { configureRuntimeModels } from '../../core/models/index.js';
+import { configureRuntimeModels, createModelRegistry } from '../../core/models/index.js';
 import {
   dispatchOrchestratorMessage,
   type OrchestratorDispatcher,
@@ -33,6 +33,7 @@ import { createChatPrompt } from '../../api/routes/chat-prompt.js';
 import { runWithTrustedMessageEvent } from '../../api/ingress/trusted-event-context.js';
 import {
   agentConversationUrl,
+  responseModelCard,
   type FlueConversationSnapshot,
 } from '../../engine/session/flue-conversation.js';
 import { loadFlueConversationSnapshot } from '../../engine/session/flue-conversation-loader.js';
@@ -149,7 +150,14 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
     const tracked = event.connector === 'tui' && (!slashCommand || slashCommand.name === 'compact');
     if (tracked) {
       if (stopping.has(sessionResolution.sessionId)) return c.json({ error: 'Session stopping.' }, 409);
-      const turn = makeTurn(event, sessionResolution.sessionId, event.id, 'terminal', 'Terminal');
+      const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
+      let admittedModel: string;
+      try {
+        admittedModel = createModelRegistry(env).selectedModelCard.displayName;
+      } catch {
+        return c.json({ error: 'Choose a valid chat card in gorombo.config.json before sending a turn.' }, 503);
+      }
+      const turn = makeTurn(event, sessionResolution.sessionId, event.id, 'terminal', admittedModel);
       const result = db.turns.reserve(turn, remember);
       if (typeof result === 'string') return c.json({ error: 'Session busy.' }, 409);
     } else remember();
@@ -301,6 +309,7 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
     );
     const contextProjection = await createContextUsageProjection({
       sessionId: sessionResolution.sessionId,
+      submissionId: dispatchResult.receipt.submissionId,
       env: runtimeEnv,
       headers,
       loadConversationSnapshot,
@@ -441,6 +450,7 @@ type ContextUsageProjection =
 
 async function createContextUsageProjection(input: {
   sessionId: string;
+  submissionId: string;
   env: Record<string, unknown>;
   headers: Headers;
   loadConversationSnapshot: NonNullable<ChatEventRouteOptions['loadConversationSnapshot']>;
@@ -462,7 +472,17 @@ async function createContextUsageProjection(input: {
     if (!snapshot) {
       return { contextUsage: unavailableContextUsage() };
     }
-    const modelCard = configureRuntimeModels(input.env).selectedModelCard;
+    const settlement = snapshot.settlements.find(entry => entry.submissionId === input.submissionId);
+    const answerId = settlement?.answeredBySubmissionId ?? input.submissionId;
+    const answer = snapshot.messages.findLast(message => message.submissionId === answerId &&
+      message.role === 'assistant' && message.purpose === 'assistant' && message.display === 'visible');
+    const recorded = responseModelCard(answer);
+    const meta = answer?.metadata?.simOne;
+    if (!recorded && meta && typeof meta === 'object' && 'modelSpecifier' in meta) {
+      return { contextUsage: unavailableContextUsage(), snapshot };
+    }
+    // Older snapshots have no card metadata. Retain their legacy budget calculation.
+    const modelCard = recorded ?? configureRuntimeModels(input.env).selectedModelCard;
     return {
       contextUsage: projectContextUsage(createSessionBudgetReport({
         sessionId: input.sessionId,

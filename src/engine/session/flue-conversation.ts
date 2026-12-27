@@ -1,4 +1,5 @@
 import { estimateTextTokens } from './context-budget.js';
+import { resolveModelCard } from '../../core/models/catalog.js';
 
 export function agentConversationUrl(instanceId: string): string {
   return `/agents/orchestrator/${encodeURIComponent(instanceId)}`;
@@ -122,6 +123,17 @@ export function estimateConversationTokens(snapshots: readonly FlueConversationS
     ),
     0,
   );
+}
+
+// The orchestrator records the card it passed to useModel at response finish.
+// Resolve only trusted display metadata. Never expose arbitrary provider strings.
+export function responseModelCard(message: FlueConversationMessage | undefined) {
+  if (!message || message.role !== 'assistant' || message.purpose !== 'assistant' ||
+      message.display !== 'visible') return;
+  const meta = message.metadata?.simOne;
+  if (!isRecord(meta) || typeof meta.modelSpecifier !== 'string') return;
+  const card = resolveModelCard(meta.modelSpecifier);
+  return card?.roles.includes('agentic-chat') ? card : undefined;
 }
 
 // Response usage aggregates all sampling calls, including retries. It is

@@ -54,6 +54,26 @@ test('chat facade dispatches and reads one exact Flue 2 submission', async () =>
   }
 });
 
+test('the completed submission uses its reported model for the budget after a card switch', async () => {
+  const fixture = createFixture('runpod/kimi-k2.6');
+  try {
+    const response = await fixture.post({
+      connector: 'tui', text: 'Check the last turn.', actorId: fixture.actorId, conversationId: fixture.conversationId,
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json() as {
+      session: { id: string }; event: { id: string };
+      contextUsage: { modelSpecifier: string; usedTokens: number };
+    };
+    fixture.sessionId = body.session.id;
+    fixture.eventIds.push(body.event.id);
+    assert.equal(body.contextUsage.modelSpecifier, 'runpod/kimi-k2.6');
+    assert.equal(body.contextUsage.usedTokens, 718);
+  } finally {
+    fixture.cleanup();
+  }
+});
+
 test('/compact preserves the product session and rotates its Flue 2 runtime generation', async () => {
   const fixture = createFixture();
   try {
@@ -237,7 +257,7 @@ test('chat facade awaits session-memory indexing before responding', async () =>
   }
 });
 
-function createFixture() {
+function createFixture(responseModel?: string) {
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const actorId = `flue-v2-actor-${suffix}`;
   const conversationId = `flue-v2-conversation-${suffix}`;
@@ -278,7 +298,11 @@ function createFixture() {
     },
     loadConversationSnapshot: async ({ instanceId }) => {
       loadedInstanceIds.push(instanceId);
-      return snapshot(instanceId, dispatchCount);
+      const page = snapshot(instanceId, dispatchCount);
+      if (responseModel) {
+        page.messages[0].metadata = { simOne: { modelSpecifier: responseModel, lastContextTokens: 718 } };
+      }
+      return page;
     },
   });
 

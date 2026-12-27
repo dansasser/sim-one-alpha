@@ -11,6 +11,7 @@ import {
   agentConversationUrl,
   readCodingOutcome,
   readMessageText,
+  responseModelCard,
   type FlueConversationMessage,
   type FlueConversationPart,
   type FlueConversationSnapshot,
@@ -42,6 +43,7 @@ export interface ChatTranscriptAssistantMessage {
   id: string;
   text: string;
   completedAt: string;
+  model?: string;
 }
 
 export interface ChatTranscriptExchange {
@@ -318,6 +320,7 @@ function createExchange(input: {
   settlement?: FlueConversationSnapshot['settlements'][number];
 }): ChatTranscriptExchange {
   const activities = input.assistant ? projectActivities(input.assistant) : [];
+  const model = responseModelCard(input.assistant)?.displayName;
   const text = input.codingOutcome ?? (input.assistant ? readMessageText(input.assistant) : '');
   const assistantCompleted = input.assistant?.parts.some(
     (part) => part.type === 'text' && part.state === 'done' && part.text.length > 0,
@@ -348,6 +351,7 @@ function createExchange(input: {
             id: input.assistant.id,
             text,
             completedAt: '',
+            ...(model ? { model } : {}),
           },
         }
       : {}),

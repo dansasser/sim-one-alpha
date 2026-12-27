@@ -238,7 +238,8 @@ export function registerDesktopRoutes(app: Hono, run: Run,
         .catch(() => console.warn('Unable to reconcile a clone checkpoint.'));
     }
     if (!resolve(c, id)) return c.json({ error: 'Access ended.' }, 404);
-    return c.json({ permissions: grant.permissions, model: configureRuntimeModels(env).selectedModelCard.displayName,
+    const configured = configureRuntimeModels(env).selectedModelCard;
+    return c.json({ permissions: grant.permissions, model: configured.displayName, modelKey: configured.key,
       active: visible(turns.pending(id)[0]), last: visible(turns.last(id)),
       actions: [...actions.filter(a => a.status === 'pending'), ...recent] });
   });

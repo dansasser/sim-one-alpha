@@ -159,7 +159,13 @@ try {
   reply = 'Settled answer';
   const repeat = { ...msg, intent: randomUUID() };
   const accepted = await send(repeat, 202);
-  assert.equal((await waitIdle()).last.state, 'completed');
+  const completed = await waitIdle();
+  assert.equal(completed.last.state, 'completed');
+  assert.equal(completed.modelKey, 'kimi-k2-6-runpod');
+  assert.equal(completed.last.model, 'Kimi K2.6 on RunPod');
+  const settled = await request('GET', path + '/transcript', 200, a.key);
+  const answered = settled.exchanges.find(exchange => exchange.prompt?.id === accepted.receipt);
+  assert.equal(answered?.assistant?.model, 'Kimi K2.6 on RunPod');
   assert.equal((await send(repeat, 200)).receipt, accepted.receipt);
   const action = { id: randomUUID(), taskId: 'fixture', dedupeKey: 'test', actionType: 'file.edit', target: 'notes.md',
     summary: 'Update notes', risk: 'low', reason: 'fixture', createdAt: new Date().toISOString(),
