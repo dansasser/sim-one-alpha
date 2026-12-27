@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 import { build } from 'esbuild';
-import { createSanitizedRuntimeEnvironment } from './runtime-configuration-files.mjs';
+
+// Keep launch and terminal settings without inheriting unrelated shell credentials.
+const hostSettings = [
+  'PATH', 'PATHEXT', 'SystemRoot', 'ComSpec', 'HOME', 'USERPROFILE', 'USER',
+  'SHELL', 'NVM_DIR', 'TMPDIR', 'TEMP', 'TMP', 'TERM', 'COLORTERM', 'LANG', 'LC_ALL',
+  'LOCALAPPDATA', 'APPDATA', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_RUNTIME_DIR',
+  'DBUS_SESSION_BUS_ADDRESS',
+];
 
 // Use the checkout's registry even when test:tui runs without a recent test:unit emit.
 // Keep this short-lived module under the fixture's .gorombo for runtime-root resolution.
@@ -34,8 +41,7 @@ export async function stageTuiSmokeRuntime({
   // Fail if the destination already exists, even when passed the source by mistake.
   mkdirSync(runtimeRoot);
   const config = JSON.parse(readFileSync(join(sourceRuntimeRoot, 'gorombo.config.json'), 'utf8'));
-  const ownerText = readFileSync(join(sourceRuntimeRoot, 'sim-one.config'), 'utf8');
-  const owner = parseEnv(ownerText);
+  const owner = parseEnv(readFileSync(join(sourceRuntimeRoot, 'sim-one.config'), 'utf8'));
   const testModelCard = env.SIM_ONE_TEST_MODEL_CARD?.trim();
   if (testModelCard) {
     // A single-card test must never fall back to another provider.
@@ -43,18 +49,21 @@ export async function stageTuiSmokeRuntime({
   }
   const { configureRuntimeModels } = await loadRegistry(runtimeRoot);
   const { modelCandidates } = configureRuntimeModels(owner, { config });
-  const childEnv = createSanitizedRuntimeEnvironment({ sourceRoot: sourceRuntimeRoot, env });
-  delete childEnv.SIM_ONE_SERVER_PATH;
-  delete childEnv.SIM_ONE_TUI_PATH;
+  const childEnv = {};
+  for (const key of hostSettings) {
+    if (env[key] !== undefined) childEnv[key] = env[key];
+  }
   const testMode = !ratatui || env.GOROMBO_TEST_MODE === '1';
+  const fileValues = testMode ? {} : { SIM_ONE_TUI_LOG_PATH: 'logs/sim-one-ratatui.jsonl' };
   for (const card of modelCandidates) {
-    for (const name of Object.values(card.env ?? {}).flat()) {
-      if (owner[name]?.trim()) {
-        // Test mode skips file loading. Live product checks prove the file wins over the shell.
-        childEnv[name] = testMode ? owner[name] : 'shell-value-must-not-win';
-      }
+    for (const names of Object.values(card.env ?? {})) {
+      const name = [names].flat().find(key => owner[key]?.trim());
+      if (!name) continue;
+      // Test mode skips file loading. Live product checks prove the file wins over the shell.
+      childEnv[name] = testMode ? owner[name] : 'shell-value-must-not-win';
+      if (!testMode) fileValues[name] = owner[name];
     }
-    if (ratatui && card.providerId === 'installed-codex') {
+    if (card.providerId === 'installed-codex' && (ratatui || env.CODEX_HOME)) {
       // The product smoke substitutes a synthetic HOME. Leave login handling to Codex.
       childEnv.CODEX_HOME = env.CODEX_HOME || join(homedir(), '.codex');
     }
@@ -71,9 +80,14 @@ export async function stageTuiSmokeRuntime({
   };
   writeFileSync(join(runtimeRoot, 'gorombo.config.json'), JSON.stringify(config, null, 2) + '\n');
   copyFileSync(join(sourceRuntimeRoot, 'sim-one.config.example'), join(runtimeRoot, 'sim-one.config.example'));
-  const fixtureText = testMode
-    ? ''
-    : ownerText.replace(/^SIM_ONE_TUI_LOG_PATH=.*$/m, 'SIM_ONE_TUI_LOG_PATH=logs/sim-one-ratatui.jsonl');
+  const fixtureText = Object.entries(fileValues)
+    .map(([name, value]) => name + '=' + JSON.stringify(value) + '\n')
+    .join('');
+  const parsed = parseEnv(fixtureText);
+  if (Object.keys(parsed).length !== Object.keys(fileValues).length ||
+      Object.entries(fileValues).some(([name, value]) => parsed[name] !== value)) {
+    throw new Error('Unable to preserve the selected TUI smoke settings in sim-one.config.');
+  }
   writeFileSync(join(runtimeRoot, 'sim-one.config'), fixtureText, { mode: 0o600 });
 
   const directories = ['sim-one-alpha', 'sim-one-cli'];

@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
+import { parseEnv } from 'node:util';
 import { stageTuiSmokeRuntime } from './tui-smoke-runtime.mjs';
 import {
   copyRuntimeEnvironmentFiles,
@@ -323,7 +324,40 @@ test('TUI smoke preserves and validates both owner cards when no override is pre
   const product = await stageTuiSmokeRuntime({ ...live, ratatui: true, env: {} });
   assert.equal(product.childEnv.OLLAMA_CLOUD_API_KEY, 'shell-value-must-not-win');
   assert.equal(product.childEnv.CODEX_BRAIN_LOCAL_API_KEY, 'shell-value-must-not-win');
-  assert.equal(readFileSync(join(live.runtimeRoot, 'sim-one.config'), 'utf8'), owner);
+  assert.deepEqual({ ...parseEnv(readFileSync(join(live.runtimeRoot, 'sim-one.config'), 'utf8')) }, {
+    SIM_ONE_TUI_LOG_PATH: 'logs/sim-one-ratatui.jsonl',
+    OLLAMA_CLOUD_API_KEY: 'cloud',
+    CODEX_BRAIN_LOCAL_API_KEY: 'local',
+    CODEX_BRAIN_LOCAL_API_URL: 'https://provider.invalid/v1',
+  });
+});
+
+test('TUI smoke excludes unrelated owner and shell secrets from both file and environment', async (t) => {
+  const owner = [
+    'OLLAMA_API_KEY="selected #=fixture"', 'OLLAMA_CLOUD_API_KEY=unrelated-alias',
+    'RUNPOD_API_KEY=unrelated-provider', 'GOROMBO_CONNECT_API_KEY=unrelated-connect',
+    'GITHUB_PERSONAL_ACCESS_TOKEN=unrelated-git', 'MCP_TOKEN=unrelated-mcp',
+    'TELEGRAM_BOT_TOKEN=unrelated-bot', 'API_SECRET=unrelated-gateway',
+    'SIM_ONE_TUI_LOG_PATH=unrelated-path', 'GOROMBO_WORKSPACE_ROOT=unrelated-workspace',
+  ].join('\n');
+  for (const testMode of [true, false]) {
+    const fixture = smokeFixture(t, { primary: 'minimax-m3-cloud' }, owner);
+    const env = {
+      ...parseEnv(owner), GOROMBO_TEST_MODE: testMode ? '1' : '0', PATH: '/fixture/bin',
+      GH_TOKEN: 'unrelated-shell', OPENAI_API_KEY: 'unrelated-shell', CODEX_HOME: 'unrelated-home',
+    };
+    const { childEnv } = await stageTuiSmokeRuntime({ ...fixture, ratatui: true, env });
+    const text = readFileSync(join(fixture.runtimeRoot, 'sim-one.config'), 'utf8');
+    assert.doesNotMatch(text, /unrelated/);
+    assert.doesNotMatch(JSON.stringify(childEnv), /unrelated/);
+    assert.equal(childEnv.PATH, env.PATH);
+    assert.equal(childEnv.OLLAMA_API_KEY, testMode ? 'selected #=fixture' : 'shell-value-must-not-win');
+    assert.deepEqual({ ...parseEnv(text) }, testMode ? {} : {
+      SIM_ONE_TUI_LOG_PATH: 'logs/sim-one-ratatui.jsonl', OLLAMA_API_KEY: 'selected #=fixture',
+    });
+    assert.equal(readFileSync(join(fixture.runtimeRoot, 'sim-one.config.example'), 'utf8'),
+      readFileSync('sim-one.config.example', 'utf8'));
+  }
 });
 
 test('TUI smoke rejects missing selections, invalid cards and incomplete primary or backup credentials', async (t) => {
