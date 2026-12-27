@@ -23,7 +23,7 @@ if (args[1] === 'git-credential') { console.log('password=fixture-only'); proces
 if (args[0] !== 'api' || args[2] !== 'github.com') process.exit(6);
 if (args[5] === 'user') { console.log(JSON.stringify({login:'sample-account',email:'do-not-export'})); process.exit(0); }
 if (args[5].endsWith('/pulls/41')) {
-  console.log(JSON.stringify({number:41, head:{sha:'a'.repeat(40)}, base:{repo:{permissions:{pull:true,push:false,private:'do-not-export'}}}}));
+  console.log(JSON.stringify({number:41, head:{sha:'a'.repeat(40),ref:'feature/test',repo:{full_name:'example/repo'}}, base:{repo:{permissions:{pull:true,push:false,private:'do-not-export'}}}}));
   process.exit(0);
 }
 if (args[5].endsWith('/pulls/42')) {
@@ -69,6 +69,8 @@ test('read-only PR inspection keeps the head commit and explicit base permission
     { owner: 'example', repo: 'repo', pullRequestNumber })).actions[0].payload.pullRequest;
   const pr = await read(41);
   assert.equal(pr.headRefOid, 'a'.repeat(40));
+  assert.equal(pr.headRepository, 'example/repo');
+  assert.equal(pr.headRef, 'feature/test');
   assert.deepEqual(pr.repositoryPermissions, { pull: true, push: false });
   assert.equal(pr.viewerPermission, undefined);
   const unknown = await read(42);

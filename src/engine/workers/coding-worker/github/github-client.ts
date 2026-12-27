@@ -7,6 +7,7 @@ export interface GithubIssueSummary {
 
 export interface GithubPullRequestSummary extends GithubIssueSummary {
   headRef?: string;
+  headRepository?: string;
   headRefOid?: string;
   baseRef?: string;
   isDraft?: boolean;

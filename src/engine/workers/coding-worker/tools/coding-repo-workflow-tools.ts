@@ -1,6 +1,7 @@
 import { defineTool, type ToolDefinition } from '@flue/runtime';
 import * as v from 'valibot';
-import { cloneApprovalInput, executeApprovedClone, existingCloneDestination } from './approved-clone.js';
+import { prepareCloneApproval, executeApprovedClone, existingCloneDestination } from './approved-clone.js';
+import type { GitHubClient } from '../github/github-client.js';
 import {
   createInMemoryCodingApprovalService,
   type CodingApprovalService,
@@ -29,6 +30,7 @@ import { githubCredentialOptions } from './github-credential-utils.js';
 import { resolveGitReadCwd, workspaceCheckouts } from './git-read-target.js';
 
 export interface CodingRepoWorkflowToolsOptions extends CodingWorkspaceTargetInput {
+  githubClient?: Pick<GitHubClient, 'getPullRequest'>;
   env?: Record<string, string | undefined>;
   /** Trusted metadata root. Production uses <runtime-root>/coding-worker. */
   stateRoot?: string;
@@ -166,7 +168,7 @@ export function createCodingRepoWorkflowTools(options: CodingRepoWorkflowToolsOp
       }),
       run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
-        const input = cloneApprovalInput(sandbox.workspaceRoot, args);
+        const input = await prepareCloneApproval(sandbox.workspaceRoot, args, options.githubClient);
         const prior = await existingCloneDestination(input, approvalService, getSandbox);
         if (prior) return toToolJson(prior);
         const request = await approvalService.createRequest(input);

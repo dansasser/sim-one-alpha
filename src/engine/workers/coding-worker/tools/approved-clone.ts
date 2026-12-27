@@ -3,6 +3,7 @@ import { basename, resolve } from 'node:path';
 import { fingerprint, type ApprovalBinding } from '../../../session/turns.js';
 import type { CodingApprovalRequest } from '../approvals/approval-types.js';
 import type { CodingApprovalService } from '../approvals/approval-service.js';
+import type { GitHubClient } from '../github/github-client.js';
 import { createCodingApprovalRequest } from '../approvals/approval-policy.js';
 import { createRegisteredRepo, type CodingRepoRegistry } from '../repo/repo-registry.js';
 import { normalizeProjectSlug } from '../repo/workspace-target.js';
@@ -24,10 +25,50 @@ interface CloneInput {
   pullRequestNumber?: number;
 }
 
-export function cloneApprovalInput(workspaceRoot: string, input: CloneInput) {
+const gitObject = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+
+// The model can name a pull request without knowing its source branch.
+// Resolve that fact before creating the decision, using the gateway's
+// already bound GitHub client. Never select an account from model input.
+export async function prepareCloneApproval(
+  workspaceRoot: string, input: CloneInput, github?: Pick<GitHubClient, 'getPullRequest'>,
+) {
+  const number = input.pullRequestNumber;
+  if (number === undefined) return cloneApprovalInput(workspaceRoot, input);
+  if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid pull request number.');
+  const remote = input.remoteUrl?.match(/^https:\/\/github\.com\/([\w-]+)\/([\w.-]+?)(?:\.git)?\/?$/i);
+  if (!remote || !github) {
+    // Owners without a bound GitHub client can still specify a branch.
+    // Execution checks it against the public PR ref after checkout.
+    if (!input.branch) throw new Error('A PR checkout needs the source branch or a connected GitHub account.');
+    return cloneApprovalInput(workspaceRoot, input);
+  }
+  const [, owner, repo] = remote;
+  if ((input.owner !== undefined && input.owner.toLowerCase() !== owner.toLowerCase()) ||
+      (input.repo !== undefined && input.repo.toLowerCase() !== repo.toLowerCase())) {
+    throw new Error('The requested pull request repository differs from the clone URL.');
+  }
+  const pr = await github.getPullRequest(owner, repo, number).catch(() => {
+    throw new Error('GitHub could not confirm the requested pull request. No clone approval was issued.');
+  });
+  if (pr.number !== number || !pr.headRef || !pr.headRefOid || !gitObject.test(pr.headRefOid) ||
+      pr.headRepository?.toLowerCase() !== (owner + '/' + repo).toLowerCase()) {
+    throw new Error('The PR source branch, commit and repository must be confirmed on the requested remote.');
+  }
+  if (input.branch !== undefined && input.branch !== pr.headRef) {
+    throw new Error('The requested branch differs from the GitHub pull request branch.');
+  }
+  return cloneApprovalInput(workspaceRoot, { ...input, owner, repo, branch: pr.headRef }, pr.headRefOid);
+}
+
+export function cloneApprovalInput(workspaceRoot: string, input: CloneInput, pullRequestHead?: string) {
   const { taskId, remoteUrl, branch, owner, repo, defaultBranch, pullRequestNumber } = input;
   if (pullRequestNumber !== undefined && (!Number.isSafeInteger(pullRequestNumber) || pullRequestNumber < 1)) {
     throw new Error('Invalid pull request number.');
+  }
+  if (pullRequestNumber !== undefined && !branch?.trim()) throw new Error('Missing PR source branch.');
+  if (pullRequestHead !== undefined && (!pullRequestNumber || !gitObject.test(pullRequestHead))) {
+    throw new Error('Invalid PR head.');
   }
   if (!taskId?.trim() || !remoteUrl?.trim() || !workspaceRoot) {
     throw new Error('A clone requires a task, workspace and explicit remoteUrl. Use coding_repo_clone.');
@@ -48,12 +89,14 @@ export function cloneApprovalInput(workspaceRoot: string, input: CloneInput) {
   return {
     taskId, actionType: 'repo.clone' as const, target,
     summary: 'Clone ' + remoteUrl + (branch ? ' (branch ' + branch + ')' : '') + ' into ' + target + '.' +
-      (pullRequestNumber ? ' Compare HEAD with PR #' + pullRequestNumber + '.' : ''),
+      (pullRequestNumber ? ' Compare HEAD with PR #' + pullRequestNumber + '.' : '') +
+      (pullRequestHead ? ' Expected commit ' + pullRequestHead + '.' : ''),
     reason: 'Cloning creates a local repository checkout inside the coding workspace.',
     risk: 'This creates files under the configured workspace root and may run git network access.',
     metadata: {
       workspaceRoot: resolve(workspaceRoot), remoteUrl, ...(branch ? { branch } : {}),
       ...(pullRequestNumber ? { pullRequestNumber } : {}),
+      ...(pullRequestHead ? { pullRequestHead } : {}),
       ...(owner ? { owner } : {}), ...(repo ? { repo } : {}), ...(defaultBranch ? { defaultBranch } : {}),
     },
   };
@@ -112,11 +155,16 @@ export async function executeApprovedClone(
 
   const { remoteUrl } = metadata;
   const branch = optionalString(metadata.branch);
+  if (metadata.pullRequestNumber !== undefined && (!branch?.trim() ||
+      typeof metadata.pullRequestNumber !== 'number' || !Number.isSafeInteger(metadata.pullRequestNumber) ||
+      metadata.pullRequestNumber < 1)) return failed(unavailable);
+  if (metadata.pullRequestHead !== undefined && (!metadata.pullRequestNumber ||
+      typeof metadata.pullRequestHead !== 'string' || !gitObject.test(metadata.pullRequestHead))) return failed(unavailable);
   const input = cloneApprovalInput(sandbox.workspaceRoot, {
     taskId: request.taskId, target: request.target, remoteUrl, branch, owner: optionalString(metadata.owner),
     repo: optionalString(metadata.repo), defaultBranch: optionalString(metadata.defaultBranch),
     pullRequestNumber: typeof metadata.pullRequestNumber === 'number' ? metadata.pullRequestNumber : undefined,
-  });
+  }, optionalString(metadata.pullRequestHead));
   const canonical = createCodingApprovalRequest({
     ...input, metadata: { ...input.metadata, ...(continuation ? { simOneEvent: continuation.sourceEvent } : {}) },
   });
@@ -232,7 +280,9 @@ async function verifyCheckout(input: ReturnType<typeof cloneApprovalInput>, opti
       }
       lines.push(!remote ? 'PR #' + pullRequestNumber + ' head could not be verified.'
         : 'HEAD ' + (remote === sha ? 'matches' : 'does not match') + ' PR #' + pullRequestNumber + ' (' + remote + ').');
-      verified = verified && remote === sha;
+      const approvedHead = input.metadata.pullRequestHead;
+      if (approvedHead && approvedHead !== sha) lines.push('HEAD differs from the commit reviewed for approval.');
+      verified = verified && remote === sha && (!approvedHead || approvedHead === sha);
     }
     if (verified) return { status: 'cloned' as const, summary: lines.join(' ') };
   } catch {

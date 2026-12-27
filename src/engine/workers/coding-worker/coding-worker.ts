@@ -404,6 +404,7 @@ export function createCodingWorkerComposition(
       }),
       ...createCodingRepoWorkflowTools({
         workspaceRoot,
+        githubClient,
         targetKind: resolvedOptions.targetKind,
         projectId: resolvedOptions.projectId,
         projectSlug: resolvedOptions.projectSlug,

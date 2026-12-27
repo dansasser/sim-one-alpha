@@ -15,7 +15,8 @@ import { evaluateCompletionGate } from '../engine/workers/coding-worker/goal-gra
 import { InMemoryCodingRepoRegistry } from '../engine/workers/coding-worker/repo/repo-registry.js';
 import { InMemoryCodingTaskRunStore, JsonFileCodingTaskRunStore, type CodingTaskRunStore } from '../engine/workers/coding-worker/session/task-run-store.js';
 import { bindCodingRun, DelegatedCodingRun, interceptCodingTask, type CodingDisposition } from '../engine/workers/coding-worker/session/delegated-execution.js';
-import { cloneApprovalInput, executeApprovedClone } from '../engine/workers/coding-worker/tools/approved-clone.js';
+import { cloneApprovalInput, executeApprovedClone, prepareCloneApproval } from '../engine/workers/coding-worker/tools/approved-clone.js';
+import type { GitHubClient } from '../engine/workers/coding-worker/github/github-client.js';
 import { checkoutStep, reconcileCloneCheckpoint } from '../engine/workers/coding-worker/session/approval-checkpoint.js';
 import { createCodingRepoWorkflowTools } from '../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
 import type { CodingSandboxRuntime } from '../engine/workers/coding-worker/tools/sandbox-runtime.js';
@@ -472,6 +473,60 @@ test('a pending clone terminates the Flue delegate in its first batch and surviv
   await assert.rejects(() => restart.beforeModel(), /awaiting approval/);
 });
 
+test('a PR-only clone resolves its branch and expected commit before either tool asks for approval', async t => {
+  for (const name of ['coding_repo_clone', 'coding_github_request_approval']) {
+    const { workspaceRoot, root } = fixture(t);
+    const head = 'b'.repeat(40);
+    let lookups = 0;
+    const githubClient = {
+      async getPullRequest(owner: string, repo: string, number: number) {
+        assert.deepEqual([owner, repo, number], ['example', 'project', 102]);
+        lookups++;
+        return { number, state: 'open', title: 'demo', headRef: 'feature/demo', headRefOid: head,
+          headRepository: 'example/project' };
+      },
+    } as GitHubClient;
+    const worker = createCodingWorkerComposition({ workspaceRoot, env: {
+      GOROMBO_RUNTIME_ROOT: root, GOROMBO_WORKSPACE_ROOT: workspaceRoot,
+    }, githubClient, approvalEvent: () => 'source-event' });
+    const args = { taskId: 'source-task', actionType: 'repo.clone', summary: 'clone', reason: 'demo',
+      risk: 'files', remoteUrl, slug: 'project', pullRequestNumber: 102 };
+    const result = JSON.parse(await runToolForText(worker.tools.find(tool => tool.name === name)!, args));
+    const { request } = result.actions?.[0]?.payload ?? result;
+    assert.equal(lookups, 1);
+    assert.equal(request.target, 'repos/project');
+    assert.equal(request.metadata.branch, 'feature/demo');
+    assert.equal(request.metadata.pullRequestNumber, 102);
+    assert.equal(request.metadata.pullRequestHead, head);
+    assert.ok(request.summary.includes(head));
+    assert.equal(request.metadata.remoteUrl, remoteUrl);
+  }
+});
+
+test('an unresolved, conflicting or forked PR never becomes a request for the default branch', async t => {
+  const { workspaceRoot } = fixture(t);
+  const input = { taskId: 'task', remoteUrl, pullRequestNumber: 102 };
+  const pr = { number: 102, title: 'demo', state: 'open', headRef: 'feature/demo',
+    headRefOid: 'a'.repeat(40), headRepository: 'example/project' };
+  const client = { getPullRequest: async () => pr };
+  assert.throws(() => cloneApprovalInput(workspaceRoot, input), /source branch/);
+  await assert.rejects(prepareCloneApproval(workspaceRoot, input), /source branch/);
+  await assert.rejects(prepareCloneApproval(workspaceRoot, { ...input, branch: 'main' }, client), /differs/);
+  await assert.rejects(prepareCloneApproval(workspaceRoot, { ...input, owner: 'other' }, client), /differs/);
+  for (const changed of [{ number: 103 }, { headRepository: 'other/project' }, { headRepository: '' },
+    { headRef: '' }, { headRefOid: 'unknown' }]) {
+    await assert.rejects(prepareCloneApproval(workspaceRoot, input, {
+      getPullRequest: async () => ({ ...pr, ...changed }),
+    }), /must be confirmed/);
+  }
+  await assert.rejects(prepareCloneApproval(workspaceRoot, input, {
+    getPullRequest: async () => { throw Error('private diagnostic'); },
+  }), e => e instanceof Error && !e.message.includes('private diagnostic'));
+  const manual = await prepareCloneApproval(workspaceRoot, { ...input, branch: 'test-branch' });
+  assert.equal(manual.metadata.branch, 'test-branch');
+  assert.equal(manual.metadata.pullRequestHead, undefined);
+});
+
 test('continuation uses the exact approved checkout once and verifies the remote PR head', async t => {
   const { workspaceRoot, root } = fixture(t);
   const approvalService = createFileCodingApprovalService(join(root, 'approvals'));
@@ -527,11 +582,12 @@ test('continuation uses the exact approved checkout once and verifies the remote
 });
 
 test('direct and resumed PR checkouts reject mismatches and interrupted verification without replay', async t => {
-  for (const scenario of ['direct', 'origin', 'branch', 'head', 'dirty', 'pr', 'abort'] as const) {
+  for (const scenario of ['direct', 'origin', 'branch', 'head', 'dirty', 'pr', 'moved', 'abort'] as const) {
     const { workspaceRoot } = fixture(t);
     const approvalService = createInMemoryCodingApprovalService();
     const repoRegistry = new InMemoryCodingRepoRegistry();
-    const input = cloneApprovalInput(workspaceRoot, { ...cloneData, pullRequestNumber: 102 });
+    const input = cloneApprovalInput(workspaceRoot, { ...cloneData, pullRequestNumber: 102 },
+      scenario === 'moved' ? 'b'.repeat(40) : undefined);
     const request = await approvalService.createRequest(scenario === 'direct' ? input : {
       ...input, metadata: { ...input.metadata, simOneEvent: 'source' },
     });

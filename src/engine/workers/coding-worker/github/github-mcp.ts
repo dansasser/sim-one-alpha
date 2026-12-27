@@ -656,6 +656,8 @@ function normalizePullRequest(value: unknown): GithubPullRequestSummary {
   const head = readRecord(record.head);
   const base = readRecord(record.base);
   const headRefOid = readString(record, ['headRefOid']) ?? readString(head, ['sha']);
+  const headRepository = readString(readRecord(head.repo), ['full_name', 'nameWithOwner'])
+    ?? readString(readRecord(record.headRepository), ['nameWithOwner']);
   const repository = readRecord(base.repo);
   const viewerPermission = record.viewerPermission ?? repository.viewerPermission;
   const permissions = readRecord(repository.permissions);
@@ -672,6 +674,7 @@ function normalizePullRequest(value: unknown): GithubPullRequestSummary {
       readString(record, ['headRef', 'headRefName', 'head_ref'])
       ?? readString(head, ['ref']),
     ...(headRefOid && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(headRefOid) ? { headRefOid } : {}),
+    ...(headRepository ? { headRepository } : {}),
     ...(viewerPermission === 'READ' || viewerPermission === 'TRIAGE' || viewerPermission === 'WRITE' ||
       viewerPermission === 'MAINTAIN' || viewerPermission === 'ADMIN' ? { viewerPermission } : {}),
     ...(Object.keys(repositoryPermissions).length ? { repositoryPermissions } : {}),

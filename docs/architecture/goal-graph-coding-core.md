@@ -129,10 +129,16 @@ worker:
 ### Approved repository checkouts
 
 The coding worker requests the checkout once and stops for the owner's
-decision. The gateway binds the continuation to that exact request.
+decision. For a GitHub PR, the gateway uses its bound GitHub client to
+resolve the source repository, branch and commit before asking. It rejects
+a conflicting branch and a fork whose source differs from the requested
+remote. With no bound client, an explicit branch is necessary for a public
+PR checkout. A PR number alone never selects the default branch.
+The gateway binds the continuation to that exact request.
 After checkout the worker compares the Git origin, branch, commit and
 working tree with the approved operation. A requested pull request also
-requires a matching remote head. A mismatch leaves the checkout available
+requires a matching remote head and any commit recorded at approval.
+A mismatch leaves the checkout available
 for inspection and records the failed verification.
 
 For a successful continuation, the run and coding loop both report

@@ -26,6 +26,11 @@ export function canContinue(request: CodingApprovalRequest, env: Record<string, 
     typeof data?.remoteUrl === 'string' && !!data.remoteUrl.trim() &&
     !/[\u0000-\u001f?#]|:\/\/[^/]*@/.test(data.remoteUrl) &&
     (data.branch === undefined || typeof data.branch === 'string') &&
+    (data.pullRequestNumber === undefined || (typeof data.pullRequestNumber === 'number' &&
+      Number.isSafeInteger(data.pullRequestNumber) && data.pullRequestNumber > 0 &&
+      typeof data.branch === 'string' && !!data.branch.trim())) &&
+    (data.pullRequestHead === undefined || (data.pullRequestNumber !== undefined &&
+      typeof data.pullRequestHead === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(data.pullRequestHead))) &&
     data.workspaceRoot === resolveCodingWorkspaceRoot({ env });
 }
 
@@ -50,7 +55,8 @@ export function actionView(db: GoromboSessionDatabase, grant: Access, record: Co
     id: request.id, revision: revisionOf(request), status, type: request.actionType, source: eventId,
     project: grant.projectId, summary: request.summary, target: request.target, risk: request.risk,
     expires: request.expiresAt, canResume: status === 'pending' && clone && grant.permissions.includes('send'),
-    ...(clone && { remote: request.metadata?.remoteUrl, branch: request.metadata?.branch }),
+    ...(clone && { remote: request.metadata?.remoteUrl, branch: request.metadata?.branch,
+      pullRequestNumber: request.metadata?.pullRequestNumber, pullRequestHead: request.metadata?.pullRequestHead }),
     ...(resume && resume.session === sessionId && resume.sourceEvent === eventId && {
       continuation: {
         state: turn?.state ?? resume.state, receipt: turn?.event, generation: turn?.generation,
