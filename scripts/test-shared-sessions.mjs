@@ -129,6 +129,7 @@ try {
     assert.equal(page.session.id, first);
     assert.equal(page.exchanges.length, 1);
     assert.equal(page.exchanges[0].assistant.text, 'answer-' + id);
+    assert.equal(page.exchanges[0].assistant.model, 'Kimi K2.6 on RunPod');
     assert.equal(page.exchanges[0].prompt.text, 'fixture ' + id);
     assert.equal(page.exchanges[0].activities, undefined);
     assert.equal(page.stream, undefined);

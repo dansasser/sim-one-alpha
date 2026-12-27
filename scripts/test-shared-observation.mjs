@@ -118,6 +118,7 @@ try {
   await send('Check the replay', 'haha');
   const initial = await observe(blank.cursor);
   assert.equal(initial.exchanges[0].assistant.text, 'haha');
+  assert.equal(initial.exchanges[0].assistant.model, 'Kimi K2.6 on RunPod');
   assert.equal(initial.session.id, first);
   const idle = Date.now();
   await observe(initial.cursor, 204);

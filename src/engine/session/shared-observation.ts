@@ -139,7 +139,9 @@ export function publicWindow(
       ...(empty ? { reason: 'No answer was returned.' } : {}),
       ...(row.prompt?.visibility === 'user' ? { prompt: { id: row.prompt.id, text: row.prompt.text } } : {}),
       ...(row.prompt?.continuation ? { prompt: { id: row.prompt.id, text: '', continuation: true } } : {}),
-      ...(show ? { assistant: { id: answerId, text: final } } : {}),
+      // The transcript projector resolves this label from the answering
+      // submission's card. Never copy the full answer or provider metadata.
+      ...(show ? { assistant: { id: answerId, text: final, ...(answer?.model ? { model: answer.model } : {}) } } : {}),
     };
   });
   const positions = snapshots.map(s => [s.conversationId, s.incarnation, s.offset]);

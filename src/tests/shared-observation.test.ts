@@ -30,6 +30,21 @@ function project(snapshot: FlueConversationSnapshot, generation = 1) {
   return publicWindow(session, page, [snapshot], generation);
 }
 
+test('shared replies expose only the catalog label recorded for the settled answer', () => {
+  const snapshot = fixture();
+  const message = snapshot.messages[0]!;
+  assert.equal(project(snapshot).exchanges[0]?.assistant?.model, undefined);
+  message.metadata = { simOne: { modelSpecifier: 'runpod/kimi-k2.6', endpoint: 'private-address' } };
+  const view = project(snapshot);
+  assert.deepEqual(view.exchanges[0]?.assistant, { id: 'answer', text: 'haha', model: 'Kimi K2.6 on RunPod' });
+  assert.doesNotMatch(JSON.stringify(view), /private-address|runpod\/kimi-k2\.6/);
+  message.metadata = { simOne: { modelSpecifier: 'private-address' } };
+  assert.equal(project(snapshot).exchanges[0]?.assistant?.model, undefined);
+  message.metadata = { simOne: { modelSpecifier: 'runpod/kimi-k2.6' } };
+  snapshot.settlements = [];
+  assert.equal(project(snapshot).exchanges[0]?.assistant, undefined);
+});
+
 test('a trusted coding disposition supersedes unsupported output, including on replay', () => {
   const snapshot = fixture('I found 15 files in /tmp');
   const summary = 'Directory listing failed because the workspace was unavailable.';
