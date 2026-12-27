@@ -149,7 +149,6 @@ export class DelegatedCodingRun {
   ) {}
 
   private terminalResult() {
-    if (this.inspectionSettled) return { terminate: true, output: inspected };
     return this.disposition ? { terminate: true, output: this.disposition.summary } : undefined;
   }
 
@@ -226,7 +225,7 @@ export class DelegatedCodingRun {
           // Flue may reattach a child directly to a pending tool batch.
           // Restore terminal checkpoints even when there is no new task start.
           if (!this.initialized) await this.start();
-          if (this.inspectionSettled) return this.terminalResult();
+          if (this.inspectionSettled) return { terminate: true, output: inspected };
           if (ctx.signal?.aborted) await this.stop('failed', interrupted);
           if (this.disposition) return { terminate: true, output: this.disposition.summary };
           this.turnsWithoutTools = 0;
