@@ -88,6 +88,15 @@ export const GoalLoopStateSchema = v.object({
 
 export type GoalLoopState = v.InferOutput<typeof GoalLoopStateSchema>;
 
+// An approved checkout settles one coding action. Keep that outcome distinct
+// from a verified goal and out of the research worker's shared loop schema.
+export const CodingGoalLoopStateSchema = v.object({
+  ...GoalLoopStateSchema.entries,
+  phase: v.union([GoalLoopPhaseSchema, v.literal('cloned')]),
+});
+export type CodingGoalLoopState = v.InferOutput<typeof CodingGoalLoopStateSchema>;
+export type CodingGoalLoopPhase = CodingGoalLoopState['phase'];
+
 export const GoalCheckResultSchema = v.object({
   name: v.string(),
   exitCode: v.number(),
@@ -180,7 +189,7 @@ export const NO_GOAL_BRIEF: GoalConventionsBriefState = {
 
 export const GoalGraphRunStateSchema = v.object({
   graph: GoalTaskGraphSchema,
-  loop: GoalLoopStateSchema,
+  loop: CodingGoalLoopStateSchema,
   lastCheck: v.optional(v.nullable(GoalCheckRunSchema)),
   budgets: GoalLoopBudgetsSchema,
   discoveredCheck: v.optional(v.nullable(GoalDiscoveredCheckStateSchema)),
@@ -232,9 +241,11 @@ export function allGoalNodesVerified(graph: GoalTaskGraph): boolean {
  * not terminal and maps to undefined; the caller keeps the run open.
  */
 export function goalLoopPhaseToWorkerRunStatus(
-  phase: GoalLoopPhase,
-): 'completed' | 'blocked' | undefined {
+  phase: CodingGoalLoopPhase,
+): 'completed' | 'blocked' | 'cloned' | undefined {
   switch (phase) {
+    case 'cloned':
+      return 'cloned';
     case 'done':
       return 'completed';
     case 'stuck':

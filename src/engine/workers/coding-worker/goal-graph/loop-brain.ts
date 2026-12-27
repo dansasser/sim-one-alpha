@@ -4,8 +4,8 @@ import {
   type GoalCheckRun,
   type GoalLoopBudgetProfile,
   type GoalLoopBudgets,
-  type GoalLoopPhase,
-  type GoalLoopState,
+  type CodingGoalLoopPhase as GoalLoopPhase,
+  type CodingGoalLoopState as GoalLoopState,
   type GoalTaskGraph,
 } from '../../../../core/schemas/goal-graph.js';
 
@@ -86,7 +86,7 @@ export interface GoalLoopAdvanceResult {
   graph: GoalTaskGraph;
   /** Resulting goal-loop phase. */
   phase: GoalLoopPhase;
-  /** True when the loop settles (done or stuck) and emits no continuation. */
+  /** True when the loop settles and emits no continuation. */
   settled: boolean;
   /** Ready node ids at decision time (empty when settled). */
   readyNodes: string[];
@@ -102,7 +102,7 @@ export function advanceGoalLoop(input: GoalLoopAdvanceInput): GoalLoopAdvanceRes
   const { graph, loop: loopIn, lastCheck, budgets, profile } = input;
   const noProgressLimit = input.noProgressLimit ?? GOAL_NO_PROGRESS_LIMIT;
 
-  // Already done or stuck: settle without a continuation.
+  // A settled loop, including a checkout, must not trigger a continuation.
   if (loopIn.phase !== 'working') {
     return {
       signal: null,
@@ -395,6 +395,9 @@ export function evaluateCompletionGate(
 ): CompletionGateOutcome {
   const { graph, loop, lastCheck } = input;
 
+  if (loop.phase === 'cloned') {
+    return { allowed: false, reason: 'The checkout settled separately. Further coding work needs its own verification.' };
+  }
   if (loop.phase === 'stuck') {
     return {
       allowed: false,

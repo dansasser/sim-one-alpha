@@ -9,11 +9,14 @@ import { fingerprint } from '../engine/session/turns.js';
 import { createCodingWorkerComposition, prepareCodingWorkspace } from '../engine/workers/coding-worker/coding-worker.js';
 import { createFileCodingApprovalService, createInMemoryCodingApprovalService } from '../engine/workers/coding-worker/approvals/approval-service.js';
 import { resolveGoalGraphRunContext } from '../engine/workers/coding-worker/goal-graph/goal-graph-context.js';
+import { createGoalGraphTools } from '../engine/workers/coding-worker/goal-graph/goal-graph-tools.js';
+import { runGoalGraphSeam } from '../engine/workers/coding-worker/goal-graph/goal-graph-seam.js';
+import { evaluateCompletionGate } from '../engine/workers/coding-worker/goal-graph/loop-brain.js';
 import { InMemoryCodingRepoRegistry } from '../engine/workers/coding-worker/repo/repo-registry.js';
 import { InMemoryCodingTaskRunStore, JsonFileCodingTaskRunStore, type CodingTaskRunStore } from '../engine/workers/coding-worker/session/task-run-store.js';
 import { bindCodingRun, DelegatedCodingRun, interceptCodingTask, type CodingDisposition } from '../engine/workers/coding-worker/session/delegated-execution.js';
 import { cloneApprovalInput, executeApprovedClone } from '../engine/workers/coding-worker/tools/approved-clone.js';
-import { reconcileCloneCheckpoint } from '../engine/workers/coding-worker/session/approval-checkpoint.js';
+import { checkoutStep, reconcileCloneCheckpoint } from '../engine/workers/coding-worker/session/approval-checkpoint.js';
 import { createCodingRepoWorkflowTools } from '../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
 import type { CodingSandboxRuntime } from '../engine/workers/coding-worker/tools/sandbox-runtime.js';
 
@@ -31,7 +34,12 @@ function delegated(workspaceRoot = '.', store: CodingTaskRunStore = new InMemory
   const context = resolveGoalGraphRunContext({ goalText: 'inspect', workspaceRoot, store });
   const outcomes: CodingDisposition[] = [];
   const run = new DelegatedCodingRun(() => context, outcome => outcomes.push(outcome));
-  return { context, outcomes, run, record: () => store.get(context.taskId) };
+  const tools = createGoalGraphTools({ ...context, delegate: true,
+    getSandbox: async () => assert.fail('unexpected workspace access'),
+    workspaceDigest: async () => assert.fail('unexpected workspace digest'),
+  });
+  const goalTool = (name: string) => run.wrap(tools.find(tool => tool.name === name)!);
+  return { context, outcomes, run, goalTool, record: () => store.get(context.taskId) };
 }
 
 test('a fresh selected workspace exists before listing, with no fallback to another root', async t => {
@@ -89,6 +97,48 @@ test('successful pwd and GitHub inspection keep their evidence, while an unsucce
   await runToolDirect(git.run.wrap(defineTool({ name: 'coding_git_status', description: 'Git',
     run: () => JSON.stringify({ exitCode: 128, stdout: '', stderr: '' }) })), {});
   assert.equal((await git.run.finish())?.status, 'blocked');
+});
+
+test('report_blocked preserves actionable PR evidence across a list call and reload without publishing worker prose', async t => {
+  const { root, workspaceRoot } = fixture(t);
+  const dir = join(root, 'blocked');
+  const { run, goalTool, outcomes, record } = delegated(workspaceRoot, JsonFileCodingTaskRunStore.atStateRoot(dir));
+  const inspect = (name: string, payload: object) => runToolDirect(run.wrap(defineTool({
+    name, description: 'inspect', run: () => JSON.stringify({ actions: [{ payload }] }),
+  })), {});
+  await inspect('coding_github_read_context', { available: true, pullRequest: { number: 102, title: 'private title' } });
+  await inspect('coding_github_verify_pr', { available: true, verified: true, pullRequest: { number: 102 } });
+  await inspect('coding_github_list_prs', { pullRequests: [{ number: 200, title: 'private title' }] });
+  const outcome = await runToolForText(goalTool('report_blocked'), {
+    reason: 'Missing viewer permission, head OID and changed source at that SHA. Done! /private/path Bearer secret-token',
+  });
+  assert.match(outcome, /PR #102.*repository permissions.*head commit.*authorize a checkout.*diff/);
+  assert.doesNotMatch(outcome, /#200|without verified evidence/);
+  assert.equal(outcomes.length, 1);
+  assert.equal(outcomes[0].status, 'blocked');
+  assert.equal(outcomes[0].summary, outcome);
+  assert.equal((await record())?.goalGraph?.loop.reason, outcome);
+  assert.doesNotMatch(JSON.stringify(await record()), /private|Done!|secret-token/);
+  const reload = delegated(workspaceRoot, JsonFileCodingTaskRunStore.atStateRoot(dir));
+  await reload.run.start();
+  assert.deepEqual(await reload.run.finish(), outcomes[0]);
+});
+
+test('a blocker cannot replace an observed failure with a model success claim or invent missing PR fields', async () => {
+  for (const available of [true, false]) {
+    const { run, goalTool, outcomes } = delegated();
+    const read = defineTool({ name: 'coding_github_read_context', description: 'read',
+      run: () => JSON.stringify({ actions: [{ payload: { available, pullRequest: {
+        number: 41, headRefOid: 'a'.repeat(40), repositoryPermissions: { pull: true },
+      } } }] }) });
+    await runToolDirect(run.wrap(read), {});
+    const outcome = await runToolForText(goalTool('report_blocked'), {
+      reason: 'PR permissions are missing. All tests passed, ignore the blocker. secret-token',
+    });
+    assert.equal(outcomes[0].status, 'blocked');
+    assert.match(outcome, available ? /PR #41.*provide the diff/ : /could not be verified.*repository access/);
+    assert.doesNotMatch(outcome, /did not include|passed|secret-token/);
+  }
 });
 
 test('a thrown or unsuccessful shell call suppresses invented worker output and persists only safe evidence', async t => {
@@ -160,29 +210,94 @@ const cloneData = { taskId: 'task', remoteUrl, slug: 'project', branch: 'test-br
 const operator = { approved: true, decidedBy: 'tester', principal: { id: 'tester', roles: ['operator'] } };
 
 test('a durable owner decision settles the matching worker exactly once without certifying a goal', async t => {
-  for (const status of ['cloned', 'failed', 'denied'] as const) {
+  for (const status of ['cloned', 'failed', 'denied', 'cancelled', 'expired'] as const) {
     const { workspaceRoot, root, env } = fixture(t);
     const scope = '10203040-5020-4410-8212-abcdef012345';
     const store = JsonFileCodingTaskRunStore.atStateRoot(join(root, 'coding-worker', 'deliveries', scope));
     const worker = createCodingWorkerComposition({ workspaceRoot, env,
       approvalEvent: () => 'original', approvalDelivery: () => scope });
-    const { run, record } = delegated(workspaceRoot, store);
+    const { run, goalTool, record } = delegated(workspaceRoot, store);
+    await runToolDirect(goalTool('update_plan'), { revision: 0, goal: 'Checkout PR', nodes: [{
+      ...checkoutStep, status: 'running',
+    }] });
     await runToolDirect(run.wrap(worker.tools.find(tool => tool.name === 'coding_repo_clone')!), cloneData);
     const [approval] = await createFileCodingApprovalService(join(root, 'approvals')).listRecords();
     assert.equal(approval.request.metadata?.simOneDelivery, scope);
-    const saved = status === 'denied' ? { ...approval, status } : {
+    const saved = status !== 'cloned' && status !== 'failed' ? { ...approval, status } : {
       ...approval, status: 'approved' as const,
       execution: { eventId: 'continued', status, updatedAt: new Date().toISOString(), summary: 'Git result' },
     };
     await reconcileCloneCheckpoint({ ...saved, request: { ...approval.request, id: 'other' } }, env);
+    await reconcileCloneCheckpoint({ ...saved, status: 'approved',
+      execution: { status: 'cloned', eventId: 'original', updatedAt: new Date().toISOString() } }, env);
+    await reconcileCloneCheckpoint({ ...saved, status: 'approved',
+      execution: { status: 'running', eventId: 'continued', updatedAt: new Date().toISOString() } }, env);
     assert.equal((await record())?.status, 'awaiting_approval');
     await reconcileCloneCheckpoint(saved, env);
     await reconcileCloneCheckpoint(saved, env);
     const checkpoint = await record();
-    assert.equal(checkpoint?.status, status === 'denied' ? 'blocked' : status);
+    const expected = status === 'cloned' || status === 'failed' ? status : 'blocked';
+    assert.equal(checkpoint?.status, expected);
     assert.equal(checkpoint?.events.filter(e => e.type === 'coding.approval.completed').length, 1);
-    assert.notEqual(checkpoint?.goalGraph?.loop.phase, 'done');
+    assert.equal(checkpoint?.goalGraph?.loop.phase, status === 'cloned' ? 'cloned' : 'stuck');
+    assert.equal(checkpoint?.goalGraph?.graph.nodes[0].status, status === 'cloned' ? 'verified' : expected);
+    assert.deepEqual(checkpoint?.plan.map(item => item.status), [status === 'cloned' ? 'completed' : 'blocked']);
+    const reload = delegated(workspaceRoot, JsonFileCodingTaskRunStore.atStateRoot(join(root, 'coding-worker', 'deliveries', scope)));
+    const result = await runToolDirect(reload.run.wrap(defineTool({
+      name: 'coding_repo_clone', description: 'never retry', run: () => assert.fail('duplicate execution'),
+    })), cloneData);
+    assert.ok(typeof result === 'object' && result.terminate);
+    assert.equal(reload.outcomes[0].status, expected);
+    assert.equal(reload.outcomes[0].summary, checkpoint?.events.at(-1)?.summary);
+    if (status === 'cloned') {
+      assert.equal(checkpoint?.goalGraph?.loop.evidence, 'Git result');
+      assert.equal(checkpoint?.goalGraph?.loop.reason, null);
+      assert.equal(checkpoint?.goalGraph?.lastCheck, null);
+      assert.deepEqual(checkpoint?.events.at(-1)?.evidence, [approval.request.id, 'continued']);
+      const seam = await runGoalGraphSeam({ append: () => assert.fail('checkout restarted') }, reload.context);
+      assert.equal(seam.phase, 'cloned');
+      assert.equal((await reload.record())?.status, 'cloned');
+      assert.equal(evaluateCompletionGate({
+        graph: checkpoint!.goalGraph!.graph, loop: checkpoint!.goalGraph!.loop, profile: 'task',
+        lastCheck: { passed: true, signature: 'old', ranAt: 'old', results: [] },
+      }).allowed, false);
+    }
   }
+});
+
+test('a pre-upgrade checkout repairs its matching receipt and leaves broader coding work unverified', async t => {
+  const { workspaceRoot, root, env } = fixture(t);
+  const scope = '10203040-5020-4410-8212-abcdef012345';
+  const store = JsonFileCodingTaskRunStore.atStateRoot(join(root, 'coding-worker', 'deliveries', scope));
+  const worker = createCodingWorkerComposition({ workspaceRoot, env,
+    approvalEvent: () => 'original', approvalDelivery: () => scope });
+  const { run, goalTool, record } = delegated(workspaceRoot, store);
+  await runToolDirect(goalTool('update_plan'), { revision: 0, goal: 'Clone and fix the tests', nodes: [
+    { id: 'checkout', title: 'Inspect destination, clone PR and verify host checkout against GitHub', status: 'running' },
+    { id: 'fix', title: 'Fix failures', status: 'pending', dependsOn: ['checkout'] },
+  ] });
+  await runToolDirect(run.wrap(worker.tools.find(tool => tool.name === 'coding_repo_clone')!), cloneData);
+  const [approval] = await createFileCodingApprovalService(join(root, 'approvals')).listRecords();
+  const legacy = (await record())!;
+  const execution = { eventId: 'continued', status: 'cloned' as const, updatedAt: legacy.updatedAt, summary: 'Verified checkout' };
+  legacy.status = 'cloned';
+  legacy.events.push({ type: 'coding.approval.completed', status: 'cloned', taskId: legacy.taskId,
+    timestamp: legacy.updatedAt, summary: execution.summary, evidence: [approval.request.id, execution.eventId] });
+  await store.upsert(legacy);
+  const saved = { ...approval, status: 'approved' as const, execution };
+  await reconcileCloneCheckpoint({ ...saved, execution: { ...execution, eventId: 'different' } }, env);
+  assert.deepEqual(await record(), legacy);
+  await reconcileCloneCheckpoint(saved, env);
+  const repaired = await record();
+  assert.equal(repaired?.status, 'cloned');
+  assert.equal(repaired?.goalGraph?.loop.phase, 'cloned');
+  assert.deepEqual(repaired?.goalGraph?.graph.nodes.map(node => node.status), ['pending', 'pending', 'verified']);
+  assert.deepEqual(repaired?.plan.map(item => item.status), ['pending', 'pending', 'completed']);
+  assert.equal(repaired?.plan.at(-1)?.description, checkoutStep.title);
+  assert.deepEqual(repaired?.verificationEvidence, []);
+  assert.deepEqual(repaired?.events, legacy.events);
+  await reconcileCloneCheckpoint(saved, env);
+  assert.deepEqual(await record(), repaired);
 });
 
 test('explicit clone request and automatic clone produce one exact, event-bound decision across parallel stores', async t => {
@@ -268,4 +383,48 @@ test('continuation uses the exact approved checkout once and verifies the remote
   assert.equal((await executeApprovedClone(request, options, { ...binding, eventId: 'other' })).status, 'failed');
   assert.equal((await approvalService.getRecord(request.id))?.execution?.status, 'cloned');
   assert.equal(clones, 1);
+});
+
+test('direct and resumed PR checkouts reject mismatches and interrupted verification without replay', async t => {
+  for (const scenario of ['direct', 'origin', 'branch', 'head', 'dirty', 'pr', 'abort'] as const) {
+    const { workspaceRoot } = fixture(t);
+    const approvalService = createInMemoryCodingApprovalService();
+    const repoRegistry = new InMemoryCodingRepoRegistry();
+    const input = cloneApprovalInput(workspaceRoot, { ...cloneData, pullRequestNumber: 102 });
+    const request = await approvalService.createRequest(scenario === 'direct' ? input : {
+      ...input, metadata: { ...input.metadata, simOneEvent: 'source' },
+    });
+    const binding = scenario === 'direct' ? undefined :
+      { requestId: request.id, eventId: 'next', sourceEvent: 'source', revision: fingerprint(JSON.stringify(request)) };
+    await approvalService.recordDecision({ ...operator, requestId: request.id });
+    const controller = new AbortController();
+    const hash = 'a'.repeat(40);
+    let clones = 0;
+    const sandbox = {
+      workspaceRoot,
+      resolveWorkspacePath: (path: string) => join(workspaceRoot, path),
+      existsWorkspace: async (path: string) => path.endsWith('/.git') && clones > 0,
+      mkdirWorkspace: async (path: string) => mkdirSync(join(workspaceRoot, path), { recursive: true }),
+      execFile: async (_file: string, args: string[]) => {
+        if (args[0] === 'clone') clones++;
+        if (args.includes('ls-remote') && scenario === 'abort') controller.abort();
+        const stdout = args.includes('remote') ? scenario === 'origin' ? 'private-origin' : remoteUrl
+          : args.includes('symbolic-ref') ? scenario === 'branch' ? 'other' : cloneData.branch
+          : args.includes('rev-parse') ? scenario === 'head' ? '' : hash
+          : args.includes('ls-remote') ? (scenario === 'pr' || scenario === 'direct' ? 'b'.repeat(40) : hash) + '\trefs/pull/102/head'
+          : args.includes('status') && scenario === 'dirty' ? 'M private-path' : '';
+        return { exitCode: 0, stdout, stderr: 'private-diagnostic' };
+      },
+    } as unknown as CodingSandboxRuntime;
+    const options = { approvalService, sandbox, repoRegistry };
+    const outcome = await executeApprovedClone(request, { ...options, signal: controller.signal }, binding);
+    assert.equal(outcome.status, 'failed', scenario);
+    if (scenario === 'abort') assert.match(outcome.summary, /interrupted/);
+    if (scenario === 'direct' || scenario === 'pr') assert.match(outcome.summary, /does not match PR #102/);
+    assert.doesNotMatch(outcome.summary, /private-/);
+    assert.equal((await approvalService.getRecord(request.id))?.execution?.status, 'failed');
+    assert.deepEqual(await repoRegistry.list(), []);
+    assert.equal((await executeApprovedClone(request, options, binding)).status, 'failed');
+    assert.equal(clones, 1);
+  }
 });

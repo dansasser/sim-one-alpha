@@ -105,7 +105,7 @@ export async function executeApprovedClone(
   }
   if (prior?.execution?.eventId === eventId && prior.execution.status === 'cloned' &&
       JSON.stringify(prior.request) === JSON.stringify(request) && await sandbox.existsWorkspace(request.target + '/.git')) {
-    return { status: 'cloned' as const, summary: prior.execution.summary ?? 'The approved repository checkout was already verified.' };
+    return { status: 'cloned' as const, summary: prior.execution.summary ?? 'The approved repository checkout already exists.' };
   }
   signal?.throwIfAborted();
   try {
@@ -116,7 +116,7 @@ export async function executeApprovedClone(
   }
   let outcome;
   try {
-    outcome = await checkout(input, options, !!continuation);
+    outcome = await checkout(input, options, !!continuation || input.metadata.pullRequestNumber !== undefined);
   } catch {
     outcome = failed(signal?.aborted
       ? 'Checkout interrupted. Inspect the destination before requesting a new clone.'
@@ -153,13 +153,16 @@ async function checkout(input: ReturnType<typeof cloneApprovalInput>, options: C
   if (!await sandbox.existsWorkspace(repoRelativePath + '/.git')) {
     return failed('Git exited successfully but the checkout is missing. Inspect the approved destination.');
   }
+  const outcome = verify ? await verifyCheckout(input, options)
+    : { status: 'cloned' as const, summary: 'Git created the approved repository checkout. Branch and HEAD were not checked.' };
+  signal?.throwIfAborted();
+  if (outcome.status === 'failed') return outcome;
   const record = createRegisteredRepo({
     slug: repoRelativePath.slice('repos/'.length), repoRelativePath, repoPath, remoteUrl,
     owner, repo, defaultBranch: defaultBranch ?? branch,
   });
   await options.repoRegistry.upsert(record);
-  const summary = verify ? await verifyCheckout(input, options) : 'The approved repository was cloned and its checkout was verified.';
-  return { status: 'cloned' as const, repo: record, summary };
+  return { ...outcome, repo: record };
 }
 
 // Only project bounded, validated identifiers. Git stderr, credentials, host
@@ -186,12 +189,14 @@ async function verifyCheckout(input: ReturnType<typeof cloneApprovalInput>, opti
       ? remoteUrl : basename(remoteUrl);
     lines.push(origin === remoteUrl ? 'Origin verified' + (/^[\w@.:/-]{1,155}$/.test(remoteName) ? ' ' + remoteName : '') + '.'
       : 'Origin does not match the reviewed remote or could not be read.');
-    lines.push(actual && /^[\w./-]{1,120}$/.test(actual)
-      ? 'Branch ' + actual + (branch && actual !== branch ? ' differs from the requested branch.' : '.')
-      : 'Branch unverified.');
+    const branchLabel = actual && /^[\w./-]{1,120}$/.test(actual) ? 'Branch ' + actual : 'Current branch';
+    lines.push(!actual ? 'Branch unverified.' : branch && actual !== branch
+      ? branchLabel + ' differs from the requested branch.'
+      : branchLabel === 'Current branch' ? 'Git confirmed the current branch.' : branchLabel + '.');
     const sha = head && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(head) ? head : undefined;
     lines.push(sha ? 'HEAD ' + sha + '.' : 'HEAD unverified.');
     lines.push(status === undefined ? 'Git status unavailable.' : status ? 'Working tree dirty.' : 'Working tree clean.');
+    let verified = origin === remoteUrl && Boolean(sha && actual) && (!branch || actual === branch) && status === '';
     if (pullRequestNumber) {
       const ref = 'refs/pull/' + pullRequestNumber + '/head';
       let remote;
@@ -204,9 +209,11 @@ async function verifyCheckout(input: ReturnType<typeof cloneApprovalInput>, opti
       }
       lines.push(!remote ? 'PR #' + pullRequestNumber + ' head could not be verified.'
         : 'HEAD ' + (remote === sha ? 'matches' : 'does not match') + ' PR #' + pullRequestNumber + ' (' + remote + ').');
+      verified = verified && remote === sha;
     }
+    if (verified) return { status: 'cloned' as const, summary: lines.join(' ') };
   } catch {
-    lines.push('Checkout verification was interrupted. Verify the remaining Git state before proceeding.');
+    lines.push('Checkout verification was interrupted.');
   }
-  return lines.join(' ');
+  return failed(lines.join(' ') + ' Verification failed. Inspect the existing checkout before continuing.');
 }

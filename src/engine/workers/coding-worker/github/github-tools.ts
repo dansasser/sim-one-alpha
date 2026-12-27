@@ -87,7 +87,7 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
     defineTool({
       name: 'coding_github_read_context',
       description:
-        'Read GitHub issue, pull request, and check context for a coding-worker task. This is a read-only GitHub capability.',
+        'Read GitHub issue, pull request, and check context. PR metadata includes headRefOid and base repository permissions when GitHub supplies them. Account login alone does not establish repository permissions. Inspect changed source in a checkout at the verified head or a supplied diff.',
       input: v.object({
         taskId: v.optional(v.string()),
         owner: v.string(),

@@ -7,8 +7,12 @@ export interface GithubIssueSummary {
 
 export interface GithubPullRequestSummary extends GithubIssueSummary {
   headRef?: string;
+  headRefOid?: string;
   baseRef?: string;
   isDraft?: boolean;
+  viewerPermission?: 'READ' | 'TRIAGE' | 'WRITE' | 'MAINTAIN' | 'ADMIN';
+  /** Only flags explicitly reported by GitHub for the base repository. */
+  repositoryPermissions?: Partial<Record<'pull' | 'triage' | 'push' | 'maintain' | 'admin', boolean>>;
 }
 
 export interface GithubCheckSummary {

@@ -51,7 +51,11 @@ test('public GitHub HTTPS clone succeeds anonymously without loading PAT credent
       decidedBy: 'operator-1',
       principal: { id: 'operator-1', roles: ['operator'] },
     });
-    await runTool(clone, { taskId: 'clone-github', remoteUrl: 'https://github.com/owner/public.git', slug: 'public' });
+    const result = JSON.parse(await runTool(clone, {
+      taskId: 'clone-github', remoteUrl: 'https://github.com/owner/public.git', slug: 'public',
+    }));
+    assert.equal(result.status, 'cloned');
+    assert.match(result.summary, /Branch and HEAD were not checked/);
     assert.equal(calls.length, 1);
     assert.equal(credentialLoads, 0);
     assert.deepEqual(calls.at(-1)?.env, {

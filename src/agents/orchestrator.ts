@@ -380,6 +380,12 @@ export function Orchestrator(_props: AgentProps): string {
     for (const run of codingRuns) {
       if (reviewed.includes(run.taskId)) continue;
       const state = run.goalGraph;
+      // A checkout has its own approval disposition. Reattaching to that
+      // delivery must not emit a pass or failure for unrelated project checks.
+      if (run.status === 'cloned' && state?.loop.phase === 'cloned') {
+        markReviewed(run.taskId);
+        continue;
+      }
       const inspected = run.status === 'completed' && run.events.at(-1)?.status === 'inspected';
       const verified = inspected || run.status === 'completed' && state?.loop.phase === 'done'
         && state.lastCheck?.passed && state.lastCheck.workspaceDigest

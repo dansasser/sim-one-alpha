@@ -16,6 +16,7 @@ import {
 import {
   goalCheckRunToVerificationEvidence,
   goalGraphToPlanItems,
+  goalLoopPhaseToTaskRunStatus,
 } from './store-mapping.js';
 
 /**
@@ -139,12 +140,9 @@ function applyProjections(record: CodingTaskRunRecord, state: GoalGraphRunState)
     record.plan = goalGraphToPlanItems(state.graph);
   }
   record.verificationEvidence = state.lastCheck ? goalCheckRunToVerificationEvidence(state.lastCheck) : [];
-  if (state.loop.phase === 'done') {
-    record.status = 'completed';
-    return;
-  }
-  if (state.loop.phase === 'stuck') {
-    record.status = 'blocked';
+  if (state.loop.phase !== 'working') {
+    if (state.loop.phase === 'stuck' && (record.status === 'failed' || record.status === 'awaiting_approval')) return;
+    record.status = goalLoopPhaseToTaskRunStatus(state.loop.phase);
     return;
   }
   // Working: keep a settled record settled; otherwise the run is implementing.
