@@ -1,0 +1,289 @@
+diff --git a/apps/desktop/src/desktop-host.ts b/apps/desktop/src/desktop-host.ts
+new file mode 100644
+index 0000000..79fc195
+--- /dev/null
++++ b/apps/desktop/src/desktop-host.ts
+@@ -0,0 +1,27 @@
++import {
++  RemoteAccess,
++  RemoteAccessStores,
++  ServiceHost,
++  type HostConfig,
++  type RemoteAccessOptions,
++  type ServiceHostDeps,
++} from '@pi-kit/service-host';
++
++/** Native desktop host and device management, with optional isolated Android transport. */
++export function createDesktopHost(
++  config: HostConfig,
++  deps: Omit<ServiceHostDeps, 'remote'> & { rendererRoot: string },
++  embedded?: RemoteAccessOptions['embedded'],
++) {
++  const backend = () => host.backend;
++  const stores = new RemoteAccessStores(backend);
++  const remote = new RemoteAccess({}, {
++    rendererRoot: deps.rendererRoot,
++    backend,
++    grants: stores.grants,
++    cookieScope: stores.cookieScope,
++    ...(embedded ? { embedded } : { preferences: stores.preferences, published: stores.published }),
++  });
++  const host: ServiceHost = new ServiceHost(config, { ...deps, remote, restoreRemote: !embedded && deps.restoreRemote });
++  return { host, remote };
++}
+diff --git a/apps/desktop/src/service-host.ts b/apps/desktop/src/service-host.ts
+index da6b528..c44d759 100644
+--- a/apps/desktop/src/service-host.ts
++++ b/apps/desktop/src/service-host.ts
+@@ -22,8 +22,6 @@ import {
+   OwnerGateway,
+   OwnerStateFile,
+   ownAppImage,
+-  RemoteAccess,
+-  RemoteAccessStores,
+   removeDiscovery,
+   ServiceHost,
+   sleepCommand,
+@@ -31,6 +29,7 @@ import {
+   writeDiscovery,
+ } from '@pi-kit/service-host';
+ import { KeyringSecretStore, selectSecretStore } from '@pi-kit/secret-store';
++import { createDesktopHost } from './desktop-host';
+
+ const { rendererRoot, level, ...config } = hostConfigFromEnv(process.env, __dirname);
+ const logDir = process.env['PI_KIT_LOG_DIR'];
+@@ -43,25 +42,13 @@ const note = (line: string) => {
+ };
+ const token = randomBytes(32).toString('hex');
+
+-const stores = new RemoteAccessStores(() => host.backend);
+-const remote = new RemoteAccess(
+-  {},
+-  {
+-    rendererRoot,
+-    backend: () => host.backend,
+-    grants: stores.grants,
+-    preferences: stores.preferences,
+-    published: stores.published,
+-    cookieScope: stores.cookieScope,
+-  },
+-);
+ const owner = new OwnerGateway({
+   rendererRoot,
+   backend: () => host.backend,
+   state: new OwnerStateFile(join(config.dataDir, 'owner.json')),
+   preferredPort: resolve(config.dataDir) === resolve(appFolders().dataDir) ? OWNER_PORT : 0,
+ });
+-const host: ServiceHost = new ServiceHost(config, {
++const { host }: { host: ServiceHost } = createDesktopHost(config, {
+   owner,
+   rendererRoot,
+   allocate: allocateEndpoint,
+@@ -80,7 +67,6 @@ const host: ServiceHost = new ServiceHost(config, {
+   },
+   now: () => Date.now(),
+   exit: (code) => process.exit(code),
+-  remote,
+   restoreRemote: process.env['PI_KIT_SMOKE'] !== '1',
+   sleepGuard: new CommandSleepGuard(sleepCommand(process.platform, process.pid), (line) => note(line)),
+   // Tests and e2e name a scratch store in PI_KIT_SECRET_STORE; otherwise the OS credential store holds the wrapping key.
+diff --git a/libs/shared/service-host/src/backend.ts b/libs/shared/service-host/src/backend.ts
+index 20c99e9..f67f345 100644
+--- a/libs/shared/service-host/src/backend.ts
++++ b/libs/shared/service-host/src/backend.ts
+@@ -46,6 +46,8 @@ export interface SpawnOptions {
+   version: string;
+   /** Extra environment (a fixed PATH from the login shell, ...). */
+   env?: NodeJS.ProcessEnv;
++  /** The isolated Android pilot supplies a complete, disposable environment. */
++  isolatedEnv?: boolean;
+   /** Receives what the backend prints; without it the output goes to this process's own stdout and stderr. */
+   onOutput?: (chunk: Buffer, stream: 'stdout' | 'stderr') => void;
+ }
+@@ -55,15 +57,16 @@ export interface SpawnOptions {
+  * binary doubles as Node via ELECTRON_RUN_AS_NODE; packaged, `entry` is Resources/backend/main.js.
+  */
+ export function spawnBackend(endpoint: BackendEndpoint, options: SpawnOptions): RunningBackend {
++  const env = options.isolatedEnv ? options.env ?? {} : { ...process.env, ...options.env };
+   const child = spawn(process.execPath, [options.entry], {
++    windowsHide: true,
+     cwd: join(options.entry, '..'),
+     // The fourth channel is an IPC pipe: the backend asks the host for what only the desktop can do.
+     stdio: ['ignore', options.onOutput ? 'pipe' : 'inherit', options.onOutput ? 'pipe' : 'inherit', 'ipc'],
+     env: {
+-      ...process.env,
+-      ...options.env,
++      ...env,
+       // HTTPS_PROXY for the backend's own requests.
+-      ...proxyEnvironment({ ...process.env, ...options.env }),
++      ...proxyEnvironment(env),
+       ELECTRON_RUN_AS_NODE: '1',
+       PI_KIT_DESKTOP: '1',
+       NODE_ENV: 'production',
+diff --git a/libs/shared/service-host/src/remote-access.ts b/libs/shared/service-host/src/remote-access.ts
+index a530ae8..26fa82e 100644
+--- a/libs/shared/service-host/src/remote-access.ts
++++ b/libs/shared/service-host/src/remote-access.ts
+@@ -34,6 +34,15 @@ export interface RemoteAccessDependencies extends Pick<TailscaleCli, 'findCli' |
+ export interface RemoteAccessOptions {
+   rendererRoot: string;
+   backend: () => Backend | undefined;
++  /** Disposable Android trial only. Never probe or launch Tailscale Serve in this mode. */
++  embedded?: {
++    launch(target: string): RemoteAccessProcess & { ready: Promise<void> };
++    shares: {
++      authorize(deviceId: string): string | undefined;
++      revoke(deviceId: string): Promise<void>;
++      close(): Promise<void>;
++    };
++  };
+   grants?: RemoteGrantStore;
+   preferences?: RemotePreferenceStore;
+   published?(origin: string): Promise<void>;
+@@ -111,6 +120,7 @@ export class RemoteAccess {
+     dependencies: Partial<RemoteAccessDependencies> = {},
+     private readonly options: RemoteAccessOptions,
+   ) {
++    if (options.embedded) this.port = 443;
+     const cli = new TailscaleCli();
+     this.deps = {
+       findCli: () => cli.findCli(),
+@@ -121,7 +131,7 @@ export class RemoteAccess {
+       shutdownTimeoutMs: 1500,
+       restoreRetryMs: 10_000,
+       restoreAttempts: 30,
+-      gatewayFactory: (options) => new RemoteGateway(options),
++      gatewayFactory: (options) => new RemoteGateway({ ...options, simOne: options.embedded?.shares }),
+       ...dependencies,
+     };
+   }
+@@ -134,6 +144,7 @@ export class RemoteAccess {
+     if (this.directAccessLocked === locked) return Promise.resolve();
+     this.directAccessLocked = locked;
+     if (!locked) return this.restore();
++    this.cancelPilotStart();
+     ++this.interaction;
+     ++this.generation;
+     return this.serial(() => this.cleanup());
+@@ -165,6 +176,13 @@ export class RemoteAccess {
+
+   private async inspect(): Promise<RemoteAccessStatus> {
+     if (this.directAccessLocked) return this.lockedStatus();
++    if (this.options.embedded) {
++      const dnsName = 'simone.fixture.ts.net';
++      if (this.childExited && this.child) await this.cleanup();
++      return this.child && this.authenticatedGateway
++        ? this.set({ state: 'serving', dnsName, url: `https://${dnsName}`, ...this.authenticatedGateway.status() })
++        : this.set({ state: 'available', dnsName });
++    }
+     this.cli ??= await this.deps.findCli();
+     if (!this.cli)
+       return this.set({
+@@ -232,6 +250,8 @@ export class RemoteAccess {
+   }
+
+   start(port?: number): Promise<RemoteAccessStatus> {
++    if (this.options.embedded && port !== undefined && port !== 443)
++      return Promise.reject(new Error('The embedded pilot uses port 443.'));
+     if (port !== undefined && (typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65535))
+       return Promise.reject(new Error('Invalid remote access port'));
+     if (
+@@ -266,6 +286,19 @@ export class RemoteAccess {
+             'https-required',
+           );
+         this.consentUrl = undefined;
++        if (this.options.embedded) {
++          checkpoint();
++          await this.openGateway(`https://${dns}`);
++          checkpoint();
++          if (!this.target) throw new Error('The connectivity gateway is unavailable.');
++          this.set({ state: 'starting', dnsName: dns });
++          const child = this.options.embedded.launch(this.target);
++          this.track(child);
++          await Promise.race([child.ready, child.exited]);
++          checkpoint();
++          if (this.childExited) throw new Error('The embedded pilot stopped.');
++          return await this.inspect();
++        }
+         const cli = this.cli;
+         if (!cli) return this.fail('Tailscale is no longer available. Refresh its status and retry.');
+         const url = new URL(`https://${dns}:${this.port}`).origin;
+@@ -290,7 +323,7 @@ export class RemoteAccess {
+         this.set({ state: 'starting', dnsName: dns, ...versionField });
+         const target = this.target;
+         if (!target) throw new Error('The connectivity gateway is unavailable.');
+-        const child = this.launchServe(cli, target);
++        const child = this.track(this.deps.launch(cli, ['serve', `--https=${this.port}`, target]));
+         const deadline = Date.now() + this.deps.startupTimeoutMs;
+         while (Date.now() < deadline && !this.childExited) {
+           checkpoint();
+@@ -335,9 +368,8 @@ export class RemoteAccess {
+     return guidance ? (this.current = guidance) : fallback();
+   }
+
+-  /** Foreground Serve; its exit after a successful start turns into an error status and a cleanup. */
+-  private launchServe(cli: string, target: string): RemoteAccessProcess {
+-    const child = this.deps.launch(cli, ['serve', `--https=${this.port}`, target]);
++  /** Stop access on exit of either transport, including after a successful start. */
++  private track(child: RemoteAccessProcess): RemoteAccessProcess {
+     this.child = child;
+     this.childExited = false;
+     void child.exited.then(() => {
+@@ -348,7 +380,7 @@ export class RemoteAccess {
+         void this.serial(async () => {
+           // A queued explicit start may already have replaced this process.
+           if (this.child === child) await this.cleanup();
+-        });
++        }).catch(() => this.fail('Remote access ended. Review session revocation on the desktop.'));
+       }
+     });
+     return child;
+@@ -358,6 +390,16 @@ export class RemoteAccess {
+     return this.mutateGateway((gateway) => gateway.beginPairing());
+   }
+
++  pilotDevices() {
++    if (!this.options.embedded || this.disposed || this.directAccessLocked || this.childExited ||
++        this.current.state !== 'serving') return [];
++    return this.authenticatedGateway?.status().devices ?? [];
++  }
++
++  private cancelPilotStart() {
++    if (this.options.embedded && this.current.state === 'starting') this.child?.kill('SIGINT');
++  }
++
+   approvePairing(id: string): Promise<RemoteAccessStatus> {
+     return this.mutateGateway((gateway) => gateway.approve(id), id);
+   }
+@@ -403,7 +445,7 @@ export class RemoteAccess {
+    * remote access themselves.
+    */
+   async restore(): Promise<void> {
+-    if (this.directAccessLocked) return;
++    if (this.directAccessLocked || this.options.embedded) return;
+     let interaction = this.interaction;
+     const value = await this.options.preferences?.load();
+     // A late startup read must not undo a newer explicit Enable/Disable or mutate an active port.
+@@ -422,6 +464,7 @@ export class RemoteAccess {
+   }
+
+   stop(): Promise<RemoteAccessStatus> {
++    this.cancelPilotStart();
+     ++this.interaction;
+     ++this.generation;
+     return this.serial(async () => {
+@@ -433,6 +476,7 @@ export class RemoteAccess {
+   }
+
+   dispose(): Promise<void> {
++    this.cancelPilotStart();
+     this.disposed = true;
+     ++this.generation;
+     return this.serial(async () => {
+@@ -575,5 +619,6 @@ export class RemoteAccess {
+     this.gatewayDns = undefined;
+     this.target = undefined;
+     this.current = { port: this.port, state: 'available' };
++    await this.options.embedded?.shares.close();
+   }
+ }

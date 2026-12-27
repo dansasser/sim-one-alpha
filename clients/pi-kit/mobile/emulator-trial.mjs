@@ -6,10 +6,11 @@ import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { startPilot } from './pilot-host.mjs';
+import { launchWorkbench } from './embedded-transport.mjs';
 
 const [pi, build, host, tls, serial, scenario] = process.argv.slice(2);
 assert.equal(process.platform, 'win32');
@@ -91,26 +92,19 @@ async function start() {
   }, 'No desktop reply');
   const selection = (await api(path)).scope;
   assert.equal(selection.collection, scope.collection);
-  pilot = await startPilot({ root: pi, directory: state, owner: api, gateway, desktopGrant: desktop.token });
-  console.error('Isolated desktop ready');
-  transport = spawn(resolve(host), [], {
-    env: { HOME: state, USERPROFILE: state, SystemRoot: process.env.SystemRoot, TEMP: state, TMP: state, PATH: process.env.PATH },
-    stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+  pilot = await startPilot({
+    root: pi, directory: state, owner: api, gateway, desktopGrant: desktop.token,
+    launch: (target) => (transport = launchWorkbench(target, { host, tls, directory: state })),
   });
-  transport.stderr.on('data', () => {});
-  const lines = createInterface({ input: transport.stdout });
-  const invitation = once(lines, 'line');
-  transport.stdin.write(JSON.stringify({ Port: Number(new URL(pilot.address).port), WorkbenchTLS: resolve(tls) }) + '\n');
-  const [line] = await Promise.race([invitation, once(transport, 'exit').then(() => []), delay(45000, [], { ref: false })]);
-  assert(line, 'Private transport failed to start');
-  const inv = JSON.parse(line);
+  console.error('Isolated desktop ready');
+  const inv = transport.invitation;
   assert(inv.Workbench);
   for (const p of [inv.Control, inv.Relay]) {
     assert(Number.isInteger(p) && p > 0 && p <= 65535);
     device(['reverse', '--no-rebind', 'tcp:' + p, 'tcp:' + p]);
     ports.push(p);
   }
-  device(['shell', '-T', 'run-as ' + app + ' sh -c "mkdir -p files && cat > files/invitation"'], line);
+  device(['shell', '-T', 'run-as ' + app + ' sh -c "mkdir -p files && cat > files/invitation"'], JSON.stringify(inv));
   shell('input', 'keyevent', 'KEYCODE_WAKEUP');
   shell('wm', 'dismiss-keyguard');
   shell('am', 'start', '-W', '-n', app + '/ai.soverius.pikit.remote.MainActivity');
@@ -142,8 +136,7 @@ async function type(value) {
 async function stop(child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   const exit = once(child, 'exit');
-  if (child === transport) child.stdin.end('done\n');
-  else child.stdin.end();
+  child.stdin.end();
   const timer = setTimeout(() => child.kill(), 20000);
   try { await exit; } finally { clearTimeout(timer); }
 }
@@ -151,15 +144,15 @@ async function stop(child) {
 try {
   const { id, scope, desktop, path } = await start();
   const { remote, shares } = pilot;
-  const pairing = remote.beginPairing();
+  const { pairing } = await remote.beginPairing();
   tap(await until(() => find(/Open a SIM-ONE Alpha computer/), 'Missing direct pairing'));
   await type(pairing.url);
   tap(await until(() => find(/Open workbench/), 'Missing workbench'));
   tap(await until(() => find(/Request access/), 'Missing request control'));
-  const deviceRequest = await until(() => remote.status().requests[0], 'Missing pairing request');
+  const deviceRequest = await until(async () => (await remote.status()).requests[0], 'Missing pairing request');
   await until(() => layout().some((node) => label(node).includes(deviceRequest.confirmationCode)), 'Code mismatch');
-  remote.approve(deviceRequest.id);
-  await until(() => remote.status().devices.some((d) => d.id === deviceRequest.id), 'Pairing failed');
+  await remote.approvePairing(deviceRequest.id);
+  await until(async () => (await remote.status()).devices.some((d) => d.id === deviceRequest.id), 'Pairing failed');
   assert.equal(shares.authorize(deviceRequest.id), undefined);
   const receipt = await shares.share(deviceRequest.id, scope);
   console.error('Pairing approved and separate grant confirmed');
@@ -177,7 +170,7 @@ try {
   const history = await transcript();
   assert.deepEqual(history.exchanges.map((row) => row.prompt?.text), ['Desktopcheck', 'Phonecheck']);
   assert.equal(history.exchanges.at(-1).assistant.text, 'Private phone reply');
-  await remote.revoke(deviceRequest.id);
+  await remote.revokeDevice(deviceRequest.id);
   assert((await api(path)).grants.find((grant) => grant.grantId === receipt.grantId).revokedAt);
   assert.equal((await transcript()).exchanges.at(-1).assistant.text, 'Private phone reply');
   console.log(JSON.stringify({ scenario, android: shell('getprop', 'ro.build.version.sdk'),
@@ -188,10 +181,12 @@ try {
     shell('pm', 'clear', app);
     for (const p of ports) device(['reverse', '--remove', 'tcp:' + p]);
   } finally {
-    await stop(transport);
     try {
-      await pilot?.close();
-      if (desktopRevoke) await api(desktopRevoke, 'DELETE');
+      try {
+        await pilot?.close();
+      } finally {
+        if (desktopRevoke) await api(desktopRevoke, 'DELETE');
+      }
     } finally {
       await stop(server);
       rmSync(state, { recursive: true, force: true });
