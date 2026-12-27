@@ -65,8 +65,7 @@ The runtime configuration declares schema version `1`.
 {
   "version": 1,
   "models": {
-    "primary": "minimax-m3-cloud",
-    "backup": "codex-brain"
+    "primary": "minimax-m3-cloud"
   },
   "storage": {
     "flueV2DatabasePath": "db/flue-v2.sqlite",
@@ -84,7 +83,7 @@ The runtime configuration declares schema version `1`.
     "maxChecklistDepth": 5
   },
   "gateway": {
-    "mode": "service",
+    "mode": "dev",
     "port": 3940
   },
   "capabilities": []
@@ -96,6 +95,11 @@ the required version and model selection plus typed storage, gateway, and
 capability fields.
 
 ## Models
+
+The public default is MiniMax M3 with one Ollama Cloud key. Gorombo Connect
+is private. If upgrading an installation that still selects Astra, set
+`models.primary` to a card in the table below and remove any unused backup
+before restarting. Existing installations keep their settings on upgrade.
 
 `models.primary` is required. `models.backup` is optional and must select a
 different model card. The registry validates both selected cards and their
@@ -241,10 +245,14 @@ GOROMBO_MEMORY_MAX_CHECKLIST_DEPTH
 
 ### Web Research
 
-Web research uses the configured Ollama key by default.
+The shipped example selects DuckDuckGo with no paid fallback. Selecting
+Ollama Search requires your own Ollama key.
 
 ```text
 GOROMBO_WEB_SEARCH_PROVIDER
+GOROMBO_WEB_SEARCH_FALLBACK
+GOROMBO_OPENAI_SEARCH_API_KEY
+GOROMBO_OPENAI_SEARCH_MODEL
 OLLAMA_WEB_SEARCH_BASE_URL
 OLLAMA_WEB_SEARCH_TIMEOUT_MS
 GOROMBO_RAG_MAX_CONTEXT_TOKENS

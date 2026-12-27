@@ -37,7 +37,7 @@ Ollama has two different API paths:
 - Local Ollama uses `http://localhost:11434/v1` or another real Ollama local endpoint.
 - Codex Brain is a separately configured provider. Its configured base URL must include `/v1`.
 - RunPod chat uses its OpenAI-compatible public endpoint with `RUNPOD_API_KEY`; its chat base URL is separate from image-generation transport configuration.
-- Gorombo Connect serves the goal-graph coding core model route through an OpenAI-compatible endpoint with `GOROMBO_CONNECT_API_KEY`; the base URL comes from `GOROMBO_CONNECT_BASE_URL` (the owner-declared route).
+- Gorombo Connect is private. Its Brain and Qwen cards are optional choices for authorized installations. Public installations can delegate coding work with the configured public chat provider.
 
 The provider IDs intentionally reflect that split:
 
@@ -46,6 +46,7 @@ ollama-cloud     -> direct Ollama Cloud API
 ollama-local     -> local Ollama endpoint
 codex-brain      -> configured Codex Brain endpoint
 runpod           -> RunPod OpenAI-compatible public endpoint
+gorombo-brain    -> private Connect Brain endpoint
 gorombo-connect  -> Gorombo Connect OpenAI-compatible endpoint
 ```
 
@@ -53,7 +54,7 @@ Cloud model cards use the direct Ollama Cloud model IDs, such as `minimax-m3` an
 
 ## Current Cards
 
-`src/core/models/catalog.ts` aggregates ten enabled cards:
+`src/core/models/catalog.ts` aggregates the following cards.
 
 | Card key | Flue specifier | Role |
 | --- | --- | --- |
@@ -63,13 +64,14 @@ Cloud model cards use the direct Ollama Cloud model IDs, such as `minimax-m3` an
 | `kimi-k2.7-code-cloud` | `ollama-cloud/kimi-k2.7-code:cloud` | Agentic chat |
 | `codex-brain` | `codex-brain/gpt-5.5` | Agentic chat |
 | `kimi-k2-6-runpod` | `runpod/kimi-k2.6` | Agentic chat |
+| `connect-brain-astra` | `gorombo-brain/gpt-6.3-astra` | Private agentic chat |
 | `qwen4-35b-a3b-512k-gorombo-connect` | `gorombo-connect/qwen4-35b-a3b-512k` | Agentic chat / coding |
 | `nomic-embed-text-cloud` | `ollama-cloud/nomic-embed-text` | Embedding |
 | `nomic-embed-text-local` | `ollama-local/nomic-embed-text` | Embedding |
 | `all-minilm-l6-v2-onnx` | `onnx-local/all-minilm-l6-v2` | Embedding |
 
 `minimax-m3-cloud` is the default agentic-chat card. The runtime chat registry
-uses the nine provider-backed chat and embedding cards from
+uses the provider-backed chat and embedding cards from
 `createModelCards()`. The embedding chain reads the complete catalog so the
 bundled ONNX card participates in cloud-to-local fallback.
 
@@ -81,6 +83,7 @@ bundled ONNX card participates in cloud-to-local fallback.
 | `kimi-k2.7-code-cloud` | 1,000,000 | guaranteed 256,000; provider 262,144 | 32,768 |
 | `codex-brain` | 128,000 | not separately reported | 32,000 |
 | `kimi-k2-6-runpod` | 262,144 | provider 262,144 | 32,768 |
+| `connect-brain-astra` | 128,000 | not separately reported | 16,384 |
 | `qwen4-35b-a3b-512k-gorombo-connect` | 512,000 | provider 512,000 | 16,384 |
 | `nomic-embed-text-cloud` | 8,192 | not separately reported | 768 dimensions |
 | `nomic-embed-text-local` | 8,192 | not separately reported | 768 dimensions |
@@ -90,7 +93,7 @@ MiniMax M3 intentionally tracks more than one limit because MiniMax advertises 1
 
 ## Connect Brain and Qwen
 
-To use the standalone Flue coding agent's Astra profile, select
+Owners with private Gorombo Connect access can explicitly select
 `connect-brain-astra` as `models.primary` in the packaged `gorombo.config.json`.
 Put `GOROMBO_BRAIN_API_KEY` in the private `sim-one.config`. The card uses
 `gpt-6.3-astra` at `https://connect.gorombo.com/brain/v1` with a 128,000
@@ -101,7 +104,7 @@ The Qwen card `qwen4-35b-a3b-512k-gorombo-connect` keeps its own
 `GOROMBO_CONNECT_API_KEY` and `GOROMBO_CONNECT_BASE_URL`. The two cards
 can be selected together as primary and backup. Both credentials are
 required in that case. Omit the backup for a single-provider setup.
-The shipped selections stay unchanged.
+The public configuration selects neither private card.
 
 ## Selection Rules
 
@@ -123,8 +126,7 @@ Current default runtime config:
 {
   "version": 1,
   "models": {
-    "primary": "minimax-m3-cloud",
-    "backup": "codex-brain"
+    "primary": "minimax-m3-cloud"
   }
 }
 ```
@@ -167,7 +169,7 @@ budgeting.
 
 RAG should come after this budget layer because retrieved context must fit into the selected card's remaining budget.
 
-The default web retrieval provider is Ollama Search through `POST https://ollama.com/api/web_search`, authenticated with the existing Ollama key resolved from model-card/provider env bindings. Web search is owned by the researcher subagent. The researcher-facing `web_research` tool calls the application-owned web-research function, which plans searches, uses cache, optionally expands top web results through fetch, packs contexts to a token budget, and records non-fatal provider failures. Other providers can be added behind the same RAG provider interface.
+The example owner file selects DuckDuckGo with no paid fallback. Owners can choose Ollama Search with their Ollama key. The researcher subagent's `web_research` tool calls the application-owned web-research function, which plans searches, uses cache, optionally expands top web results through fetch, packs contexts to a token budget, and records non-fatal provider failures.
 
 The main orchestrator registers a Flue 2 subagent named `researcher` with
 `useSubagent(...)`. The orchestrator must not call web search or web-capable

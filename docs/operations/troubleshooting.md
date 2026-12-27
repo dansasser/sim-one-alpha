@@ -65,7 +65,13 @@ locations.
 | Model family | Credentials |
 | --- | --- |
 | Ollama Cloud cards | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
+| Kimi K2.6 on RunPod | `RUNPOD_API_KEY` |
 | Codex Brain | `CODEX_BRAIN_LOCAL_API_URL` and `CODEX_BRAIN_LOCAL_API_KEY` |
+
+If a public installation asks for a Gorombo Connect key, check
+`models.primary` and `models.backup`. Version `0.1.0-alpha.1` selected a
+private card. Choose `minimax-m3-cloud` with an Ollama Cloud key or
+`kimi-k2-6-runpod` with a RunPod key and remove unused backup entries.
 
 The Codex Brain URL must include `/v1`. Remove an unused backup card when its
 provider is intentionally not configured. The current runtime validates backup

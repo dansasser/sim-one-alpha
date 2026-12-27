@@ -55,19 +55,13 @@ jobs:
           fi
           /usr/bin/bwrap --ro-bind / / --unshare-all --share-net -- /bin/true
 
-      - name: Create CI runtime configuration
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-          RUNPOD_API_KEY: ${{ secrets.RUN_POD_API_KEY }}
+      - name: Configure deterministic product tests without provider secrets
         run: |
-          test -n "$OLLAMA_API_KEY"
-          test -n "$RUNPOD_API_KEY"
+          umask 077
           {
-            printf 'OLLAMA_API_KEY=%s\n' "$OLLAMA_API_KEY"
-            printf 'RUNPOD_API_KEY=%s\n' "$RUNPOD_API_KEY"
+            echo OLLAMA_API_KEY=ci-ollama-fixture
+            echo RUNPOD_API_KEY=ci-runpod-fixture
           } > sim-one.config
-          chmod 600 sim-one.config
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
@@ -114,12 +108,9 @@ jobs:
         run: pnpm run build:cli
 
       - name: Ratatui TUI product smoke
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         run: pnpm run test:tui:ratatui
         env:
           GOROMBO_TEST_MODE: '1'
-          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-          RUNPOD_API_KEY: ${{ secrets.RUN_POD_API_KEY }}
           SIM_ONE_TEST_MODEL_CARD: kimi-k2-6-runpod
 
       - name: Verify CLI binary
@@ -136,12 +127,9 @@ jobs:
           GOROMBO_TEST_MODE: '1'
 
       - name: TUI end-to-end test
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         run: pnpm run test:tui
         env:
           GOROMBO_TEST_MODE: '1'
-          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-          RUNPOD_API_KEY: ${{ secrets.RUN_POD_API_KEY }}
           SIM_ONE_TEST_MODEL_CARD: kimi-k2-6-runpod
 
       - name: Verify WASM artifact in build output

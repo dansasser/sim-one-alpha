@@ -23,8 +23,6 @@ if [[ -f "$settings" ]]; then
     done < "$settings"
 fi
 state="${SIM_ONE_DESKTOP_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/sim-one/desktop}"
-client="${PI_KIT:-$root/../pi-kit}"
-windows_node="${WINDOWS_NODE:-$(command -v node.exe || true)}"
 linux_node="${SIM_ONE_LINUX_NODE:-$(command -v node || true)}"
 if [[ ! -x "$linux_node" ]] || ! "$linux_node" -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then
     echo "Set SIM_ONE_LINUX_NODE to a supported Linux Node executable (22 or later)." >&2
@@ -37,6 +35,8 @@ fi
 if [[ "${1:-}" == --check-gateway ]]; then
     exec "$linux_node" "$source_dir/local.mjs" "$state" - - --check-gateway
 fi
+client="${PI_KIT:-$root/../pi-kit}"
+windows_node="${WINDOWS_NODE:-$(command -v node.exe || true)}"
 if [[ ! -f "$client/dist/apps/desktop/main.cjs" || ! -f "$windows_node" ]]; then
     echo "Check PI_KIT, SIM_ONE_DESKTOP_HOME and WINDOWS_NODE. See clients/pi-kit/README.md." >&2
     exit 1

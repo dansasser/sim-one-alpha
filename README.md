@@ -180,9 +180,11 @@ as your normal user in a fresh directory.
 )
 ```
 
-The installer verifies the archive before extracting it. The Linux package
-defaults to Astra through Gorombo Connect. While Gorombo Connect is private,
-choose another [model card](#select-models) before you launch SIM-ONE Alpha.
+The installer verifies the archive before extracting it. The published
+`v0.1.0-alpha.1` package selects Astra through private Gorombo Connect.
+Before the first launch, choose a [model card](#select-models) you can
+access. Fresh builds from this branch already select MiniMax M3 on Ollama
+Cloud with no backup. Upgrades preserve the existing model selection.
 
 For example, to use MiniMax M3 through Ollama Cloud with your own API key:
 
@@ -242,11 +244,11 @@ cd sim-one-alpha
 install -m 600 sim-one.config.example sim-one.config
 ```
 
-Before building, choose a [model card](#select-models) in
-`src/core/config/gorombo.config.json`. To use MiniMax M3 with only an Ollama
-Cloud key, replace the entire `models` value with
-`{"primary":"minimax-m3-cloud"}`. This removes the default Codex Brain backup.
-Set `OLLAMA_API_KEY` in the repository's private `sim-one.config` file.
+For the default MiniMax M3 card, set `OLLAMA_API_KEY` in the repository's
+private `sim-one.config` file. To use another [model card](#select-models),
+edit `models.primary` in `src/core/config/gorombo.config.json` before building
+and set the matching provider credential. Each user supplies their own
+provider access. No Gorombo Connect account is required.
 
 Choose either npm or pnpm for the build.
 
@@ -369,8 +371,8 @@ in `gorombo.config.json` with this object, keeping the other settings intact.
 ```
 
 A backup is optional. If you set `models.backup`, choose a different card and
-supply credentials for both cards. The source build includes a Codex Brain
-backup by default. The Linux package ships with Astra alone.
+supply credentials for both cards. Startup checks both even when the primary
+works. Remove the backup entry if you only have one provider.
 
 | Model card | Provider credentials |
 | --- | --- |
@@ -379,8 +381,9 @@ backup by default. The Linux package ships with Astra alone.
 | `qwen3-5-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `kimi-k2.7-code-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `codex-brain` | `CODEX_BRAIN_LOCAL_API_URL` and `CODEX_BRAIN_LOCAL_API_KEY` |
-| `connect-brain-astra` (Linux package default) | Gorombo Connect — **Coming Soon** (`GOROMBO_BRAIN_API_KEY`) |
-| `qwen4-35b-a3b-512k-gorombo-connect` | Gorombo Connect — **Coming Soon** (`GOROMBO_CONNECT_API_KEY`) |
+| `kimi-k2-6-runpod` | `RUNPOD_API_KEY` |
+| `connect-brain-astra` | Private Gorombo Connect access and `GOROMBO_BRAIN_API_KEY` |
+| `qwen4-35b-a3b-512k-gorombo-connect` | Private Gorombo Connect access and `GOROMBO_CONNECT_API_KEY` |
 
 Ollama Cloud uses `https://ollama.com/v1` unless `OLLAMA_CLOUD_BASE_URL` is set. A Codex Brain URL must include the OpenAI-compatible `/v1` base path.
 
@@ -409,7 +412,10 @@ and model capabilities such as vision can differ.
 
 ### Provider credentials
 
-The runtime validates credentials for both selected cards at startup. The shipped primary and backup therefore require an Ollama Cloud key plus both Codex Brain values. Remove `models.backup` or select another configured backup when only one provider is available.
+Only configure credentials for the cards and integrations you use. On a
+fresh source build, one Ollama Cloud key is enough for chat. To use Kimi K2.6
+on RunPod instead, select `kimi-k2-6-runpod` and set `RUNPOD_API_KEY`.
+Keep credentials out of chat, Git and the JSON file.
 
 Model selection belongs in the source seed and its generated runtime copy. Raw provider/model specifiers and the legacy `GOROMBO_MODEL`, `GOROMBO_MODEL_BACKUP`, and `GOROMBO_CONFIG_PATH` environment variables are not supported.
 
@@ -421,7 +427,7 @@ Add only the integrations you enable:
 | --- | --- |
 | External gateway clients | Set `API_SECRET`; loopback TUI requests do not require it |
 | Telegram | Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET_TOKEN`; approved/admin user IDs and group mention settings are optional |
-| Web research | Uses Ollama Search and the configured Ollama key by default; `OLLAMA_WEB_SEARCH_BASE_URL` and `OLLAMA_WEB_SEARCH_TIMEOUT_MS` are optional |
+| Web research | The example settings select DuckDuckGo. For Ollama Search, set `GOROMBO_WEB_SEARCH_PROVIDER=ollama` and configure your Ollama key. |
 | Runpod image generation | Set `RUNPOD_API_KEY`; endpoint, model-catalog, and output-directory overrides are optional |
 | GitHub Coding Worker access | Sign in with `gh auth login --hostname github.com` on the gateway host, then start SIM-ONE. The desktop and TUI share this account. [Optional token setup](docs/reference/configuration.md#approvals-and-github) |
 
