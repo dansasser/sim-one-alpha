@@ -30,7 +30,14 @@ if [[ ! -x "$linux_node" ]] || ! "$linux_node" -e 'process.exit(Number(process.v
     echo "Set SIM_ONE_LINUX_NODE to a supported Linux Node executable (22 or later)." >&2
     exit 1
 fi
-if [[ ! -f "$client/dist/apps/desktop/main.cjs" || ! -f "$state/build/sim-one-alpha/app.mjs" || ! -f "$windows_node" ]]; then
+if [[ ! -f "$state/build/sim-one-alpha/app.mjs" ]]; then
+    echo "Set SIM_ONE_DESKTOP_HOME to a directory with a build/sim-one-alpha/app.mjs gateway." >&2
+    exit 1
+fi
+if [[ "${1:-}" == --check-gateway ]]; then
+    exec "$linux_node" "$source_dir/local.mjs" "$state" - - --check-gateway
+fi
+if [[ ! -f "$client/dist/apps/desktop/main.cjs" || ! -f "$windows_node" ]]; then
     echo "Check PI_KIT, SIM_ONE_DESKTOP_HOME and WINDOWS_NODE. See clients/pi-kit/README.md." >&2
     exit 1
 fi

@@ -97,6 +97,16 @@ jobs:
       - name: Build
         run: pnpm run build
 
+      - name: Check the desktop gateway with an isolated public profile
+        run: |
+          node --test clients/pi-kit/preview/connection.test.mjs clients/pi-kit/preview/settings.test.mjs
+          export SIM_ONE_DESKTOP_HOME="$(mktemp -d)"
+          ln -s "$PWD/.gorombo" "$SIM_ONE_DESKTOP_HOME/build"
+          export SIM_ONE_OWNER_CONFIG="$SIM_ONE_DESKTOP_HOME/fixture.config"
+          umask 077
+          printf 'OLLAMA_API_KEY=offline-desktop-fixture\nOLLAMA_CLOUD_BASE_URL=http://127.0.0.1:1/v1\n' > "$SIM_ONE_OWNER_CONFIG"
+          bash clients/pi-kit/preview/launch.sh --check-gateway
+
       - name: Build Ratatui TUI
         run: pnpm run build:tui:ratatui
 

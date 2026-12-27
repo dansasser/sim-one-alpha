@@ -1,0 +1,34 @@
+// Only the Linux gateway reads these values. Storage, gateway identity and
+// the workspace are chosen by the launcher, never copied from the owner.
+const gatewayKeys = new Set([
+  'OLLAMA_API_KEY', 'OLLAMA_CLOUD_API_KEY', 'OLLAMA_CLOUD_BASE_URL',
+  'OLLAMA_LOCAL_API_KEY', 'OLLAMA_LOCAL_BASE_URL',
+  'RUNPOD_API_KEY', 'RUNPOD_CHAT_BASE_URL', 'RUNPOD_API_BASE_URL',
+  'CODEX_BRAIN_LOCAL_API_KEY', 'CODEX_BRAIN_LOCAL_API_URL',
+  'GOROMBO_WEB_SEARCH_PROVIDER', 'GOROMBO_WEB_SEARCH_FALLBACK',
+  'GOROMBO_OPENAI_SEARCH_API_KEY', 'GOROMBO_OPENAI_SEARCH_MODEL',
+  'OLLAMA_WEB_SEARCH_BASE_URL', 'OLLAMA_WEB_SEARCH_TIMEOUT_MS',
+  'GITHUB_PERSONAL_ACCESS_TOKEN',
+]);
+
+export function desktopSettings(staged, owner, { astra = false, override, astraCheck = false } = {}) {
+  const primary = astra ? 'connect-brain-astra' : override?.trim();
+  const models = primary ? { primary } : { ...staged };
+  const selected = new Set([models.primary, models.backup]);
+  const allowed = astraCheck ? new Set() : new Set(gatewayKeys);
+  if (selected.has('connect-brain-astra')) {
+    allowed.add('GOROMBO_BRAIN_API_KEY');
+    allowed.add('GOROMBO_BRAIN_BASE_URL');
+    if (!owner.GOROMBO_BRAIN_API_KEY?.trim()) {
+      throw Error('Astra requires private owner configuration. For public use select a card such as minimax-m3-cloud.');
+    }
+  }
+  if (selected.has('qwen4-35b-a3b-512k-gorombo-connect')) {
+    allowed.add('GOROMBO_CONNECT_API_KEY');
+    allowed.add('GOROMBO_CONNECT_BASE_URL');
+  }
+  const settings = Object.entries(owner)
+    .filter(([key, value]) => allowed.has(key) && value.trim())
+    .map(([key, value]) => key + '=' + JSON.stringify(value));
+  return { models, settings };
+}

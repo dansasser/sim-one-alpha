@@ -22,6 +22,7 @@ import { join, dirname } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseEnv } from 'node:util';
+import { desktopSettings } from './settings.mjs';
 
 process.umask(0o077);
 const [baseArg, clientArg, winNode, mode] = process.argv.slice(2);
@@ -32,34 +33,37 @@ const verifyRename = mode === '--check-rename';
 const persistence = mode === '--check-persistence';
 const verifyLaunch = persistence || mode === '--check-launch' || verifyRename;
 const shortcut = mode === '--astra' || verifyLaunch;
-const check = mode === '--check' || !!activity || verifyLaunch;
-const astra = shortcut || check;
+const gatewayCheck = mode === '--check-gateway';
+const astraCheck = mode === '--check' || !!activity || verifyLaunch;
+const check = gatewayCheck || astraCheck;
+const astra = shortcut || astraCheck;
 if (!baseArg || !clientArg || !winNode || (mode && !check && !shortcut))
   throw Error('Expected build, client and Windows Node paths.');
 const base = realpathSync(baseArg);
-const pi = realpathSync(clientArg);
+const pi = gatewayCheck ? undefined : realpathSync(clientArg);
 const stage = join(base, 'build');
 const permissionsForChat = ['send', 'create', 'stop', 'rename', ...(!check ? ['decide'] : [])];
 const state = check ? mkdtempSync(join(base, 'check-')) : join(base, 'local');
 const work = join(state, '.gorombo');
 const project = join(work, 'project');
 const build = join(work, 'sim-one-alpha');
-const folder = join(pi, '..', check ? 'review-' + randomUUID() : 'desktop', 'SIM-ONE');
+const folder = gatewayCheck ? undefined : join(pi, '..', check ? 'review-' + randomUUID() : 'desktop', 'SIM-ONE');
 const win = (path) => execFileSync('wslpath', ['-w', path], { encoding: 'utf8' }).trim();
 const owner = { connector: 'tui', actorId: 'local-tui', conversationId: 'local-tui', threadId: 'local-tui' };
 const receipt = join(work, 'chat-id');
 const config = JSON.parse(readFileSync(join(stage, 'gorombo.config.json'), 'utf8'));
 const keyFile = process.env.SIM_ONE_OWNER_CONFIG || join(stage, 'sim-one.config');
+if (!existsSync(keyFile)) throw Error('Set SIM_ONE_OWNER_CONFIG to your private sim-one.config file.');
 const ownerSettings = parseEnv(readFileSync(keyFile, 'utf8'));
-if (astra && !ownerSettings.GOROMBO_BRAIN_API_KEY) throw Error('Astra requires owner configuration.');
-for (const dir of [work, project, join(work, 'db'), folder]) mkdirSync(dir, { recursive: true });
+const { models, settings } = desktopSettings(config.models, ownerSettings, {
+  astra, astraCheck, override: process.env.SIM_ONE_DESKTOP_MODEL,
+});
+config.models = models;
+for (const dir of [work, project, join(work, 'db')]) mkdirSync(dir, { recursive: true });
+if (folder) mkdirSync(folder, { recursive: true });
 if (statSync(work).mode & 0o077) throw Error('The preview requires private local storage.');
 if (!existsSync(build)) symlinkSync(join(stage, 'sim-one-alpha'), build, 'dir');
 assert.equal(realpathSync(build), realpathSync(join(stage, 'sim-one-alpha')));
-if (astra || process.env.SIM_ONE_DESKTOP_MODEL) {
-  config.models.primary = astra ? 'connect-brain-astra' : process.env.SIM_ONE_DESKTOP_MODEL;
-  delete config.models.backup;
-}
 Object.assign(config.storage, {
   sessionDatabasePath: join(work, 'db/sessions.sqlite'),
   flueV2DatabasePath: join(work, 'db/flue-v2.sqlite'),
@@ -69,6 +73,9 @@ Object.assign(config.storage, {
 writeFileSync(join(work, 'gorombo.config.json'), JSON.stringify(config));
 const apiSecret = randomUUID();
 const runtimeSettings = join(work, 'sim-one.config');
+if (existsSync(runtimeSettings) && realpathSync(runtimeSettings) === realpathSync(keyFile)) {
+  throw Error('Store the owner config outside the temporary gateway settings path.');
+}
 let gateway, server, client, revokedPath;
 async function api(path, method = 'GET', payload, grant) {
   const r = await fetch(gateway + path, {
@@ -96,15 +103,7 @@ async function start() {
     [
       'API_SECRET=' + apiSecret,
       'GOROMBO_WORKSPACE_ROOT=' + JSON.stringify(project),
-      ...Object.entries(ownerSettings)
-        .filter(
-          ([key, value]) =>
-            value &&
-            (check
-              ? key === 'GOROMBO_BRAIN_API_KEY'
-              : /^(?:[A-Z][A-Z0-9_]*_API_KEY|GITHUB_PERSONAL_ACCESS_TOKEN)$/.test(key)),
-        )
-        .map(([key, value]) => key + '=' + JSON.stringify(value)),
+      ...settings,
       '',
     ].join('\n'),
     { mode: 0o600 },
@@ -168,7 +167,7 @@ async function run(step, marker) {
   if (!existsSync(receipt)) writeFileSync(receipt, id, { flag: 'wx' });
   if (!check && !shortcut) {
     console.log('SIM-ONE Alpha  |  Gorombo\n');
-    console.log('Open this local chat and its existing child chats with Ollie on Astra?');
+    console.log('Open this local chat and its existing child chats with Ollie using ' + models.primary + '?');
     console.log('Chat', id, '   Project', scope.projectId || 'local');
     console.log(
       'For up to 8 hours this app can read the chat, search its collection, start and rename chats, send and stop replies, and show actions for your approval.',
@@ -206,6 +205,12 @@ async function run(step, marker) {
   } else if (check) assert.equal(sessions.length, 1);
   assert.deepEqual([...permissions].sort(), [...permissionsForChat].sort());
   const status = await read('/' + id + '/status');
+  if (gatewayCheck) {
+    assert.ok(status.model, 'No model selected for the desktop session.');
+    assert.equal((await read('/' + id + '/observe?limit=5')).exchanges.length, 0);
+    console.log('Verified desktop gateway and fresh session using', status.model);
+    return;
+  }
   if (astra && !/Astra/.test(status.model)) throw Error('Astra is unavailable for this session.');
   if (!check && !shortcut) {
     console.log('Keep this window open while chatting. Quit SIM-ONE Alpha to end access.');
@@ -267,7 +272,13 @@ const abort = async () => {
 };
 process.once('SIGINT', abort);
 process.once('SIGTERM', abort);
-if (persistence) {
+if (gatewayCheck) {
+  try {
+    await launch(0);
+  } finally {
+    rmSync(state, { recursive: true, force: true });
+  }
+} else if (persistence) {
   const marker = 'Saved ' + randomUUID().slice(0, 8);
   for (const step of [1, 2, 3]) await launch(step, marker);
 } else if (verifyRename) {

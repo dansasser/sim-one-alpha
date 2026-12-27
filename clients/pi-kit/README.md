@@ -25,7 +25,7 @@ After a connection interruption, reopen the same conversation to recover its res
 
 ## Open a session you own
 
-Start the matching gateway on loopback with Astra configured. Supply its owner secret as `API_SECRET` only to the trusted local launcher. The Windows host must be able to reach that port. Use a dedicated local folder for the desktop. Replace the example port and ID with your gateway and session. Review the session, project, original knowledge collection and requested permissions before typing `share`.
+Start the matching gateway on loopback with your [chosen model](../../README.md#select-models). Supply its owner secret as `API_SECRET` only to the trusted local launcher. The Windows host must be able to reach that port. Use a dedicated local folder for the desktop. Replace the example port and ID with your gateway and session. Review the session, project, original knowledge collection and requested permissions before typing `share`.
 
 ```powershell
 $folder = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ('simone-project-' + [guid]::NewGuid()))
@@ -42,7 +42,31 @@ The personal desktop launcher requests the rename permission. Other clients need
 
 Run `bash clients/pi-kit/preview/launch.sh --check-rename` to verify the sidebar and header after renaming and after restarting the app and gateway. This opens and closes two temporary test windows and sends no chat messages.
 
+## Check a public model configuration without opening a window
+
+After the [Linux source build](../../README.md#build-from-source), use your own
+provider settings. The source default is MiniMax M3 with `OLLAMA_API_KEY`.
+You can select `kimi-k2-6-runpod` with `RUNPOD_API_KEY` by setting
+`SIM_ONE_DESKTOP_MODEL`. An override selects that card alone. Otherwise the
+desktop keeps the staged primary and any configured backup.
+
+```bash
+export SIM_ONE_DESKTOP_HOME="$(mktemp -d)"
+ln -s "$PWD/.gorombo" "$SIM_ONE_DESKTOP_HOME/build"
+export SIM_ONE_OWNER_CONFIG="$PWD/sim-one.config"
+bash clients/pi-kit/preview/launch.sh --check-gateway
+```
+
+This starts an isolated Linux gateway, checks a fresh chat, its grant and
+model label, revokes the grant and removes the test profile. It sends no
+prompt, so it cannot validate the provider's response or account access.
+No Windows application is needed. To open the interactive Windows preview
+with your own card, follow the setup below and launch without flags.
+
 ## Verify with live Astra
+
+Gorombo Connect is private. The Astra checks and the `--astra` shortcut
+below require separate private access. Public users can skip them.
 
 From the built Linux tree, set `PI_KIT` to the WSL path of the Windows checkout, `WINDOWS_NODE` to the Windows node.exe path, `SIM_ONE_SOURCE` to the Windows worktree under /mnt, `SIM_ONE_OWNER_CONFIG` to the private owner config path and `TRIAL_OUTPUT` to a fresh Windows directory under /mnt. Run once per fresh private HOME on the same Linux filesystem as the built server. WSL interop must be available.
 
