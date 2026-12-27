@@ -3,11 +3,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createApprovalIngress } from '../api/ingress/approval-ingress.js';
 import { runToolForText } from '../engine/tools/direct-tool-runner.js';
 import {
   createFileCodingApprovalService, createInMemoryCodingApprovalService,
 } from '../engine/workers/coding-worker/approvals/approval-service.js';
+import { JsonFileCodingApprovalStore } from '../engine/workers/coding-worker/approvals/approval-store.js';
 import { createCodingRepoTools } from '../engine/workers/coding-worker/tools/coding-repo-tools.js';
 import { createFlueLocalCodingSandbox } from '../engine/workers/coding-worker/tools/sandbox-runtime.js';
 
@@ -121,6 +123,47 @@ test('file edit native ingress permits one racing claim and persists it across r
   await assert.rejects(reloaded.claimFileEdit(request), /already used/);
   writeFileSync(f.path('one.txt'), 'base');
   assert.equal((await f.run(write, replacement)).blocked, true);
+  assert.equal(f.text('one.txt'), 'base');
+});
+
+test('file edit proposals share one slow approval file across instances without blocking other files', { timeout: 25_000 }, async t => {
+  const f = await fixture(t, true);
+  // Use an equivalent spelling of the durable fixture's path. Delay only this
+  // instance's write, keeping the actual lock heartbeat and retry policy live.
+  const slow = new JsonFileCodingApprovalStore(f.approvalRoot + '/./approvals.json');
+  const save = slow['writeRecords'].bind(slow);
+  let entered!: () => void;
+  const writing = new Promise<void>(resolve => { entered = resolve; });
+  let otherFinished = false;
+  let independent = false;
+  slow['writeRecords'] = async records => {
+    entered();
+    await delay(6_500); // Longer than the disk lock's 5,260 ms contention budget.
+    independent = otherFinished;
+    return save(records);
+  };
+  const tool = createCodingRepoTools({
+    sandbox: f.sandbox, approvalService: createInMemoryCodingApprovalService(slow), fileEditScope: () => f.scope,
+  }).find(item => item.name === write)!;
+  const first = runToolForText(tool, replacement).then(text => JSON.parse(text));
+  await writing;
+  const second = f.run(write, replacement);
+  const other = JsonFileCodingApprovalStore.atStateRoot(join(f.root, 'other'));
+  const [left, right] = await Promise.all([
+    first, second, other.listRecords().then(() => { otherFinished = true; }),
+  ]);
+  assert.equal(independent, true, 'Another file must complete while this write is pending');
+  const pending = await f.ingress.listPendingApprovals();
+  assert.equal(pending.length, 1);
+  for (const result of [left, right]) {
+    assert.equal(result.evaluation?.status, 'pending');
+    assert.equal(result.request?.id, pending[0].request.id);
+  }
+  const failure = new Error('Synthetic rejected store job');
+  const rejected = slow.upsertRecord(pending[0], () => { throw failure; });
+  const following = f.service.listRecords();
+  await assert.rejects(rejected, error => error === failure);
+  assert.deepEqual(await following, pending);
   assert.equal(f.text('one.txt'), 'base');
 });
 

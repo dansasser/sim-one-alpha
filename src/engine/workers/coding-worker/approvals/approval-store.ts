@@ -1,5 +1,5 @@
 ﻿import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { lock } from 'proper-lockfile';
 import type {
   CodingApprovalDecision,
@@ -44,8 +44,16 @@ export class InMemoryCodingApprovalStore implements CodingApprovalStore {
   }
 }
 
+// Worker and ingress services can open the same store independently. Queue
+// local callers before they compete for the cross-process lock or its retries.
+const fileTails = new Map<string, Promise<unknown>>();
+
 export class JsonFileCodingApprovalStore implements CodingApprovalStore {
-  constructor(private readonly filePath: string) {}
+  private readonly filePath: string;
+
+  constructor(filePath: string) {
+    this.filePath = resolve(filePath);
+  }
 
   static atStateRoot(stateRoot: string): JsonFileCodingApprovalStore {
     return new JsonFileCodingApprovalStore(join(stateRoot, 'approvals.json'));
@@ -91,6 +99,19 @@ export class JsonFileCodingApprovalStore implements CodingApprovalStore {
   }
 
   async #withFileLock<T>(job: () => Promise<T>): Promise<T> {
+    const previous = fileTails.get(this.filePath) ?? Promise.resolve();
+    const next = previous.then(() => this.#withDiskLock(job));
+    // Only the queue recovers from failure. The caller receives the original error.
+    const tail = next.catch(() => undefined);
+    fileTails.set(this.filePath, tail);
+    try {
+      return await next;
+    } finally {
+      if (fileTails.get(this.filePath) === tail) fileTails.delete(this.filePath);
+    }
+  }
+
+  async #withDiskLock<T>(job: () => Promise<T>): Promise<T> {
     await mkdir(dirname(this.filePath), { recursive: true });
     const release = await lock(this.filePath, {
       realpath: false,
