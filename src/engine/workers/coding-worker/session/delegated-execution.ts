@@ -7,6 +7,7 @@ import { createCodingWorkerEvent, type CodingWorkerEvent } from '../events/codin
 import type { GoalGraphRunContext } from '../goal-graph/goal-graph-context.js';
 import { GOAL_NO_PROGRESS_LIMIT } from '../goal-graph/loop-brain.js';
 import { checkoutStep } from './approval-checkpoint.js';
+import { interrupted, type TrackWorkerStart } from './stopped-checkpoint.js';
 
 export interface CodingDisposition {
   taskId: string;
@@ -16,7 +17,6 @@ export interface CodingDisposition {
 
 type Stop = Exclude<CodingDisposition['status'], 'cloned'>;
 type Publish = (outcome: CodingDisposition) => void;
-const interrupted = 'Coding stopped before verification. Inspect the last workspace changes before resuming.';
 const missing = 'The requested path was not found (ENOENT). Check the selected workspace and relative path.';
 const noEvidence = 'The worker returned without verified evidence. Inspect the workspace and rerun the required checks.';
 const inspected = 'Read-only inspection returned tool evidence. No changes were made.';
@@ -147,6 +147,7 @@ export class DelegatedCodingRun {
   private queue: Promise<unknown> = Promise.resolve();
   private disposition?: CodingDisposition;
   private initialized = false;
+  private untrack?: () => void;
   private turnsWithoutTools = 0;
   private lastModelTurn?: string;
   private lastFailure?: string;
@@ -159,10 +160,16 @@ export class DelegatedCodingRun {
     private readonly progress?: (event: WorkerProgress) => void,
     private readonly prepare?: () => void,
     private readonly pullRequestNumber?: number,
+    private readonly trackStart?: TrackWorkerStart,
   ) {}
 
   private terminalResult() {
     return this.disposition ? { terminate: true, output: this.disposition.summary } : undefined;
+  }
+
+  private retireStart() {
+    this.untrack?.();
+    this.untrack = undefined;
   }
 
   private async settleInspection(summary = inspected) {
@@ -182,11 +189,17 @@ export class DelegatedCodingRun {
     this.inspectionSettled = true;
   }
 
-  async start(sessionId?: string) {
+  async start(sessionId?: string, instanceId?: string) {
     if (this.initialized) return;
     const { store, port, taskId } = this.resolve(sessionId);
     const record = await store.get(taskId);
-    if (!record) await port.mutate(state => state);
+    if (!record) {
+      await port.mutate(state => state);
+      if (instanceId && this.trackStart) {
+        const initial = await store.get(taskId);
+        if (initial) this.untrack = this.trackStart(instanceId, initial);
+      }
+    }
     this.initialized = true;
     if (record?.goalGraph?.loop.phase === 'inspected') {
       this.inspectionSettled = true;
@@ -241,6 +254,9 @@ export class DelegatedCodingRun {
           if (this.inspectionSettled) return { terminate: true, output: inspected };
           if (ctx.signal?.aborted) await this.stop('failed', interrupted);
           if (this.disposition) return { terminate: true, output: this.disposition.summary };
+          // Before any tool can request approval or act, retire the link
+          // reserved for interruption during the first model call.
+          this.retireStart();
           this.turnsWithoutTools = 0;
           const data = object('data' in ctx ? ctx.data : undefined);
           const clone = tool.name === 'coding_repo_clone' ||
@@ -370,6 +386,8 @@ export class DelegatedCodingRun {
       ...(approvalId ? { evidence: [approvalId] } : {}),
     }));
     await store.upsert({ ...record, status, updatedAt: new Date().toISOString() });
+    // A cancelled Flue response may already be closed to publication.
+    this.retireStart();
     this.publish?.(outcome);
     this.progress?.({ taskId, stage: approvalId ? 'approval' : status === 'failed' ? 'error' : 'blocked' });
     return outcome;
@@ -391,7 +409,7 @@ export const interceptCodingTask: FlueExecutionInterceptor = async (op, ctx, nex
   if (!run) return next();
   if (op.type === 'model') await run.beforeModel(op.turnId);
   if (op.type !== 'task' || !ctx.conversationId) return next();
-  await run.start(workerConversationIdentity(ctx.instanceId, ctx.conversationId));
+  await run.start(workerConversationIdentity(ctx.instanceId, ctx.conversationId), ctx.instanceId);
   try {
     const result = await next();
     const outcome = await run.finish();

@@ -25,6 +25,15 @@ export interface ApprovalContinuation extends ApprovalBinding {
 const active = "state IN ('reserved','running','stopping','uncertain')";
 export const fingerprint = (text: string) => createHash('sha256').update(text).digest('hex');
 
+interface WorkerStart {
+  event: string; delivery: string; taskId: string; stamp: string;
+}
+
+function workerStamp(turn: Turn, delivery: string, taskId: string, checkpoint: string) {
+  return fingerprint(JSON.stringify([turn.session, turn.generation, turn.instance, turn.event,
+    turn.submission, delivery, taskId, checkpoint]));
+}
+
 // The unique partial index arbitrates across clients. Keep admission and the
 // normalized input in the same product DB transaction, before calling Flue.
 export class SessionTurns {
@@ -36,6 +45,10 @@ export class SessionTurns {
       submission TEXT, state TEXT NOT NULL, model TEXT NOT NULL,
       PRIMARY KEY(session, intent));
       CREATE UNIQUE INDEX IF NOT EXISTS one_active_turn ON session_turns(session) WHERE ${active};
+      CREATE TABLE IF NOT EXISTS session_worker_starts (
+        event TEXT NOT NULL REFERENCES session_turns(event) ON DELETE CASCADE,
+        delivery TEXT NOT NULL, taskId TEXT NOT NULL, stamp TEXT NOT NULL,
+        PRIMARY KEY(delivery, taskId));
       CREATE TABLE IF NOT EXISTS session_approval_continuations (
         requestId TEXT PRIMARY KEY, revision TEXT NOT NULL, attempt TEXT,
         session TEXT NOT NULL REFERENCES chat_sessions(session_id) ON DELETE CASCADE,
@@ -63,6 +76,36 @@ export class SessionTurns {
   last(session: string) {
     return this.db.prepare('SELECT * FROM session_turns WHERE session = ? ORDER BY rowid DESC LIMIT 1')
       .get(session) as unknown as Turn | undefined;
+  }
+
+  // A temporary pointer to an untouched worker checkpoint, never a second
+  // copy of task state. Only the verified delivery and accepted turn can bind it.
+  trackWorkerStart(event: string, instance: string, delivery: string, taskId: string, checkpoint: string) {
+    const turn = this.db.prepare(`SELECT * FROM session_turns WHERE event = ? AND instance = ?
+      AND submission IS NOT NULL AND state IN ('running','stopping')`).get(event, instance) as unknown as Turn | undefined;
+    if (!turn?.submission) return;
+    const stamp = workerStamp(turn, delivery, taskId, checkpoint);
+    this.db.prepare('INSERT INTO session_worker_starts(event, delivery, taskId, stamp) VALUES (?, ?, ?, ?)')
+      .run(event, delivery, taskId, stamp);
+    return () => this.forgetWorkerStart({ event, delivery, taskId, stamp });
+  }
+
+  stoppedWorkerStarts(event?: string) {
+    return this.db.prepare(`SELECT w.* FROM session_worker_starts w JOIN session_turns t ON t.event = w.event
+      WHERE t.state = 'stopped' AND t.submission IS NOT NULL` + (event !== undefined ? ' AND w.event = ?' : ''))
+      .all(...(event !== undefined ? [event] : [])) as unknown as WorkerStart[];
+  }
+
+  matchesStoppedWorker(start: WorkerStart, checkpoint: string) {
+    const turn = this.db.prepare(`SELECT t.* FROM session_worker_starts w JOIN session_turns t ON t.event = w.event
+      WHERE t.state = 'stopped' AND w.event = ? AND w.delivery = ? AND w.taskId = ? AND w.stamp = ?`)
+      .get(start.event, start.delivery, start.taskId, start.stamp) as unknown as Turn | undefined;
+    return !!turn?.submission && start.stamp === workerStamp(turn, start.delivery, start.taskId, checkpoint);
+  }
+
+  forgetWorkerStart(start: WorkerStart) {
+    this.db.prepare('DELETE FROM session_worker_starts WHERE event = ? AND delivery = ? AND taskId = ? AND stamp = ?')
+      .run(start.event, start.delivery, start.taskId, start.stamp);
   }
 
   // Only an active, server-created continuation may supply authority to a worker.

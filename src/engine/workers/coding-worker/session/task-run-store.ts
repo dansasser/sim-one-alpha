@@ -118,6 +118,19 @@ export class JsonFileCodingTaskRunStore implements CodingTaskRunStore {
     return (await this.readRecords()).map((record) => cloneRecord(record));
   }
 
+  // Recovery must compare and change the same on-disk version. Never filter
+  // away a sibling record or create a missing task during this operation.
+  async updateIf(taskId: string, update: (record: CodingTaskRunRecord) => boolean) {
+    return this.#lock(async () => {
+      const rows: unknown = JSON.parse(await readFile(this.filePath, 'utf8'));
+      if (!Array.isArray(rows) || !rows.every(isTaskRunRecord)) throw new Error('Invalid worker journal.');
+      const matches = rows.filter(row => row.taskId === taskId);
+      if (matches.length !== 1) throw new Error('Missing or ambiguous worker checkpoint.');
+      if (!update(matches[0])) return;
+      await this.writeRecords(rows);
+    });
+  }
+
   private async readRecords(): Promise<CodingTaskRunRecord[]> {
     try {
       const data = JSON.parse(await readFile(this.filePath, 'utf8')) as unknown;

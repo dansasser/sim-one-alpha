@@ -27,6 +27,7 @@ import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
 import { join, relative, resolve as resolvePath, sep } from 'node:path';
 import { getCodingInternalSubagentComposition } from './subagents/profile-factory.js';
 import { bindCodingRun, DelegatedCodingRun, type CodingDisposition } from './session/delegated-execution.js';
+import type { TrackWorkerStart } from './session/stopped-checkpoint.js';
 import { checkoutStep } from './session/approval-checkpoint.js';
 import { resolveGitReadCwd } from './tools/git-read-target.js';
 import {
@@ -102,6 +103,7 @@ export interface CodingWorkerSubagentOptions extends CodingWorkspaceTargetInput 
   approvalRoot?: string;
   approvalEvent?: (() => string | undefined) | undefined;
   approvalDelivery?: () => string;
+  trackWorkerStart?: TrackWorkerStart;
   /** Explicit goal-loop budget profile override; auto-detected when omitted. */
   goalGraphProfile?: GoalLoopBudgetProfile;
   /** Explicit goal-loop budget override; D16 profile values when omitted. */
@@ -286,7 +288,7 @@ function mountCodingWorkerGoalGraphCore(
   const requestedPr = delivery.body.match(/(?:\b(?:PR|pull request)\s*#?\s*|\/pull\/)(\d+)\b/i)?.[1];
   const guard = options.delegate ? new DelegatedCodingRun(context, options.target?.onDisposition,
     options.target?.onProgress, () => prepareCodingWorkspace(options.workspaceRoot, options.target?.env),
-    requestedPr ? Number(requestedPr) : undefined) : undefined;
+    requestedPr ? Number(requestedPr) : undefined, options.target?.trackWorkerStart) : undefined;
   if (guard) bindCodingRun(guard);
   const progress = (tool: ToolDefinition) => {
     const visible = withProgress(tool, () => context().taskId, options.target?.onProgress);

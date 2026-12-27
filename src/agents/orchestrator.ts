@@ -3,6 +3,7 @@
 import { attemptModel, usageCoverage } from '../engine/session/execution.js';
 import { goromboPersistenceRuntime } from '../db.js';
 import type { CodingDisposition } from '../engine/workers/coding-worker/session/delegated-execution.js';
+import { trackWorkerStart } from '../engine/workers/coding-worker/session/stopped-checkpoint.js';
 
 import {
   type AgentProps,
@@ -193,6 +194,12 @@ export function createOrchestratorComposition(
       onDisposition,
       approvalEvent: currentEvent,
       approvalDelivery: () => typeof scopeId === 'function' ? scopeId() : scopeId,
+      trackWorkerStart(instance, record) {
+        const event = currentEvent?.();
+        if (!event) return;
+        return trackWorkerStart(goromboPersistenceRuntime.sessionDatabase.turns, event, instance,
+          typeof scopeId === 'function' ? scopeId() : scopeId, record);
+      },
       approvalRoot: readOptionalEnv(env, 'GOROMBO_APPROVAL_ROOT'),
       knowledge: currentEvent ? createKnowledgeTools('coding-worker', env, currentEvent) : [],
       memoryProjectId: readOptionalEnv(env, 'GOROMBO_CODING_PROJECT_ID'),

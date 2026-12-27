@@ -7,6 +7,7 @@ import type { NormalizedMessageEvent } from '../../core/types/index.js';
 import { fingerprint, type Turn } from '../../engine/session/turns.js';
 import { actionView, canContinue, currentSource, finishInterruptedClone, reconcileApproval, revisionOf } from '../../engine/session/approval-continuations.js';
 import { reconcileCloneCheckpoint } from '../../engine/workers/coding-worker/session/approval-checkpoint.js';
+import { reconcileStoppedWorkers } from '../../engine/workers/coding-worker/session/stopped-checkpoint.js';
 import type { ChatSessionResolution } from '../../engine/session/session-routing.js';
 import type { Access } from '../../engine/session/session-grants.js';
 import { createSharedCodingApprovalService } from '../../engine/approvals/shared-approval-service.js';
@@ -115,6 +116,7 @@ export function registerDesktopRoutes(app: Hono, run: Run,
     } catch (error) {
       const outcome = (error as { outcome?: string })?.outcome;
       turns.transition(turn.event, outcome ? receiptState(error) : 'uncertain');
+      if (outcome === 'aborted') await reconcileStoppedWorkers(turns, env, turn.event);
     }
     if (bound) await finishInterruptedClone(db, bound.requestId, env)
       .catch(() => console.warn('Unable to reconcile an interrupted checkout.'));
@@ -126,6 +128,7 @@ export function registerDesktopRoutes(app: Hono, run: Run,
       initialized = true;
       const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
       for (const turn of turns.pending()) void recover(turn, env).finally(() => checkWaiting(env, turn.session));
+      await reconcileStoppedWorkers(turns, env);
       checkWaiting(env);
     }
     if (c.req.path.startsWith(root)) c.header('Cache-Control', 'no-store');
