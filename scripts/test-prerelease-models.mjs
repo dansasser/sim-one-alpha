@@ -1,13 +1,17 @@
 // Called only on the disposable offline install created by test-prerelease.sh.
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { parseEnv, promisify } from 'node:util';
 import { startDeterministicChatProvider } from './deterministic-chat-provider.mjs';
 
 const cwd = process.argv[2];
+assert.deepEqual(Object.keys(networkInterfaces()), ['lo'], 'Use the isolated test-prerelease.sh launcher.');
 const home = join(cwd, 'home with spaces');
 assert.equal(process.env.HOME, home);
 const root = join(home, '.gorombo');
@@ -24,12 +28,16 @@ assert.equal(defaults.GOROMBO_DOC_INDEX_EMBEDDER, 'onnx');
 assert.doesNotMatch(template, /connect\.gorombo\.com/i);
 const launch = promisify(execFile);
 
-async function run(env) {
+async function freePort() {
   const probe = createServer();
   await new Promise((resolve, reject) => probe.once('error', reject).listen(0, '127.0.0.1', resolve));
   const { port } = probe.address();
   await new Promise(resolve => probe.close(resolve));
-  return launch(join(root, 'sim-one'), ['--port', String(port)], {
+  return port;
+}
+
+async function run(env) {
+  return launch(join(root, 'sim-one'), ['--port', String(await freePort())], {
     cwd, timeout: 120_000, env: { HOME: home, PATH: '/usr/bin:/bin', ...env },
   });
 }
@@ -83,4 +91,83 @@ for (const [card, model, key, url] of [
   } finally {
     await provider.close();
   }
+}
+
+// A private operator can configure several transports once, then select a
+// different model on disk between settled turns without restarting Flue.
+// Each stand-in has a separate loopback address, model ID and credential.
+const routes = [
+  ['kimi-k2-6-runpod', 'kimi-k2.6', 'RUNPOD_API_KEY', 'RUNPOD_CHAT_BASE_URL'],
+  ['connect-brain-astra', 'gpt-6.3-astra', 'GOROMBO_BRAIN_API_KEY', 'GOROMBO_BRAIN_BASE_URL'],
+  ['qwen4-35b-a3b-512k-gorombo-connect', 'qwen4-35b-a3b-512k', 'GOROMBO_CONNECT_API_KEY', 'GOROMBO_CONNECT_BASE_URL'],
+];
+const credentials = [];
+const providers = [];
+const requests = [];
+const port = await freePort();
+const base = 'http://127.0.0.1:' + port;
+let gateway;
+try {
+  for (const [card, model, key, url] of routes) {
+    const value = 'fixture-' + card;
+    const provider = await startDeterministicChatProvider({
+      model,
+      beforeResponse({ request }) {
+        requests.push({ card, authorized: request.headers.authorization === 'Bearer ' + value });
+      },
+      reply(body) {
+        requests.at(-1).model = body.model;
+        requests.at(-1).history = JSON.stringify(body.messages);
+        return { role: 'assistant', content: 'Turn ' + requests.length + ' via ' + card };
+      },
+    });
+    providers.push(provider);
+    credentials.push(key + '=' + value, url + '=' + provider.baseUrl);
+  }
+  writeFileSync(owner, credentials.join('\n') + '\n');
+  gateway = spawn(process.execPath, [join(root, 'sim-one-alpha/server.mjs')], {
+    cwd, stdio: ['ignore', 'ignore', 'inherit'],
+    env: { HOME: home, PATH: '/usr/bin:/bin', PORT: String(port), HOST: '127.0.0.1', GOROMBO_RUNTIME_ROOT: root },
+  });
+  for (let i = 0; i < 200; i++) {
+    assert.equal(gateway.exitCode, null, 'Gateway exited before startup');
+    try {
+      if ((await fetch(base + '/health', { signal: AbortSignal.timeout(1000) })).ok) break;
+    } catch { /* Gateway is still starting. */ }
+    await delay(100);
+  }
+  const post = async (path, data) => {
+    const res = await fetch(base + path, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(data), signal: AbortSignal.timeout(45_000),
+    });
+    assert.ok(res.ok, path + ' failed with ' + res.status);
+    return res.json();
+  };
+  const identity = { connector: 'tui', actorId: 'local-tui', conversationId: 'local-tui', threadId: 'local-tui' };
+  const session = (await post('/api/chat/sessions', identity)).session.id;
+  let previous;
+  let count = 0;
+  for (const [card, model] of [...routes, routes[0]]) {
+    writeFileSync(selection, JSON.stringify({ ...config, models: { primary: card } }));
+    const turn = await post('/api/chat/events', { ...identity, session, text: 'Current provider check ' + ++count });
+    assert.equal(turn.session.id, session);
+    assert.equal(requests.length, count, 'Unexpected provider request during model switch');
+    const last = requests.at(-1);
+    assert.equal(last.card, card);
+    assert.equal(last.model, model);
+    assert.ok(last.authorized, 'Credentials did not match the selected provider');
+    if (previous) assert.ok(last.history.includes(previous), 'Model switch lost the previous answer');
+    previous = 'Turn ' + count + ' via ' + card;
+    assert.equal(turn.result.text, previous);
+  }
+  console.log('Explicit RunPod, Astra, Qwen and RunPod switches retained one session and its history');
+} finally {
+  if (gateway && gateway.exitCode === null && gateway.signalCode === null) {
+    const stopped = once(gateway, 'exit');
+    gateway.kill('SIGTERM');
+    const timer = setTimeout(() => gateway.kill('SIGKILL'), 5000);
+    try { await stopped; } finally { clearTimeout(timer); }
+  }
+  await Promise.all(providers.map(provider => provider.close()));
 }

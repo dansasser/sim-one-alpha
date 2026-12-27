@@ -1,3 +1,5 @@
+// The Flue persistence entry can load before the application entry.
+import './core/config/runtime-environment-bootstrap.js';
 import { loadGoromboConfig } from './core/config/gorombo-config.js';
 import { createGoromboPersistenceRuntime } from './engine/session/session-persistence.js';
 import { reconcileCapabilitiesFromConfig } from './engine/capabilities/capability-config-reconcile.js';
