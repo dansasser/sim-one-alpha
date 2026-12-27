@@ -11,6 +11,7 @@ import { parseEnv } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
+import { desktopSettings } from '../clients/pi-kit/preview/settings.mjs';
 
 process.umask(0o077);
 const pi = resolve(process.env.PI_KIT);
@@ -21,8 +22,8 @@ const dir = mkdtempSync(join(base, 'trial-'));
 const root = join(dir, '.gorombo');
 const id = randomUUID(),
   secret = randomUUID();
-const brain = parseEnv(readFileSync(process.env.SIM_ONE_OWNER_CONFIG, 'utf8')).GOROMBO_BRAIN_API_KEY;
-assert.ok(brain);
+const trial = desktopSettings({}, parseEnv(readFileSync(process.env.SIM_ONE_OWNER_CONFIG, 'utf8')),
+  { astra: true, astraCheck: true });
 const owner = { connector: 'tui', actorId: 'local-tui', conversationId: 'local-tui', threadId: 'local-tui' };
 const project = join(root, 'project');
 
@@ -61,7 +62,7 @@ async function api(path, method = 'GET', payload, shared = false) {
 }
 async function boot() {
   const conf = join(root, 'sim-one.config');
-  writeFileSync(conf, 'API_SECRET=' + secret + '\nGOROMBO_BRAIN_API_KEY=' + JSON.stringify(brain) +
+  writeFileSync(conf, 'API_SECRET=' + secret + '\n' + trial.settings.join('\n') +
     '\nGOROMBO_WORKSPACE_ROOT=' + JSON.stringify(project) + '\n', {
     mode: 0o600,
   });
@@ -124,8 +125,7 @@ async function launch(step, marker) {
 try {
   execFileSync('cp', ['-al', resolve('.gorombo/sim-one-alpha'), root]);
   const config = JSON.parse(readFileSync('.gorombo/gorombo.config.json'));
-  config.models.primary = 'connect-brain-astra';
-  delete config.models.backup;
+  config.models = trial.models;
   Object.assign(config.storage, {
     sessionDatabasePath: join(db, 'sessions.sqlite'),
     flueV2DatabasePath: join(db, 'flue-v2.sqlite'),
@@ -147,7 +147,9 @@ try {
   grant = issued.token;
 
   const shared = '/api/shared/sessions/' + first;
-  assert.match((await api(shared + '/status', 'GET', null, true)).model, /Astra/);
+  const configured = await api(shared + '/status', 'GET', null, true);
+  assert.equal(configured.modelKey, config.models.primary);
+  assert.equal(configured.model, 'Astra on Gorombo Connect Brain');
   if (preview) {
     const script = resolve(process.env.SIM_ONE_SOURCE || '.', 'clients/pi-kit/preview.mjs');
     const child = spawn(
