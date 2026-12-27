@@ -38,6 +38,7 @@ export interface CodingApprovalService {
   cancelRequest(requestId: string, reason?: string): Promise<CodingApprovalRecord>;
   resolveDecision(request: CodingApprovalRequest): Promise<CodingApprovalDecision | undefined>;
   evaluateRequest(request: CodingApprovalRequest): Promise<CodingApprovalEvaluation>;
+  claimFileEdit(request: CodingApprovalRequest): Promise<void>;
   claimClone(request: CodingApprovalRequest, eventId: string): Promise<void>;
   settleClone(request: CodingApprovalRequest, eventId: string, outcome: CloneOutcome): Promise<void>;
 }
@@ -63,8 +64,9 @@ class DefaultCodingApprovalService implements CodingApprovalService {
 
   async createRequest(input: CreateCodingApprovalRequestInput): Promise<CodingApprovalRequest> {
     const request = createCodingApprovalRequest(input);
-    if (request.actionType === 'repo.clone' && request.metadata?.remoteUrl && request.metadata.workspaceRoot) {
-      return (await this.store.getOrInsertClone({
+    if ((request.actionType === 'repo.clone' && request.metadata?.remoteUrl && request.metadata.workspaceRoot) ||
+        (request.actionType === 'file.edit' && request.metadata?.fileEditBinding === 1)) {
+      return (await this.store.getOrInsertBound({
         request, status: 'pending', updatedAt: request.createdAt,
       })).request;
     }
@@ -199,8 +201,32 @@ class DefaultCodingApprovalService implements CodingApprovalService {
 
   async evaluateRequest(request: CodingApprovalRequest): Promise<CodingApprovalEvaluation> {
     const record = await this.store.getRecord(request.id);
+    if (record?.request.actionType === 'file.edit' && record.fileEditClaimedAt !== undefined) {
+      return { allowed: false, requiresApproval: true, status: 'denied', reason: 'File edit approval already claimed.' };
+    }
     const persistedRequest = record?.request ?? request;
     return evaluateCodingApproval(persistedRequest, record?.decision);
+  }
+
+  async claimFileEdit(request: CodingApprovalRequest): Promise<void> {
+    const record = await this.store.getRecord(request.id);
+    if (!record || request.actionType !== 'file.edit' || request.metadata?.fileEditBinding !== 1 ||
+        request.metadata.scope !== 'allow_once' || !request.expiresAt) {
+      throw new Error('Missing bound file edit approval.');
+    }
+    const updatedAt = new Date().toISOString();
+    await this.store.upsertRecord({ ...record, fileEditClaimedAt: updatedAt, updatedAt }, current => {
+      const decision = current?.decision;
+      const decided = Date.parse(decision?.decidedAt ?? '');
+      if (!current || current.status !== 'approved' || current.fileEditClaimedAt !== undefined ||
+          JSON.stringify(current.request) !== JSON.stringify(request) ||
+          JSON.stringify(current.decision) !== JSON.stringify(record.decision) ||
+          decision?.approved !== true || !decision.decidedBy?.trim() ||
+          !(Date.parse(request.createdAt) <= decided && decided <= Date.now()) ||
+          !evaluateCodingApproval(current.request, decision).allowed) {
+        throw new Error('File edit approval unavailable, changed or already used.');
+      }
+    });
   }
 
   async claimClone(request: CodingApprovalRequest, eventId: string): Promise<void> {

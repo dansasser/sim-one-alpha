@@ -62,6 +62,7 @@ import { createCodingRuntimeConfigurationTools } from '../../../engine/workers/c
 import { getStructuredMemoryEngine } from '../../../engine/memory/structured-memory-runtime.js';
 import { type WorkerProgress, withProgress } from '../worker-progress.js';
 import { createCodingRepoTools } from '../../../engine/workers/coding-worker/tools/coding-repo-tools.js';
+import type { FileEditScope } from './tools/file-edit-approval.js';
 import { createCodingRepoWorkflowTools } from '../../../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
 import { createCodingWorkerLoopDelegate } from '../../../engine/workers/coding-worker/workflow/loop.js';
 import type { CodingWorkspaceTargetInput } from '../../../engine/workers/coding-worker/repo/workspace-target.js';
@@ -212,16 +213,15 @@ Default max turns: 10. The loop returns blocked if it exceeds the turn guard wit
 export function createCodingWorkerSubagent(
   options: CodingWorkerSubagentOptions = {},
 ): SubagentDefinition {
-  const composition = createCodingWorkerComposition(options);
   const workspaceRoot = resolveSubagentWorkspaceRoot(options);
   const stateRoot = resolveCodingWorkerStateRoot(options);
 
   return defineSubagent({
-    name: composition.name,
-    description: composition.description,
-    ...(composition.model ? { model: composition.model } : {}),
+    name: codingWorkerAgentName,
+    description: codingWorkerDescription,
+    ...(options.model ? { model: options.model } : {}),
     agent: function CodingWorkerDelegate() {
-      return mountCodingWorkerGoalGraphCore(composition, {
+      return mountCodingWorkerGoalGraphCore(options, {
         workspaceRoot,
         stateRoot,
         target: options,
@@ -245,7 +245,7 @@ export function createCodingWorkerSubagent(
  * prompt in a subagent render), deterministically — never model-set.
  */
 function mountCodingWorkerGoalGraphCore(
-  composition: CodingWorkerComposition,
+  compositionOptions: CodingWorkerSubagentOptions,
   options: {
     workspaceRoot: string;
     stateRoot: string;
@@ -294,6 +294,11 @@ function mountCodingWorkerGoalGraphCore(
   };
   const hasProject = Boolean(options.target?.memoryProjectId || options.target?.projectId ||
     options.target?.projectRelativePath || options.target?.projectSlug || options.target?.repoPath);
+  // Resolve the trusted task and Flue conversation at tool execution. Never
+  // accept an approval identity from model arguments or a shared sandbox ID.
+  const composition = createCodingWorkerComposition(compositionOptions, () => ({
+    taskId: context().taskId, sessionId: sessionId(), eventId: compositionOptions.approvalEvent?.(),
+  }));
   mountCodingWorkerComposition(composition, progress, hasProject, options.delegate);
   const knowledge = options.delegate && options.target?.knowledge?.length
     ? useKnowledge(options.target.knowledge, progress) : '';
@@ -337,6 +342,7 @@ function mountCodingWorkerGoalGraphCore(
 
 export function createCodingWorkerComposition(
   options: CodingWorkerSubagentOptions = {},
+  fileEditScope?: () => FileEditScope,
 ): CodingWorkerComposition {
   const resolvedOptions = options;
   const workspaceRoot = resolveSubagentWorkspaceRoot(resolvedOptions);
@@ -370,6 +376,7 @@ export function createCodingWorkerComposition(
     instructions: codingWorkerInstructions,
     tools: [
       ...createCodingRepoTools({
+        approvalService, fileEditScope,
         workspaceRoot,
         targetKind: resolvedOptions.targetKind,
         projectId: resolvedOptions.projectId,
@@ -497,14 +504,14 @@ export function CodingWorker(_props: AgentProps): string {
   const runtimePaths = createGoromboRuntimePaths(runtimeRoot);
   const workspaceRoot = resolveCodingWorkerWorkspaceRoot(process.env);
   prepareCodingWorkspace(workspaceRoot, process.env);
-  const composition = createCodingWorkerComposition({
+  const composition: CodingWorkerSubagentOptions = {
     model: selectedModelCard.specifier,
     workspaceRoot,
     stateRoot: runtimePaths.codingWorkerState,
     approvalRoot: readOptionalEnv(process.env, 'GOROMBO_APPROVAL_ROOT'),
     env: createCodingWorkerToolEnv(process.env, runtimeRoot),
     githubMcp: runtimeCodingWorkerGithubMcp,
-  });
+  };
 
   useModel(selectedModelCard.specifier);
   useSandbox({ ...local({ cwd: workspaceRoot, env: {} }), tools: () => [] }, { cwd: workspaceRoot });
