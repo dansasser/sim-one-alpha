@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { Command, Option } from 'commander';
 import { render } from 'ink';
 import React from 'react';
+import { configureRuntimeModels } from '../../src/core/models/registry.js';
 import {
   createGoromboRuntimePaths,
   resolveGoromboRuntimeRoot,
@@ -68,6 +69,19 @@ program
   .addOption(new Option('--ink', 'launch the legacy Ink TUI fallback').hideHelp())
   .action(async (opts: ProductTuiOptions) => {
     validateTuiOptions(opts);
+    // Remote gateways own their own credentials. The installer only checks
+    // local gateway startup, before the owner has filled in sim-one.config.
+    if (!opts.baseUrl && !opts.smokeStartup) {
+      try {
+        configureRuntimeModels(process.env);
+      } catch (error) {
+        const paths = createGoromboRuntimePaths(resolveGoromboRuntimeRoot({ modulePath: import.meta.url }));
+        throw new Error(
+          `${error instanceof Error ? error.message : String(error)}\n` +
+          `Check provider settings in ${paths.environmentConfig} and model selection in ${paths.config}.`,
+        );
+      }
+    }
     if (opts.ink) {
       await launchInkTui(opts);
       return;

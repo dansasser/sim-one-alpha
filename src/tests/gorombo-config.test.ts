@@ -5,8 +5,7 @@ import { loadGoromboConfig, validateGoromboConfig } from '../core/config/index.j
 test('GOROMBO config loads model card keys from the shipped runtime config file', () => {
   const config = loadGoromboConfig();
 
-  assert.equal(config.models.primary, 'minimax-m3-cloud');
-  assert.equal(config.models.backup, 'codex-brain');
+  assert.deepEqual(config.models, { primary: 'minimax-m3-cloud' });
 });
 
 test('GOROMBO config validates the main model config shape', () => {

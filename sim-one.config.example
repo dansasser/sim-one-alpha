@@ -6,8 +6,10 @@
 # secret; required for non-loopback clients; default: unset
 API_SECRET=
 
-# Ollama Cloud
-# secrets; required when an Ollama Cloud model or web search is selected
+# Ollama Cloud (default model card minimax-m3-cloud)
+# Set OLLAMA_API_KEY or OLLAMA_CLOUD_API_KEY for Ollama Cloud chat or Ollama search.
+# To use another chat provider, change models.primary in gorombo.config.json
+# and set the keys for that card only. No backup is selected by default.
 OLLAMA_API_KEY=
 OLLAMA_CLOUD_API_KEY=
 # URL; default: https://ollama.com/v1
@@ -134,16 +136,17 @@ RUNPOD_API_BASE_URL=
 RUNPOD_IMAGE_MODELS_PATH=
 GOROMBO_IMAGE_OUTPUT_DIR=
 
+# Private operator settings. Leave these blank for public installations.
 # Connect Brain Astra (connect-brain-astra)
 # secret required only for the Brain card
 GOROMBO_BRAIN_API_KEY=
-# optional URL, defaults to https://connect.gorombo.com/brain/v1
+# optional URL override for the private operator's Brain service
 GOROMBO_BRAIN_BASE_URL=
 
 # Gorombo Connect (goal-graph coding core model route, D13)
 # secret; required when a Gorombo Connect model card is selected
 GOROMBO_CONNECT_API_KEY=
-# optional URL; default: https://connect.gorombo.com/qwen/v1
+# optional URL override for the private operator's Qwen service
 GOROMBO_CONNECT_BASE_URL=
 
 # Runtime storage and workspace

@@ -43,7 +43,7 @@ export async function startDeterministicChatProvider(options = {}) {
         {
           id: completionId,
           object: 'chat.completion.chunk',
-          model: 'kimi-k2.6',
+          model: options.model ?? 'kimi-k2.6',
           choices: [
             {
               index: 0,
@@ -55,7 +55,7 @@ export async function startDeterministicChatProvider(options = {}) {
         {
           id: completionId,
           object: 'chat.completion.chunk',
-          model: 'kimi-k2.6',
+          model: options.model ?? 'kimi-k2.6',
           choices: [{ index: 0, delta: {}, finish_reason: reply?.tool_calls ? 'tool_calls' : 'stop' }],
         },
       ];
