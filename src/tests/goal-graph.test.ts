@@ -8,6 +8,7 @@ import {
   EMPTY_GOAL_TASK_GRAPH,
   GOAL_LOOP_BUDGET_PROFILES,
   GoalGraphRunStateSchema,
+  GoalLoopStateSchema,
   GoalTaskGraphSchema,
   allGoalNodesVerified,
   deriveReadyGoalNodes,
@@ -138,6 +139,11 @@ test('D16 budget profiles match the resolved decision values', () => {
 });
 
 test('goal-loop phases map onto worker run and task-run statuses', () => {
+  const checkout = { ...SAMPLE_RUN_STATE.loop, phase: 'cloned' };
+  assert.equal(v.safeParse(GoalGraphRunStateSchema, { ...SAMPLE_RUN_STATE, loop: checkout }).success, true);
+  assert.equal(v.safeParse(GoalLoopStateSchema, checkout).success, false);
+  assert.equal(goalLoopPhaseToWorkerRunStatus('cloned'), 'cloned');
+  assert.equal(goalLoopPhaseToTaskRunStatus('cloned'), 'cloned');
   assert.equal(goalLoopPhaseToWorkerRunStatus('done'), 'completed');
   assert.equal(goalLoopPhaseToWorkerRunStatus('stuck'), 'blocked');
   assert.equal(goalLoopPhaseToWorkerRunStatus('working'), undefined);

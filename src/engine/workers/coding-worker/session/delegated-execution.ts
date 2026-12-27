@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { instrument, type FlueExecutionInterceptor, type ToolDefinition } from '@flue/runtime';
 import { workerConversationIdentity } from '../../../session/execution.js';
 import type { WorkerProgress } from '../../worker-progress.js';
-import { createCodingWorkerEvent } from '../events/coding-worker-events.js';
+import { createCodingWorkerEvent, type CodingWorkerEvent } from '../events/coding-worker-events.js';
 import type { GoalGraphRunContext } from '../goal-graph/goal-graph-context.js';
 import { GOAL_NO_PROGRESS_LIMIT } from '../goal-graph/loop-brain.js';
 
@@ -42,6 +42,33 @@ function object(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
+// A worker's free-form reason can contain file contents, credentials or claims
+// of success. Select guidance without ever publishing or persisting that text.
+function blockedGuidance(reason: string, events: CodingWorkerEvent[]): string {
+  const latest = events.findLast(event => event.type === 'coding.error' ||
+    event.type === 'coding.action.completed' && event.action !== 'update_plan');
+  if (latest?.type === 'coding.error' && latest.summary) return latest.summary;
+  if (/\b(?:PR|pull request|github|permission|head|oid|sha|source|diff|checkout)\b/i.test(reason)) {
+    const read = events.findLast(event =>
+      event.action === 'coding_github_read_context' || event.action === 'coding_github_verify_pr');
+    if (read?.summary) {
+      return read.summary + (read.type === 'coding.error' ? '' :
+        ' To inspect the changes at the PR head, authorize a checkout or provide the diff.');
+    }
+  }
+  if (latest?.summary) return latest.summary;
+  if (/\b(?:permissions?|access|auth(?:entication)?|credentials?|login|token)\b/i.test(reason)) {
+    return 'The worker reported an access problem. Check the signed-in account and its permissions for the requested resource.';
+  }
+  if (/\b(?:tests?|checks?|verification)\b/i.test(reason)) {
+    return 'The worker could not verify the changes. Check the project test command and its results before resuming.';
+  }
+  if (/\b(?:checkout|workspace|repository|repo|directory|path)\b/i.test(reason)) {
+    return 'The worker could not proceed in the selected workspace. Confirm the repository path or request an approved checkout.';
+  }
+  return 'The worker reported a blocker before verification. Confirm the required inputs and what the worker is authorized to do.';
+}
+
 function inspect(tool: string, result: unknown) {
   const output = object(object(result).output ?? result);
   const payload = Array.isArray(output.actions) ? object(object(output.actions[0]).payload) : output;
@@ -53,6 +80,16 @@ function inspect(tool: string, result: unknown) {
   }
   if (payload.available === false || payload.verified === false || payload.error) {
     return { failed: true, summary: 'The requested repository information could not be verified. Check repository access and the requested reference.' };
+  }
+  if ((tool === 'coding_github_read_context' || tool === 'coding_github_verify_pr') && payload.available === true) {
+    const pr = object(payload.pullRequest);
+    if (typeof pr.number === 'number' && Number.isSafeInteger(pr.number) && pr.number > 0) {
+      const missing = [];
+      if (!pr.viewerPermission && !pr.repositoryPermissions) missing.push('repository permissions');
+      if (!pr.headRefOid) missing.push('the head commit');
+      return { context: 'GitHub returned metadata for PR #' + pr.number + '.' +
+        (missing.length ? ' The response did not include ' + missing.join(' or ') + '.' : '') };
+    }
   }
   if (evaluation.requiresApproval && evaluation.allowed === false) {
     if (evaluation.status === 'pending' && typeof request.id === 'string') {
@@ -117,7 +154,7 @@ export class DelegatedCodingRun {
     const record = await store.get(taskId);
     if (!record) await port.mutate(state => state);
     this.initialized = true;
-    if (record?.goalGraph?.loop.phase === 'stuck') {
+    if (record?.goalGraph?.loop.phase === 'stuck' || record?.status === 'cloned') {
       const status = record.status === 'awaiting_approval' || record.status === 'failed' || record.status === 'cloned'
         ? record.status : 'blocked';
       const event = record.events.at(-1);
@@ -154,7 +191,7 @@ export class DelegatedCodingRun {
       ...tool,
       run: ctx => {
         const run = this.queue.then(async () => {
-          const { taskId, store, port } = this.resolve();
+          const { taskId, store } = this.resolve();
           // Flue may reattach a child directly to a pending tool batch.
           // Restore terminal checkpoints even when there is no new task start.
           if (!this.initialized) await this.start();
@@ -164,13 +201,15 @@ export class DelegatedCodingRun {
           const data = object('data' in ctx ? ctx.data : undefined);
           const clone = tool.name === 'coding_repo_clone' ||
             (tool.name === 'coding_github_request_approval' && data.actionType === 'repo.clone');
+          const blocker = tool.name === 'report_blocked' && typeof data.reason === 'string'
+            ? blockedGuidance(data.reason, (await store.get(taskId))?.events ?? []) : undefined;
           let result;
           let observation;
           let error: unknown;
           try {
             result = await tool.run(clone ? { ...ctx, data: {
               ...data, taskId, pullRequestNumber: this.pullRequestNumber ?? data.pullRequestNumber,
-            } } : ctx);
+            } } : blocker ? { ...ctx, data: { ...data, reason: blocker } } : ctx);
             observation = inspect(tool.name, result);
           } catch (caught) {
             error = caught;
@@ -190,20 +229,20 @@ export class DelegatedCodingRun {
           this.signatures.add(signature);
           const stalled = repeated || observation.failed || observation.empty;
           this.streak = stalled ? this.streak + 1 : 0;
-          this.lastFailure = observation.summary;
+          this.lastFailure = observation.summary ?? blocker;
           const record = await store.get(taskId);
           if (!record) throw new Error('Missing worker task checkpoint.');
           record.events.push(createCodingWorkerEvent({
             type: observation.failed ? 'coding.error' : 'coding.action.completed',
             taskId, action: tool.name, evidence: [signature],
             ...(readOnly(tool.name, data) ? { purpose: 'inspection' } : {}),
-            status: stalled ? 'stalled' : 'progress', summary: observation.summary,
+            status: stalled ? 'stalled' : 'progress', summary: observation.summary ?? observation.context ?? blocker,
           }));
           await store.upsert({ ...record, updatedAt: new Date().toISOString() });
           if (ctx.signal?.aborted) await this.stop('failed', interrupted);
           else if (observation.pending) await this.stop('awaiting_approval', observation.summary, observation.pending);
           else if (tool.name === 'coding_shell_run' && observation.failed) await this.stop('failed', observation.summary!);
-          else if ((await port.read()).loop.phase === 'stuck') await this.stop('blocked', this.lastFailure ?? noEvidence);
+          else if (record.goalGraph?.loop.phase === 'stuck') await this.stop('blocked', this.lastFailure ?? noEvidence);
           else if (this.streak > GOAL_NO_PROGRESS_LIMIT) {
             await this.stop('blocked', this.lastFailure ?? 'Repeated coding tools returned unchanged results. Check the target and remaining work.');
           }

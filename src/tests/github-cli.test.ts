@@ -22,6 +22,14 @@ if (args[0] === 'auth' && args[1] === 'status') process.exit(${signedIn ? '0' : 
 if (args[1] === 'git-credential') { console.log('password=fixture-only'); process.exit(0); }
 if (args[0] !== 'api' || args[2] !== 'github.com') process.exit(6);
 if (args[5] === 'user') { console.log(JSON.stringify({login:'sample-account',email:'do-not-export'})); process.exit(0); }
+if (args[5].endsWith('/pulls/41')) {
+  console.log(JSON.stringify({number:41, head:{sha:'a'.repeat(40)}, base:{repo:{permissions:{pull:true,push:false,private:'do-not-export'}}}}));
+  process.exit(0);
+}
+if (args[5].endsWith('/pulls/42')) {
+  console.log(JSON.stringify({number:42, head:{sha:'do-not-export'}, viewerPermission:'unknown', base:{repo:{permissions:{push:'yes'}}}}));
+  process.exit(0);
+}
 if (args[5].includes('reject')) { console.error('sensitive diagnostic'); process.exit(7); }
 if (args.includes('--input')) fs.writeFileSync('payload', fs.readFileSync(0));
 console.log(JSON.stringify({number:41, title:'Sample', state:'open', html_url:'https://github.com/example/repo/issues/41'}));
@@ -51,6 +59,24 @@ test('account status uses the bound local account and exposes no profile or CLI 
   assert.equal(failed.authenticated, null);
   assert.doesNotMatch(JSON.stringify(failed), /sensitive/);
   assert.equal((await read({source: 'mcp'})).authenticated, null);
+});
+
+test('read-only PR inspection keeps the head commit and explicit base permissions only when supplied', async t => {
+  const { env } = fixture(t);
+  const binding = await connectCodingWorkerGithubMcp({ env });
+  const tool = createCodingGitHubTools({ client: binding.client }).find(t => t.name === 'coding_github_verify_pr')!;
+  const read = async (pullRequestNumber: number) => JSON.parse(await runToolForText(tool,
+    { owner: 'example', repo: 'repo', pullRequestNumber })).actions[0].payload.pullRequest;
+  const pr = await read(41);
+  assert.equal(pr.headRefOid, 'a'.repeat(40));
+  assert.deepEqual(pr.repositoryPermissions, { pull: true, push: false });
+  assert.equal(pr.viewerPermission, undefined);
+  const unknown = await read(42);
+  assert.equal(unknown.number, 42);
+  assert.equal(unknown.headRefOid, undefined);
+  assert.equal(unknown.repositoryPermissions, undefined);
+  assert.equal(unknown.viewerPermission, undefined);
+  assert.doesNotMatch(JSON.stringify([pr, unknown]), /do-not-export/);
 });
 
 test('local account wins, replies pass through typed tools and approved writes stay gated', async (t) => {
