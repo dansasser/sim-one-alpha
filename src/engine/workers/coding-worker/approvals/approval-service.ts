@@ -45,6 +45,9 @@ export interface CodingApprovalService {
 
 interface CloneOutcome { status: 'cloned' | 'failed'; summary: string }
 
+// Duplicate settlements still fail. Only recovery may inspect the persisted winner.
+export class CloneAlreadySettledError extends Error {}
+
 export function createInMemoryCodingApprovalService(
   store: CodingApprovalStore = new InMemoryCodingApprovalStore(),
 ): CodingApprovalService {
@@ -253,10 +256,15 @@ class DefaultCodingApprovalService implements CodingApprovalService {
       execution: { eventId, updatedAt, status: outcome.status, summary: outcome.summary,
         ...(outcome.status === 'failed' ? { reason: outcome.summary } : {}) },
     }, current => {
-      if (current?.execution?.eventId !== eventId || current.execution.status !== 'running' ||
+      if (current?.execution?.eventId !== eventId || current.status !== 'approved' ||
+          current.decision?.approved !== true || JSON.stringify(current.decision) !== JSON.stringify(record.decision) ||
           JSON.stringify(current.request) !== JSON.stringify(request)) {
         throw new Error('No matching active clone.');
       }
+      if (current.execution.status === 'failed' || current.execution.status === 'cloned') {
+        throw new CloneAlreadySettledError('No matching active clone.');
+      }
+      if (current.execution.status !== 'running') throw new Error('No matching active clone.');
     });
   }
 }

@@ -1,6 +1,8 @@
+import { isDeepStrictEqual } from 'node:util';
 import { resolveCodingWorkspaceRoot } from '../../core/config/runtime-root.js';
 import { createSharedCodingApprovalService } from '../approvals/shared-approval-service.js';
 import { isExpired, requiresCodingApproval } from '../workers/coding-worker/approvals/approval-policy.js';
+import { CloneAlreadySettledError } from '../workers/coding-worker/approvals/approval-service.js';
 import type { CodingApprovalRequest, CodingApprovalRecord } from '../workers/coding-worker/approvals/approval-types.js';
 import { reconcileCloneCheckpoint } from '../workers/coding-worker/session/approval-checkpoint.js';
 import type { GoromboSessionDatabase } from './session-database.js';
@@ -108,8 +110,27 @@ export async function finishInterruptedClone(db: GoromboSessionDatabase, request
   if (!saved || saved.execution?.status !== 'running' || saved.execution.eventId !== turn.event ||
       saved.request.actionType !== 'repo.clone' || revisionOf(saved.request) !== binding.revision ||
       saved.request.metadata?.simOneEvent !== binding.sourceEvent) return;
-  await service.settleClone(saved.request, turn.event, { status: 'failed',
-    summary: 'Checkout was interrupted before verification. Inspect the destination before trying again.' });
+  if (saved.status !== 'approved' || saved.decision?.approved !== true ||
+      saved.decision.requestId !== requestId || saved.decision.decidedBy !== 'desktop:' + binding.grantId ||
+      saved.decision.reason !== 'resume:' + binding.intent || turn.grantId !== binding.grantId) {
+    throw new Error('No matching checkout decision.');
+  }
+  let conflict: CloneAlreadySettledError | undefined;
+  try {
+    await service.settleClone(saved.request, turn.event, { status: 'failed',
+      summary: 'Checkout was interrupted before verification. Inspect the destination before trying again.' });
+  } catch (error) {
+    if (!(error instanceof CloneAlreadySettledError)) throw error;
+    conflict = error;
+  }
+  // Startup recovery, an authorized status read and the worker can race.
+  // Project only the durable winner of this exact admitted operation.
   const result = await service.getRecord(requestId);
-  if (result) await reconcileCloneCheckpoint(result, env);
+  if (!result || result.status !== 'approved' || result.execution?.eventId !== turn.event ||
+      !['failed', 'cloned'].includes(result.execution.status) ||
+      revisionOf(result.request) !== binding.revision || !isDeepStrictEqual(result.decision, saved.decision) ||
+      !isDeepStrictEqual(db.turns.continuation(requestId), binding)) {
+    throw conflict ?? new Error('No matching terminal checkout.');
+  }
+  await reconcileCloneCheckpoint(result, env);
 }
