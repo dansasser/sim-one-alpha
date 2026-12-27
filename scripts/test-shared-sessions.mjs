@@ -1,5 +1,6 @@
 // Run after typecheck:emit and build in an isolated Linux development checkout.
 // Only the immutable built server tree is shared. Each invocation uses new private state.
+// Add --cross-client for the independent card-switch and worker-continuity scenario.
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
@@ -20,7 +21,10 @@ const id = randomUUID();
 const owner = { connector: 'tui', actorId: 'local-tui', conversationId: 'local-tui', threadId: 'local-tui' };
 const secret = randomUUID();
 const admin = { 'x-api-secret': secret };
-const provider = await startDeterministicChatProvider({ reply: () => ({ role: 'assistant', content: 'answer-' + id }) });
+const handoff = process.argv.includes('--cross-client')
+  ? await (await import('./shared-session-handoff.mjs')).createHandoff(id)
+  : undefined;
+const provider = handoff ?? await startDeterministicChatProvider({ reply: () => ({ role: 'assistant', content: 'answer-' + id }) });
 let child;
 let base;
 const ports = [];
@@ -50,7 +54,8 @@ async function start() {
     env: { HOME: dir, PATH: process.env.PATH, GOROMBO_RUNTIME_ROOT: root, GOROMBO_WORKSPACE_ROOT: join(root, 'project'),
       GOROMBO_TEST_MODE: '1', HOST: '127.0.0.1', PORT: String(port), API_SECRET: secret,
       RUNPOD_API_KEY: 'fixture', RUNPOD_CHAT_BASE_URL: provider.baseUrl, CODEX_BRAIN_LOCAL_API_URL: provider.baseUrl,
-      CODEX_BRAIN_LOCAL_API_KEY: 'fixture', TELEGRAM_BOT_TOKEN: 'fixture', TELEGRAM_WEBHOOK_SECRET_TOKEN: 'fixture' },
+      CODEX_BRAIN_LOCAL_API_KEY: 'fixture', TELEGRAM_BOT_TOKEN: 'fixture', TELEGRAM_WEBHOOK_SECRET_TOKEN: 'fixture',
+      ...handoff?.env },
   });
   for (let i = 0; i < 160; i++) {
     if (child.exitCode !== null) throw Error('gateway exited');
@@ -71,7 +76,7 @@ try {
   mkdirSync(join(root, 'project'));
   execFileSync('cp', ['-al', resolve('.gorombo/sim-one-alpha'), root]);
   const config = JSON.parse(readFileSync('.gorombo/gorombo.config.json'));
-  config.models.primary = 'kimi-k2-6-runpod';
+  config.models.primary = handoff?.initial ?? 'kimi-k2-6-runpod';
   delete config.models.backup;
   config.storage = { ...config.storage, sessionDatabasePath: sessionDb, flueV2DatabasePath: flueDb,
     flueDatabasePath: join(root, 'db/legacy.sqlite'), vectorStorePath: join(root, 'vector') };
@@ -83,6 +88,17 @@ try {
   assert.equal((await store.retain(doc)).dimensions, 384);
   assert.equal((await store.retain(doc)).status, 'duplicate');
   await start();
+  if (handoff) {
+    await handoff.verify({ request, admin, owner, config, root, start, stop, store, doc, count, sessionDb, flueDb });
+  } else await verifyReaders(store, doc);
+} finally {
+  await stop();
+  await provider.close();
+  // A child helper can finish writing user state just after the gateway exits.
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+}
+
+async function verifyReaders(store, doc) {
   const create = async () => (await request('POST', '/api/chat/sessions', 201, admin, owner)).session.id;
   const first = await create();
   const turn = await request('POST', '/api/chat/events', 200, admin, { ...owner, session: first, text: 'fixture ' + id });
@@ -159,9 +175,4 @@ try {
   console.log(JSON.stringify({ id, ports, sessions: 2, submissions: 1, providerCalls: 1, onnxDimensions: 384,
     duplicate: 'ignored', recall: 'before and after restart', removed: true, revokedAfterRestart: true,
     originalTranscript: 'unchanged', secondReaderUnaffected: true, wrongGrant: 404, missingSession: 404, unauthorized: 401 }));
-} finally {
-  await stop();
-  await provider.close();
-  // A child helper can finish writing user state just after the gateway exits.
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 }
