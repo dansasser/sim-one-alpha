@@ -843,7 +843,7 @@ Do not disclose vulnerabilities or secrets in public issues; follow the
 ## Author
 
 SIM-ONE Alpha was created by
-[Daniel T Sasser II](https://dansasser.me), founder and CEO of
+[Daniel T Sasser II](https://dansasser.blog), founder and CEO of
 [Gorombo](https://gorombo.com) and creator of the
 [SIM-ONE Framework](https://simoneframework.org). See
 [AUTHORS.md](AUTHORS.md) for authorship, project ownership, and contributor

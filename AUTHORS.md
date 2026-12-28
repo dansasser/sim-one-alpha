@@ -38,7 +38,7 @@ These names identify separate parts of the project:
 
 ## Connect
 
-- [Daniel's website](https://dansasser.me)
+- [Daniel's website](https://dansasser.blog)
 - [Daniel on GitHub](https://github.com/dansasser)
 - [Daniel on LinkedIn](https://www.linkedin.com/in/dansasser/)
 - [Gorombo](https://gorombo.com)
