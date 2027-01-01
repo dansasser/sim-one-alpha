@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
+import { availableParallelism } from 'node:os';
 import test from 'node:test';
+import { embeddingSessionOptions, getOnnxSession } from '../engine/embeddings/session.js';
 import { createEmbeddingClient } from '../engine/rag/embeddings.js';
+
+test('local embeddings share one CPU session bounded by the process CPU set and four threads', async () => {
+  for (const [available, expected] of [[1, 1], [2, 2], [4, 4], [24, 4]]) {
+    assert.deepEqual(embeddingSessionOptions(available), { executionProviders: ['cpu'], intraOpNumThreads: expected });
+  }
+  assert.equal(embeddingSessionOptions().intraOpNumThreads, Math.min(4, availableParallelism()));
+  const [first, second] = await Promise.all([getOnnxSession(), getOnnxSession()]);
+  assert.equal(first, second);
+});
 
 test('createEmbeddingClient tries cloud first and falls back to onnx-local when cloud fails', async () => {
   const requests: Array<{ url: string; init?: RequestInit }> = [];

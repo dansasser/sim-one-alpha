@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process';
 import {
   chmodSync,
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -14,10 +13,9 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { parseEnv } from 'node:util';
 import { findExternalDependencyLinks } from './portable-node-modules.mjs';
 import { acquireProductArtifactLock } from './product-artifact-lock.mjs';
-import { createSanitizedRuntimeEnvironment } from './runtime-configuration-files.mjs';
+import { stageTuiSmokeRuntime } from './tui-smoke-runtime.mjs';
 import { startDeterministicChatProvider } from './deterministic-chat-provider.mjs';
 
 const sourceProjectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,26 +72,7 @@ if (!existsSync(sourceEnvironmentExamplePath)) {
 }
 
 const port = await getFreePort();
-const runtimeEnvironmentValues = parseEnv(
-  readFileSync(sourceEnvironmentConfigPath, 'utf8'),
-);
-const ollamaKey =
-  runtimeEnvironmentValues.OLLAMA_API_KEY ||
-  runtimeEnvironmentValues.OLLAMA_CLOUD_API_KEY;
-const runpodKey = runtimeEnvironmentValues.RUNPOD_API_KEY;
-const brainKey = runtimeEnvironmentValues.GOROMBO_BRAIN_API_KEY;
-if (!ollamaKey && !runpodKey && !brainKey) {
-  throw new Error('A supported live-model credential is required in sim-one.config for the Ratatui product prompt test.');
-}
 const productSmokeTestMode = process.env.GOROMBO_TEST_MODE === '1';
-const productSmokeOllamaKey =
-  productSmokeTestMode
-    ? ollamaKey
-    : 'shell-value-must-not-win';
-const productSmokeRunpodKey =
-  productSmokeTestMode
-    ? runpodKey
-    : 'shell-value-must-not-win';
 const releaseArtifactLock = await acquireProductArtifactLock();
 const productFixtureRoot = mkdtempSync(join(tmpdir(), 'ratatui-relocated-product-'));
 const runtimeRoot = join(productFixtureRoot, '.gorombo');
@@ -108,9 +87,6 @@ const codingWorkspaceRoot = join(runtimeRoot, 'workspace');
 const sessionDatabasePath = join(runtimeRoot, 'db', 'sessions.sqlite');
 const flueV2DatabasePath = join(runtimeRoot, 'db', 'flue-v2.sqlite');
 const tuiDiagnosticsPath = join(runtimeRoot, 'logs', 'sim-one-ratatui.jsonl');
-const configPath = join(runtimeRoot, 'gorombo.config.json');
-const environmentConfigPath = join(runtimeRoot, 'sim-one.config');
-const environmentExamplePath = join(runtimeRoot, 'sim-one.config.example');
 
 let stdout = '';
 let stderr = '';
@@ -118,29 +94,10 @@ let child;
 let deterministicChatProvider;
 
 try {
-  mkdirSync(runtimeRoot, { recursive: true });
+  const { childEnv, testModelCard } = await stageTuiSmokeRuntime({
+    sourceRuntimeRoot, runtimeRoot, port, ratatui: true,
+  });
   mkdirSync(syntheticHome, { recursive: true });
-  for (const directory of ['sim-one-alpha', 'sim-one-cli', 'sim-one-ratatui']) {
-    cpSync(
-      join(sourceRuntimeRoot, directory),
-      join(runtimeRoot, directory),
-      { recursive: true, force: true, verbatimSymlinks: true },
-    );
-  }
-  cpSync(
-    sourceConfigPath,
-    configPath,
-    { force: true },
-  );
-  cpSync(sourceEnvironmentConfigPath, environmentConfigPath, { force: true });
-  const productEnvironmentConfig = readFileSync(environmentConfigPath, 'utf8')
-    .replace(
-      /^SIM_ONE_TUI_LOG_PATH=.*$/m,
-      'SIM_ONE_TUI_LOG_PATH=logs/sim-one-ratatui.jsonl',
-    );
-  writeFileSync(environmentConfigPath, productEnvironmentConfig);
-  chmodSync(environmentConfigPath, 0o600);
-  cpSync(sourceEnvironmentExamplePath, environmentExamplePath, { force: true });
   for (const packagedPath of [serverPath, tuiPath, simOnePath, cliModulePath]) {
     if (!existsSync(packagedPath)) {
       throw new Error(`relocated package is missing expected artifact: ${packagedPath}`);
@@ -156,48 +113,19 @@ try {
         .join(', ')}`,
     );
   }
-  const config = JSON.parse(readFileSync(configPath, 'utf8'));
-  const testModelCard = process.env.SIM_ONE_TEST_MODEL_CARD?.trim();
-  if (testModelCard) {
-    // Exercise exactly the requested card. A backup can require unrelated
-    // credentials or silently answer in place of the model under test.
-    config.models = { primary: testModelCard };
-  }
-  config.gateway = { ...(config.gateway ?? {}), port };
-  config.storage = {
-    ...(config.storage ?? {}),
-    flueV2DatabasePath: 'db/flue-v2.sqlite',
-    flueDatabasePath: 'db/flue.sqlite',
-    sessionDatabasePath: 'db/sessions.sqlite',
-    vectorStorePath: 'vector',
-  };
-  writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
-
-  const childEnv = {
-    ...createSanitizedRuntimeEnvironment({
-      sourceRoot: sourceProjectRoot,
-      env: process.env,
-    }),
+  Object.assign(childEnv, {
     PATH: productLikePath(),
     SIM_ONE_NODE: process.env.SIM_ONE_NODE || process.execPath,
     HOME: syntheticHome,
     USERPROFILE: syntheticHome,
-    GOROMBO_RUNTIME_ROOT: runtimeRoot,
     SIM_ONE_PRODUCT_PATH: simOnePath,
     SIM_ONE_TUI_LOG_PATH: tuiDiagnosticsPath,
-    ...(productSmokeOllamaKey ? { OLLAMA_API_KEY: productSmokeOllamaKey } : {}),
-    ...(productSmokeRunpodKey ? { RUNPOD_API_KEY: productSmokeRunpodKey } : {}),
-    ...(runtimeEnvironmentValues.RUNPOD_CHAT_BASE_URL
-      ? { RUNPOD_CHAT_BASE_URL: runtimeEnvironmentValues.RUNPOD_CHAT_BASE_URL }
-      : {}),
     GOROMBO_WORKSPACE_ROOT: join(
       launchDirectory,
       'shell-workspace-must-not-win',
     ),
-  };
+  });
   if (productSmokeTestMode) {
-    childEnv.CODEX_BRAIN_LOCAL_API_KEY = 'ratatui-product-placeholder';
-    childEnv.CODEX_BRAIN_LOCAL_API_URL = 'https://dt1.example.test/v1';
     childEnv.GOROMBO_WORKSPACE_ROOT = codingWorkspaceRoot;
   }
   if (!childEnv.NVM_DIR && process.env.HOME) {
@@ -1155,6 +1083,7 @@ function spawnProductCommand(args, env) {
     cwd: launchDirectory,
     env,
     shell: false,
+    windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 }

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { parseEnv } from 'node:util';
 import { codexBrainCard, deepseekV4ProCard, kimiK26RunpodCard, kimik27codeCard, minimaxM3Card, qwen35Card, qwen435bA3b512kGoromboConnectCard, resolveModelCard } from '../core/models/catalog.js';
 import { configureRuntimeModels, createModelRegistry, selectModelCardForRole } from '../core/models/index.js';
 import { agentModelCardToPiModel, createOpenAICompatibleProvider } from '../core/models/pi-provider.js';
@@ -7,6 +9,52 @@ import { registerGoromboConnectProvider } from '../core/models/providers/gorombo
 import { registerOllamaCloudProvider } from '../core/models/providers/ollama-cloud/index.js';
 import { resolveOllamaLocalProviderRegistration } from '../core/models/providers/ollama-local/index.js';
 import { registerRunpodProvider } from '../core/models/providers/runpod/index.js';
+import { createDefaultWebSearchProvider } from '../engine/rag/providers.js';
+
+test('an unconfigured owner is never assigned a provider from available credentials', () => {
+  assert.throws(() => configureRuntimeModels({
+    OLLAMA_API_KEY: 'fixture', RUNPOD_API_KEY: 'fixture', GOROMBO_BRAIN_API_KEY: 'fixture',
+  }, { config: { version: 1, models: { primary: null } } }), /models list.*models select/);
+});
+
+test('an explicit Ollama card needs just one Ollama key and keeps keyless search', () => {
+  const template = parseEnv(readFileSync('sim-one.config.example', 'utf8'));
+  assert.equal(createDefaultWebSearchProvider(template).name, 'duckduckgo');
+  assert.equal(template.GOROMBO_WEB_SEARCH_FALLBACK, 'none');
+  for (const key of ['OLLAMA_API_KEY', 'OLLAMA_CLOUD_API_KEY']) {
+    const env = { ...template, [key]: 'fixture' };
+    const registry = configureRuntimeModels(env, { config: { version: 1, models: { primary: 'minimax-m3-cloud' } } });
+    assert.deepEqual(registry.modelCandidates.map(card => card.key), ['minimax-m3-cloud']);
+    assert.equal(createDefaultWebSearchProvider(env).name, 'duckduckgo');
+  }
+});
+
+test('an owner-selected public card controls chat and coding even with stale private keys', () => {
+  const registry = configureRuntimeModels({
+    RUNPOD_API_KEY: 'fixture',
+    GOROMBO_BRAIN_API_KEY: 'unused',
+    GOROMBO_CONNECT_API_KEY: 'unused',
+  }, {
+    config: { version: 1, models: { primary: 'kimi-k2-6-runpod' } },
+  });
+  for (const role of ['agentic-chat', 'tool-use', 'coding'] as const) {
+    assert.equal(selectModelCardForRole(registry, role).key, 'kimi-k2-6-runpod');
+  }
+  assert.throws(() => selectModelCardForRole(registry, 'memory-synthesis'), /No model card/);
+  assert.ok(selectModelCardForRole(registry, 'embedding').roles.includes('embedding'));
+});
+
+test('unknown chat model diagnostics do not suggest private routes or embedding cards', () => {
+  assert.throws(() => configureRuntimeModels({}, {
+    config: { version: 1, models: { primary: 'missing' } },
+  }), error => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /minimax-m3-cloud/);
+    assert.match(error.message, /kimi-k2-6-runpod/);
+    assert.doesNotMatch(error.message, /connect-brain|gorombo-connect|embed-text/);
+    return true;
+  });
+});
 
 test('model registry defaults agentic chat to MiniMax M3', () => {
   const registry = createModelRegistry({

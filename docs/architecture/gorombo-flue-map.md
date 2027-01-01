@@ -147,7 +147,8 @@ sim-one-cli/src/cli.tsx
   Product CLI wrapper.
   Routes no-subcommand `sim-one` to the packaged Ratatui binary.
   Routes `skill`, `tool`, `worker`, and `mcp` subcommands to capability management without launching the TUI.
-  Keeps `--ink` as a legacy fallback path only.
+  Routes `models` commands to the local model catalog and owner selection.
+  Keeps `--ink` as a legacy fallback. Its chat uses the product session, event and public transcript routes shared with Ratatui.
 
 tui/ratatui/src/main.rs
   Ratatui binary entrypoint.

@@ -107,8 +107,13 @@ with tempfile.TemporaryDirectory(prefix='.sim-one-stage-', dir=root.parent) as t
         for name in program + configs:
             (stage / name).rename(fresh / name)
         fresh.rename(root)
-        print('Set GOROMBO_BRAIN_API_KEY in', root / 'sim-one.config',
-              'or choose another card in gorombo.config.json and set its credentials.')
+        from shlex import quote
+        cli = quote(str(root / 'sim-one'))
+        print('Choose your chat model before starting SIM-ONE Alpha.')
+        print(f'List available cards with {cli} models list')
+        print(f'Select a card with {cli} models select KEY using a key from the list.')
+        print('Your choice is stored in', root / 'gorombo.config.json')
+        print('If the selected card needs credentials, set them in', root / 'sim-one.config')
     else:
         check_upgrade()
         # Persona markdown is loaded from the application tree, separate
@@ -141,5 +146,7 @@ with tempfile.TemporaryDirectory(prefix='.sim-one-stage-', dir=root.parent) as t
                     (backup / name).rename(root / name)
             raise
         print('Kept your configuration and runtime data.')
+        print('Check models.primary in', root / 'gorombo.config.json',
+              'and the matching provider settings in sim-one.config before starting.')
     print('Installed SIM-ONE', version, 'at', root / 'sim-one')
 PY

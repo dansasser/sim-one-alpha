@@ -1,5 +1,7 @@
 ﻿import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
+import { rename, rm } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import * as v from 'valibot';
 import { GoalGraphRunStateSchema } from '../../../../core/schemas/goal-graph.js';
 import type { GoalGraphRunState } from '../../../../core/schemas/goal-graph.js';
@@ -20,6 +22,7 @@ export type CodingTaskRunStatus =
   | 'reviewing'
   | 'github'
   | 'awaiting_approval'
+  | 'cloned'
   | 'completed'
   | 'blocked'
   | 'failed';
@@ -115,6 +118,19 @@ export class JsonFileCodingTaskRunStore implements CodingTaskRunStore {
     return (await this.readRecords()).map((record) => cloneRecord(record));
   }
 
+  // Recovery must compare and change the same on-disk version. Never filter
+  // away a sibling record or create a missing task during this operation.
+  async updateIf(taskId: string, update: (record: CodingTaskRunRecord) => boolean) {
+    return this.#lock(async () => {
+      const rows: unknown = JSON.parse(await readFile(this.filePath, 'utf8'));
+      if (!Array.isArray(rows) || !rows.every(isTaskRunRecord)) throw new Error('Invalid worker journal.');
+      const matches = rows.filter(row => row.taskId === taskId);
+      if (matches.length !== 1) throw new Error('Missing or ambiguous worker checkpoint.');
+      if (!update(matches[0])) return;
+      await this.writeRecords(rows);
+    });
+  }
+
   private async readRecords(): Promise<CodingTaskRunRecord[]> {
     try {
       const data = JSON.parse(await readFile(this.filePath, 'utf8')) as unknown;
@@ -132,7 +148,13 @@ export class JsonFileCodingTaskRunStore implements CodingTaskRunStore {
 
   private async writeRecords(records: CodingTaskRunRecord[]): Promise<void> {
     await mkdir(dirname(this.filePath), { recursive: true });
-    await writeFile(this.filePath, `${JSON.stringify(records, null, 2)}\n`, 'utf8');
+    const temp = this.filePath + '.' + randomUUID() + '.tmp';
+    try {
+      await writeFile(temp, `${JSON.stringify(records, null, 2)}\n`, { mode: 0o600 });
+      await rename(temp, this.filePath);
+    } finally {
+      await rm(temp, { force: true });
+    }
   }
 }
 
@@ -222,6 +244,7 @@ function isTaskRunStatus(value: unknown): value is CodingTaskRunStatus {
     value === 'reviewing' ||
     value === 'github' ||
     value === 'awaiting_approval' ||
+    value === 'cloned' ||
     value === 'completed' ||
     value === 'blocked' ||
     value === 'failed'

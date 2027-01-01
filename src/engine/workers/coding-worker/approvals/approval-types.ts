@@ -73,5 +73,15 @@ export interface CodingApprovalRecord {
   request: CodingApprovalRequest;
   status: CodingApprovalStatus;
   decision?: CodingApprovalDecision;
+  /** A claimed edit cannot run again, including after an interrupted write. */
+  fileEditClaimedAt?: string;
+  /** The decision and the actual checkout are separate, durable facts. */
+  execution?: {
+    eventId: string;
+    status: 'running' | 'cloned' | 'failed';
+    updatedAt: string;
+    summary?: string;
+    reason?: string;
+  };
   updatedAt: string;
 }

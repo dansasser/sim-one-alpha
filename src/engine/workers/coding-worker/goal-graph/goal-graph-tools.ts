@@ -61,7 +61,7 @@ function bound(text: string, cap: number): string {
 interface ExecLike {
   exec(
     command: string,
-    options?: { signal?: AbortSignal; timeoutSeconds?: number },
+    options?: { signal?: AbortSignal; timeoutSeconds?: number; cwd?: string },
   ): Promise<{ exitCode: number; stdout: string; stderr: string }>;
 }
 
@@ -299,6 +299,8 @@ export interface GoalGraphToolsOptions {
   port: GoalGraphStatePort;
   /** Inject the worker-owned execution boundary, never the parent's harness. */
   getSandbox: () => Promise<ExecLike & GoalDiscoveryReader>;
+  /** Only a read-only snapshot can select a discovered checkout. Checks stay bound to the task. */
+  resolveGitReadCwd?: (repoRelativePath?: string) => Promise<string | undefined>;
   workspaceDigest: () => Promise<string>;
   delegate?: boolean;
   profile: GoalLoopBudgetProfile;
@@ -386,6 +388,7 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
             ],
           };
           await port.mutate((previous) => ({ ...previous, lastCheck }));
+          if (options.delegate) await runGoalGraphSeam({ append() {} }, options);
           return {
             output: {
               passed: false,
@@ -537,11 +540,19 @@ export function createGoalGraphTools(options: GoalGraphToolsOptions): ToolDefini
     defineTool({
       name: 'git_snapshot',
       description:
-        "Read-only snapshot of the workspace git state: current branch, dirty files, recent commits, and agent/* branches. This tool never changes anything. Use it at the start of a repo job to see the branch state, and before declaring completion — repo jobs settle only from an agent branch with commits, never from the default branch.",
-      input: v.object({}),
-      async run({ signal }) {
-        const snap = await readGoalGitState(await options.getSandbox(), signal);
-        return { output: snap };
+        'Read the current branch, dirty files, recent commits and agent branches. For a discovered checkout pass its repoRelativePath, for example repos/demo. This read leaves the task scope and completion checks unchanged.',
+      input: v.object({ repoRelativePath: v.optional(v.string()), cwd: v.optional(v.string()) }),
+      async run({ data, signal }) {
+        const requested = data.repoRelativePath ?? data.cwd;
+        if (data.cwd !== undefined && data.cwd !== requested) throw new Error('Conflicting repository paths.');
+        if (requested !== undefined && !options.resolveGitReadCwd) throw new Error('Repository selection unavailable.');
+        const cwd = await options.resolveGitReadCwd?.(requested);
+        const sandbox = await options.getSandbox();
+        const reader: ExecLike = cwd ? {
+          exec: (command, settings) => sandbox.exec(command, { ...settings, cwd }),
+        } : sandbox;
+        const snap = await readGoalGitState(reader, signal);
+        return { output: { ...snap, ...(cwd ? { repoRelativePath: cwd } : {}) } };
       },
     }),
 

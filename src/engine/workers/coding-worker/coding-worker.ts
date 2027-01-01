@@ -23,11 +23,17 @@ import { resolveCodingWorkspaceTarget } from './repo/workspace-target.js';
 import { workspaceDigest } from './goal-graph/workspace-digest.js';
 import { local } from '@flue/runtime/node';
 import '../../../core/models/runtime.js';
-import { mkdirSync, realpathSync } from 'node:fs';
-import { resolve as resolvePath, sep } from 'node:path';
+import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
+import { join, relative, resolve as resolvePath, sep } from 'node:path';
+import { getCodingInternalSubagentComposition } from './subagents/profile-factory.js';
+import { bindCodingRun, DelegatedCodingRun, type CodingDisposition } from './session/delegated-execution.js';
+import type { TrackWorkerStart } from './session/stopped-checkpoint.js';
+import { checkoutStep } from './session/approval-checkpoint.js';
+import { resolveGitReadCwd } from './tools/git-read-target.js';
 import {
   assertPathInsideRuntimeRoot,
   createGoromboRuntimePaths,
+  resolveCodingWorkspaceRoot,
   resolveGoromboRuntimeRoot,
   resolveRuntimePath,
 } from '../../../core/config/runtime-root.js';
@@ -41,7 +47,7 @@ import {
   type CodingWorkerGithubMcp,
 } from '../../../engine/workers/coding-worker/github/github-mcp.js';
 import { githubPatEnvironmentKey } from '../../../engine/workers/coding-worker/github/github-pat.js';
-import { createCodingGitHubTools } from '../../../engine/workers/coding-worker/github/github-tools.js';
+import { createCodingGitHubTools, githubAccountStatus } from '../../../engine/workers/coding-worker/github/github-tools.js';
 import type { GitHubClient } from '../../../engine/workers/coding-worker/github/github-client.js';
 import { createCodingWorkerRuntimeCapabilityBlock } from '../../../engine/workers/coding-worker/runtime-capabilities.js';
 import { codingWorkerSkills, createCodingWorkerSkillCapabilityBlock } from '../../../engine/workers/coding-worker/skills.js';
@@ -57,6 +63,7 @@ import { createCodingRuntimeConfigurationTools } from '../../../engine/workers/c
 import { getStructuredMemoryEngine } from '../../../engine/memory/structured-memory-runtime.js';
 import { type WorkerProgress, withProgress } from '../worker-progress.js';
 import { createCodingRepoTools } from '../../../engine/workers/coding-worker/tools/coding-repo-tools.js';
+import type { FileEditScope } from './tools/file-edit-approval.js';
 import { createCodingRepoWorkflowTools } from '../../../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
 import { createCodingWorkerLoopDelegate } from '../../../engine/workers/coding-worker/workflow/loop.js';
 import type { CodingWorkspaceTargetInput } from '../../../engine/workers/coding-worker/repo/workspace-target.js';
@@ -94,6 +101,9 @@ export interface CodingWorkerSubagentOptions extends CodingWorkspaceTargetInput 
    * Falls back to a sibling of workspaceRoot when omitted.
    */
   approvalRoot?: string;
+  approvalEvent?: (() => string | undefined) | undefined;
+  approvalDelivery?: () => string;
+  trackWorkerStart?: TrackWorkerStart;
   /** Explicit goal-loop budget profile override; auto-detected when omitted. */
   goalGraphProfile?: GoalLoopBudgetProfile;
   /** Explicit goal-loop budget override; D16 profile values when omitted. */
@@ -101,6 +111,7 @@ export interface CodingWorkerSubagentOptions extends CodingWorkspaceTargetInput 
   /** Injected task-run store (tests); defaults to the state-root JSON store. */
   goalGraphStore?: CodingTaskRunStore;
   onProgress?: (progress: WorkerProgress) => void;
+  onDisposition?: (outcome: CodingDisposition) => void;
   memoryProjectId?: string;
   knowledge?: ToolDefinition[];
 }
@@ -159,6 +170,7 @@ You execute coding goals through an evidence-gated task graph. The goal-graph co
 4. **Revise the plan as you learn**: update_plan accepts the whole graph; pass the CURRENT revision (the last accepted result's revision — do not increment). Status flow: pending -> running -> verified (with evidence). If a later step contradicts a verified node, reopen it (status back to pending, with a reopenReason) — its dependents reset automatically.
 5. **Complete**: when every node is verified and the checks are green, call mark_task_complete with your evidence.
 6. **Or stop honestly**: if you cannot proceed (missing information, a decision only the operator can make, an environment failure), call report_blocked with a precise reason. Do not guess, and do not loop.
+For a clone, use this dedicated running node in update_plan: ${JSON.stringify({ ...checkoutStep, status: 'running' })}. Keep edits and project checks on separate nodes. An empty discovery is normal before checkout. For a missing checkout call coding_repo_clone once with the explicit remoteUrl, slug and any requested branch and pullRequestNumber. It checks the destination and requests approval itself. If discovery already found the requested repository, use coding_repo_git_state with its repoRelativePath to inspect the current branch, full HEAD and status. Report the existing checkout and any unverified details. Do not request another clone or probe the destination through the shell. Never infer shell output from an exception, failure or empty result.
 ${profile === 'repo'
   ? '7. Start with git_snapshot and assemble_conventions_brief. Use an approved agent/<task-slug> branch. If required Git work is prohibited, report_blocked before changing files.'
   : '7. The caller owns Git operations. Do not change branches or commit unless explicitly requested.'}
@@ -203,16 +215,15 @@ Default max turns: 10. The loop returns blocked if it exceeds the turn guard wit
 export function createCodingWorkerSubagent(
   options: CodingWorkerSubagentOptions = {},
 ): SubagentDefinition {
-  const composition = createCodingWorkerComposition(options);
   const workspaceRoot = resolveSubagentWorkspaceRoot(options);
   const stateRoot = resolveCodingWorkerStateRoot(options);
 
   return defineSubagent({
-    name: composition.name,
-    description: composition.description,
-    ...(composition.model ? { model: composition.model } : {}),
+    name: codingWorkerAgentName,
+    description: codingWorkerDescription,
+    ...(options.model ? { model: options.model } : {}),
     agent: function CodingWorkerDelegate() {
-      return mountCodingWorkerGoalGraphCore(composition, {
+      return mountCodingWorkerGoalGraphCore(options, {
         workspaceRoot,
         stateRoot,
         target: options,
@@ -236,7 +247,7 @@ export function createCodingWorkerSubagent(
  * prompt in a subagent render), deterministically — never model-set.
  */
 function mountCodingWorkerGoalGraphCore(
-  composition: CodingWorkerComposition,
+  compositionOptions: CodingWorkerSubagentOptions,
   options: {
     workspaceRoot: string;
     stateRoot: string;
@@ -265,24 +276,38 @@ function mountCodingWorkerGoalGraphCore(
   const profile = options.profile ?? detectGoalLoopProfile(target.scopePath);
   const budgets = resolveGoalLoopBudgets(profile, options.budgets);
   let bound: GoalGraphRunContext | undefined;
-  const context = () => bound ??= resolveGoalGraphRunContext({
+  const context = (trustedSession?: string) => bound ??= resolveGoalGraphRunContext({
     goalText: delivery.body,
     workspaceRoot: target.scopePath,
     stateRoot: options.stateRoot,
-    sessionId: sessionId(),
+    sessionId: trustedSession ?? sessionId(),
     profile, budgets,
     ...(options.store ? { store: options.store } : {}),
   });
 
-  const progress = (tool: ToolDefinition) => withProgress(tool, () => context().taskId, options.target?.onProgress);
+  const requestedPr = delivery.body.match(/(?:\b(?:PR|pull request)\s*#?\s*|\/pull\/)(\d+)\b/i)?.[1];
+  const guard = options.delegate ? new DelegatedCodingRun(context, options.target?.onDisposition,
+    options.target?.onProgress, () => prepareCodingWorkspace(options.workspaceRoot, options.target?.env),
+    requestedPr ? Number(requestedPr) : undefined, options.target?.trackWorkerStart) : undefined;
+  if (guard) bindCodingRun(guard);
+  const progress = (tool: ToolDefinition) => {
+    const visible = withProgress(tool, () => context().taskId, options.target?.onProgress);
+    return guard ? guard.wrap(visible) : visible;
+  };
   const hasProject = Boolean(options.target?.memoryProjectId || options.target?.projectId ||
     options.target?.projectRelativePath || options.target?.projectSlug || options.target?.repoPath);
-  mountCodingWorkerComposition(composition, progress, hasProject);
+  // Resolve the trusted task and Flue conversation at tool execution. Never
+  // accept an approval identity from model arguments or a shared sandbox ID.
+  const composition = createCodingWorkerComposition(compositionOptions, () => ({
+    taskId: context().taskId, sessionId: sessionId(), eventId: compositionOptions.approvalEvent?.(),
+  }));
+  mountCodingWorkerComposition(composition, progress, hasProject, options.delegate);
   const knowledge = options.delegate && options.target?.knowledge?.length
     ? useKnowledge(options.target.knowledge, progress) : '';
 
   for (const tool of createGoalGraphTools({
     getSandbox,
+    resolveGitReadCwd: async path => resolveGitReadCwd(await getSandbox(), path),
     workspaceDigest: () => workspaceDigest(target.scopePath),
     delegate: options.delegate,
     port: {
@@ -319,6 +344,7 @@ function mountCodingWorkerGoalGraphCore(
 
 export function createCodingWorkerComposition(
   options: CodingWorkerSubagentOptions = {},
+  fileEditScope?: () => FileEditScope,
 ): CodingWorkerComposition {
   const resolvedOptions = options;
   const workspaceRoot = resolveSubagentWorkspaceRoot(resolvedOptions);
@@ -329,6 +355,14 @@ export function createCodingWorkerComposition(
   }
   assertApprovalRootOutsideWorkspace(approvalRoot, workspaceRoot);
   const approvalService = createSharedCodingApprovalService({ GOROMBO_APPROVAL_ROOT: approvalRoot });
+  const create = approvalService.createRequest.bind(approvalService);
+  approvalService.createRequest = input => {
+    const { simOneEvent: _ignored, simOneDelivery: _ignoredScope, ...metadata } = input.metadata ?? {};
+    const event = resolvedOptions.approvalEvent?.();
+    const scope = event && input.actionType === 'repo.clone' ? resolvedOptions.approvalDelivery?.() : undefined;
+    return create({ ...input, metadata: event ? { ...metadata, simOneEvent: event,
+      ...(scope ? { simOneDelivery: scope } : {}) } : metadata });
+  };
   const githubMcp = resolveGithubMcp(resolvedOptions);
   const githubClient = resolvedOptions.githubClient ?? githubMcp.client;
   const githubGitEnv = githubMcp.githubGitEnv;
@@ -344,6 +378,7 @@ export function createCodingWorkerComposition(
     instructions: codingWorkerInstructions,
     tools: [
       ...createCodingRepoTools({
+        approvalService, fileEditScope,
         workspaceRoot,
         targetKind: resolvedOptions.targetKind,
         projectId: resolvedOptions.projectId,
@@ -378,6 +413,7 @@ export function createCodingWorkerComposition(
       }),
       ...createCodingRepoWorkflowTools({
         workspaceRoot,
+        githubClient,
         targetKind: resolvedOptions.targetKind,
         projectId: resolvedOptions.projectId,
         projectSlug: resolvedOptions.projectSlug,
@@ -400,6 +436,7 @@ export function createCodingWorkerComposition(
         unavailableReason: githubMcp.unavailableReason,
         approvalService,
       }),
+      githubAccountStatus(githubMcp),
       ...githubMcp.readTools,
       ...createCodingPlanningTools(),
       ...createCodingTaskMemoryTools({
@@ -457,7 +494,7 @@ function resolveGithubMcp(
     readTools: [],
     unavailableReason: options.githubClient
       ? undefined
-      : 'GitHub MCP connection is unavailable for this worker run.',
+      : 'GitHub is unavailable for this worker run.',
     async close() {},
   };
 }
@@ -468,15 +505,15 @@ export function CodingWorker(_props: AgentProps): string {
   const runtimeRoot = resolveGoromboRuntimeRoot({ env: process.env });
   const runtimePaths = createGoromboRuntimePaths(runtimeRoot);
   const workspaceRoot = resolveCodingWorkerWorkspaceRoot(process.env);
-  mkdirSync(workspaceRoot, { recursive: true });
-  const composition = createCodingWorkerComposition({
+  prepareCodingWorkspace(workspaceRoot, process.env);
+  const composition: CodingWorkerSubagentOptions = {
     model: selectedModelCard.specifier,
     workspaceRoot,
     stateRoot: runtimePaths.codingWorkerState,
     approvalRoot: readOptionalEnv(process.env, 'GOROMBO_APPROVAL_ROOT'),
     env: createCodingWorkerToolEnv(process.env, runtimeRoot),
     githubMcp: runtimeCodingWorkerGithubMcp,
-  });
+  };
 
   useModel(selectedModelCard.specifier);
   useSandbox({ ...local({ cwd: workspaceRoot, env: {} }), tools: () => [] }, { cwd: workspaceRoot });
@@ -494,6 +531,7 @@ function mountCodingWorkerComposition(
   composition: CodingWorkerComposition,
   progress: (tool: ToolDefinition) => ToolDefinition,
   hasProject: boolean,
+  delegated?: boolean,
 ): void {
   for (const tool of composition.tools) {
     // Checkpoints come from the tool that performed the work.
@@ -504,25 +542,37 @@ function mountCodingWorkerComposition(
     useSkill(skill);
   }
   for (const subagent of composition.subagents) {
-    useSubagent(subagent);
+    if (!delegated) { useSubagent(subagent); continue; }
+    const internal = getCodingInternalSubagentComposition(subagent);
+    useSubagent({ ...subagent, agent() {
+      for (const tool of internal.tools) useTool(progress(tool));
+      return internal.instructions;
+    } });
   }
 }
 
 export function resolveCodingWorkerWorkspaceRoot(env: Record<string, unknown>): string {
-  const runtimeRoot = resolveGoromboRuntimeRoot({ env });
-  const configuredRoot =
-    readOptionalEnv(env, 'GOROMBO_WORKSPACE_ROOT') ??
-    readOptionalEnv(env, 'GOROMBO_CODING_WORKSPACE_ROOT') ??
-    readOptionalEnv(env, 'GOROMBO_CODING_REPO_PATH');
-  const workspaceRoot = resolveRuntimePath(configuredRoot ?? 'workspace', {
-    env,
-    runtimeRoot,
-  });
-  return assertPathInsideRuntimeRoot(
-    workspaceRoot,
-    runtimeRoot,
-    'Coding-worker workspace root',
-  );
+  return resolveCodingWorkspaceRoot({ env });
+}
+
+/** Materialize the selected directory before any sandbox or Git invocation.
+ * Never switch to a sibling or follow an existing link into owner state. */
+export function prepareCodingWorkspace(workspaceRoot: string, env?: Record<string, unknown>) {
+  const root = resolveGoromboRuntimeRoot({ env });
+  const workspace = assertPathInsideRuntimeRoot(workspaceRoot, root, 'Coding-worker workspace root');
+  const parts = relative(root, workspace).split(sep);
+  if (/^(?:auth|approvals|coding-worker|db|capabilities|logs|sim-one-alpha|sim-one-cli|sim-one-ratatui)$/i.test(parts[0])) {
+    throw new Error('Worker workspace cannot contain private runtime state.');
+  }
+  mkdirSync(root, { recursive: true });
+  let directory = root;
+  for (const part of parts) {
+    directory = join(directory, part);
+    try { mkdirSync(directory); } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+    if (!lstatSync(directory).isDirectory()) throw new Error('Worker workspace must be a directory without links.');
+  }
 }
 
 function resolveCodingWorkerStateRoot(options: CodingWorkerSubagentOptions): string {
@@ -550,7 +600,7 @@ function resolveApprovalRoot(
   ).approvals;
 }
 
-function assertApprovalRootOutsideWorkspace(approvalRoot: string, workspaceRoot: string | undefined): void {
+export function assertApprovalRootOutsideWorkspace(approvalRoot: string, workspaceRoot: string | undefined): void {
   if (!workspaceRoot) {
     return;
   }

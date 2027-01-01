@@ -9,7 +9,7 @@ import { JsonRpcClient } from '../engine/workers/coding-worker/tools/code-intell
 import { createFlueLocalCodingSandbox } from '../engine/workers/coding-worker/tools/sandbox-runtime.js';
 import type { CodingSandboxRuntime } from '../engine/workers/coding-worker/tools/sandbox-runtime.js';
 import type { ChildProcess } from 'node:child_process';
-import type { LspRequestContext } from '../engine/workers/coding-worker/tools/code-intelligence/lsp/lsp-client-manager.js';
+import { LspClientManager, type LspRequestContext } from '../engine/workers/coding-worker/tools/code-intelligence/lsp/lsp-client-manager.js';
 
 const tsSource = `
 import { helper } from './helper.ts';
@@ -82,7 +82,22 @@ function createMockClientFactory(responses: Map<string, unknown>) {
   return (_context: LspRequestContext) => createMockClient(responses);
 }
 
-test('lsp_document_symbols returns normalized symbols when server is available', async () => {
+test('overlapping LSP cleanup calls shut down and dispose the client once', async () => {
+  const calls: string[] = [];
+  const client = createMockClient(new Map());
+  client.request = async method => { calls.push(method); return {}; };
+  client.notify = method => { calls.push(method); };
+  client.dispose = () => { calls.push('dispose'); };
+  const manager = new LspClientManager({ workspaceRoot: tmpdir(), createJsonRpcClient: () => client });
+  await manager.request({
+    workspaceRoot: tmpdir(), filePath: join(tmpdir(), 'fixture.ts'),
+    languageId: 'typescript', projectRoot: tmpdir(),
+  }, 'textDocument/hover', {});
+  await Promise.all([manager.close(), manager.close()]);
+  assert.deepEqual(calls, ['initialize', 'initialized', 'textDocument/hover', 'shutdown', 'exit', 'dispose']);
+});
+
+test('lsp_document_symbols returns normalized symbols when server is available', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -112,6 +127,7 @@ test('lsp_document_symbols returns normalized symbols when server is available',
     ]);
 
     const tools = createLspTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       sandbox,
       createJsonRpcClient: createMockClientFactory(responses),
@@ -137,7 +153,7 @@ test('lsp_document_symbols returns normalized symbols when server is available',
   }
 });
 
-test('lsp_go_to_definition returns normalized locations', async () => {
+test('lsp_go_to_definition returns normalized locations', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -169,6 +185,7 @@ test('lsp_go_to_definition returns normalized locations', async () => {
     });
 
     const tools = createLspTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       sandbox,
       createJsonRpcClient: createMockClientFactory(responses),
@@ -191,7 +208,7 @@ test('lsp_go_to_definition returns normalized locations', async () => {
   }
 });
 
-test('lsp_find_references returns normalized references', async () => {
+test('lsp_find_references returns normalized references', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -226,6 +243,7 @@ test('lsp_find_references returns normalized references', async () => {
     });
 
     const tools = createLspTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       sandbox,
       createJsonRpcClient: createMockClientFactory(responses),
@@ -245,7 +263,7 @@ test('lsp_find_references returns normalized references', async () => {
   }
 });
 
-test('lsp_hover returns hover contents', async () => {
+test('lsp_hover returns hover contents', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -266,6 +284,7 @@ test('lsp_hover returns hover contents', async () => {
     });
 
     const tools = createLspTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       sandbox,
       createJsonRpcClient: createMockClientFactory(responses),
@@ -285,7 +304,7 @@ test('lsp_hover returns hover contents', async () => {
   }
 });
 
-test('lsp_prepare_rename returns range', async () => {
+test('lsp_prepare_rename returns range', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -306,6 +325,7 @@ test('lsp_prepare_rename returns range', async () => {
     });
 
     const tools = createLspTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       sandbox,
       createJsonRpcClient: createMockClientFactory(responses),
@@ -326,7 +346,7 @@ test('lsp_prepare_rename returns range', async () => {
   }
 });
 
-test('lsp_workspace_symbol searches workspace symbols', async () => {
+test('lsp_workspace_symbol searches workspace symbols', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
@@ -351,6 +371,7 @@ test('lsp_workspace_symbol searches workspace symbols', async () => {
     });
 
     const tools = createLspTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       createJsonRpcClient: createMockClientFactory(responses),
     });
@@ -370,14 +391,14 @@ test('lsp_workspace_symbol searches workspace symbols', async () => {
   }
 });
 
-test('tool reports lsp unavailable for unsupported file extension', async () => {
+test('tool reports lsp unavailable for unsupported file extension', async (t) => {
   const workspaceRoot = createTempWorkspace();
   try {
     const projectPath = join(workspaceRoot, 'projects', 'test-app');
     mkdirSync(projectPath, { recursive: true });
     writeFileSync(join(projectPath, 'README.md'), '# Hello');
 
-    const tools = createLspTools({ workspaceRoot });
+    const tools = createLspTools({ workspaceRoot, registerLspCleanup: close => t.after(close) });
 
     const docSymbolsTool = getTool(tools, 'lsp_document_symbols');
     const raw = await runTool(docSymbolsTool, { path: 'projects/test-app/README.md' });
@@ -397,7 +418,7 @@ test('tool reports lsp unavailable for unsupported file extension', async () => 
   }
 });
 
-test('wrapper tool returns empty when no symbol exists anywhere', async () => {
+test('wrapper tool returns empty when no symbol exists anywhere', async (t) => {
   // Fixture with NO mention of the symbol anywhere. typescript-language-
   // server finds zero hits, the wrapper's tryLspSymbolLookup returns null,
   // and the AST parser also finds zero hits.
@@ -410,6 +431,7 @@ test('wrapper tool returns empty when no symbol exists anywhere', async () => {
 
     const { createCodingCodeIntelligenceTools } = await import('../engine/workers/coding-worker/tools/code-intelligence/index.js');
     const tools = createCodingCodeIntelligenceTools({
+      registerLspCleanup: close => t.after(close),
       workspaceRoot,
       targetKind: 'project',
       projectRelativePath: 'projects/test-app',

@@ -3,6 +3,7 @@ import { getOnnxEmbeddingDimensions } from '../../engine/embeddings/index.js';
 import type { VectorStore, VectorRecord } from '../../engine/rag/vector/index.js';
 
 export interface AddKnowledgeInput {
+  projectId?: string;
   title: string;
   content: string;
   source?: string;
@@ -14,6 +15,7 @@ export interface AddKnowledgeInput {
 }
 
 export interface KnowledgeRecord {
+  projectId?: string;
   id: string;
   title: string;
   content: string;
@@ -34,6 +36,7 @@ export interface KnowledgeStore {
 }
 
 export interface ListKnowledgeFilters {
+  projectId?: string;
   actorId?: string;
   conversationId?: string;
   tags?: string[];
@@ -85,6 +88,7 @@ export class LanceDbKnowledgeStore implements KnowledgeStore {
       vector,
       actor_id: record.actorId ?? '',
       conversation_id: record.conversationId ?? '',
+      project_id: record.projectId ?? '',
       metadata,
       updated_at: record.updatedAt,
     };
@@ -99,7 +103,7 @@ export class LanceDbKnowledgeStore implements KnowledgeStore {
       return [];
     }
 
-    const queryFilters: Record<string, unknown> = {};
+    const queryFilters: Record<string, unknown> = { project_id: filters.projectId ?? '' };
     if (filters.actorId) {
       queryFilters.actor_id = filters.actorId;
     }
@@ -129,7 +133,8 @@ export class LanceDbKnowledgeStore implements KnowledgeStore {
 function createKnowledgeRecord(input: AddKnowledgeInput): KnowledgeRecord {
   const now = new Date().toISOString();
   return {
-    id: createKnowledgeId(input.title, input.content, now),
+    id: createKnowledgeId(input.title, input.content, now, input.projectId),
+    ...(input.projectId ? { projectId: input.projectId } : {}),
     title: input.title.trim(),
     content: input.content.trim(),
     source: input.source ?? 'agent',
@@ -143,9 +148,9 @@ function createKnowledgeRecord(input: AddKnowledgeInput): KnowledgeRecord {
   };
 }
 
-function createKnowledgeId(title: string, content: string, timestamp: string): string {
+function createKnowledgeId(title: string, content: string, timestamp: string, projectId = ''): string {
   const encoder = new TextEncoder();
-  const data = encoder.encode(`${title}\0${content}\0${timestamp}`);
+  const data = encoder.encode(`${projectId}\0${title}\0${content}\0${timestamp}`);
   let hash = 0;
 
   for (let index = 0; index < data.length; index += 1) {

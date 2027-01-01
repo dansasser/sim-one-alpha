@@ -24,7 +24,7 @@ function assertResolvedFromBundledBin(command: LanguageServerCommand, name: stri
   );
 }
 
-test('lsp_document_symbols with real typescript-language-server', async () => {
+test('lsp_document_symbols with real typescript-language-server', async (t) => {
   const projectPath = join(fixturesRoot, 'repos/lsp-ts');
   const projectSlug = 'lsp-ts';
   const registry = new LspLanguageServerRegistry();
@@ -41,6 +41,7 @@ test('lsp_document_symbols with real typescript-language-server', async () => {
   });
 
   const tools = createLspTools({
+    registerLspCleanup: close => t.after(close),
     workspaceRoot,
     sandbox,
     idleShutdownMs: 5_000,
@@ -62,7 +63,7 @@ test('lsp_document_symbols with real typescript-language-server', async () => {
   assert.ok(output.result.symbols.some((s) => s.name === 'add' && s.kind === 12));
 });
 
-test('lsp_go_to_definition with real typescript-language-server', async () => {
+test('lsp_go_to_definition with real typescript-language-server', async (t) => {
   const projectPath = join(fixturesRoot, 'repos/lsp-ts');
   const projectSlug = 'lsp-ts';
   const registry = new LspLanguageServerRegistry();
@@ -78,6 +79,7 @@ test('lsp_go_to_definition with real typescript-language-server', async () => {
   });
 
   const tools = createLspTools({
+    registerLspCleanup: close => t.after(close),
     workspaceRoot,
     sandbox,
     idleShutdownMs: 5_000,
@@ -104,7 +106,7 @@ test('lsp_go_to_definition with real typescript-language-server', async () => {
   );
 });
 
-test('lsp_document_symbols with real pyright-langserver', async () => {
+test('lsp_document_symbols with real pyright-langserver', async (t) => {
   const projectPath = join(fixturesRoot, 'repos/lsp-py');
   const projectSlug = 'lsp-py';
   const registry = new LspLanguageServerRegistry();
@@ -121,6 +123,7 @@ test('lsp_document_symbols with real pyright-langserver', async () => {
   });
 
   const tools = createLspTools({
+    registerLspCleanup: close => t.after(close),
     workspaceRoot,
     sandbox,
     idleShutdownMs: 5_000,
@@ -142,7 +145,7 @@ test('lsp_document_symbols with real pyright-langserver', async () => {
   assert.ok(output.result.symbols.some((s) => s.name === 'greet'));
 });
 
-test('lsp_hover with real pyright-langserver', async () => {
+test('lsp_hover with real pyright-langserver', async (t) => {
   const projectPath = join(fixturesRoot, 'repos/lsp-py');
   const projectSlug = 'lsp-py';
   const registry = new LspLanguageServerRegistry();
@@ -158,6 +161,7 @@ test('lsp_hover with real pyright-langserver', async () => {
   });
 
   const tools = createLspTools({
+    registerLspCleanup: close => t.after(close),
     workspaceRoot,
     sandbox,
     idleShutdownMs: 5_000,

@@ -5,7 +5,7 @@ import type {
 import type { CodingTaskRunStatus } from '../session/task-run-store.js';
 import type {
   GoalCheckRun,
-  GoalLoopPhase,
+  CodingGoalLoopPhase,
   GoalTaskGraph,
   GoalTaskNodeStatus,
 } from '../../../../core/schemas/goal-graph.js';
@@ -26,10 +26,12 @@ const NODE_STATUS_TO_PLAN_ITEM_STATUS: Record<GoalTaskNodeStatus, CodingPlanItem
   failed: 'blocked',
 };
 
-const PHASE_TO_TASK_RUN_STATUS: Record<GoalLoopPhase, CodingTaskRunStatus> = {
+const PHASE_TO_TASK_RUN_STATUS: Record<CodingGoalLoopPhase, CodingTaskRunStatus> = {
   working: 'implementing',
   done: 'completed',
   stuck: 'blocked',
+  cloned: 'cloned',
+  inspected: 'completed',
 };
 
 const CHECK_OUTPUT_SUMMARY_LIMIT = 500;
@@ -53,7 +55,7 @@ export function goalCheckRunToVerificationEvidence(run: GoalCheckRun): CodingVer
   }));
 }
 
-export function goalLoopPhaseToTaskRunStatus(phase: GoalLoopPhase): CodingTaskRunStatus {
+export function goalLoopPhaseToTaskRunStatus(phase: CodingGoalLoopPhase): CodingTaskRunStatus {
   return PHASE_TO_TASK_RUN_STATUS[phase];
 }
 

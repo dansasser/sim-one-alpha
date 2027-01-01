@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 /**
  * Admin HTTP route tests for schedules (plan §17).
  *
@@ -21,7 +23,7 @@ import { requireApiSecret } from '../api/middleware/api-secret.js';
 import { registerSchedulesRoutes } from '../api/routes/schedules.js';
 
 function tempDbPath(): string {
-  return `/tmp/sim-one-schedules-routes-${Date.now()}-${Math.floor(Math.random() * 1e6)}.sqlite`;
+  return join(tmpdir(), `sim-one-schedules-routes-${Date.now()}-${Math.floor(Math.random() * 1e6)}.sqlite`);
 }
 
 async function withApiSecret(secret: string | undefined, fn: () => Promise<void>): Promise<void> {

@@ -9,7 +9,9 @@ import type {
 } from './session-database.js';
 import {
   agentConversationUrl,
+  readCodingOutcome,
   readMessageText,
+  responseModelCard,
   type FlueConversationMessage,
   type FlueConversationPart,
   type FlueConversationSnapshot,
@@ -22,6 +24,7 @@ export interface ChatTranscriptPrompt {
   text: string;
   receivedAt: string;
   visibility: 'user' | 'internal';
+  continuation?: true;
 }
 
 export interface ChatTranscriptActivity {
@@ -40,6 +43,7 @@ export interface ChatTranscriptAssistantMessage {
   id: string;
   text: string;
   completedAt: string;
+  model?: string;
 }
 
 export interface ChatTranscriptExchange {
@@ -191,6 +195,7 @@ function buildTranscriptEntries(
     generations.map((generation) => generation.compactionSubmissionId).filter(isString),
   );
   const assistantBySubmission = new Map<string, FlueConversationMessage>();
+  const codingOutcomes = new Map<string, string>();
   const settlementBySubmission = new Map<string, FlueConversationSnapshot['settlements'][number]>();
   const assistantSequence = new Map<string, number>();
   let sequence = 0;
@@ -209,6 +214,8 @@ function buildTranscriptEntries(
         continue;
       }
       assistantBySubmission.set(message.submissionId, message);
+      const outcome = readCodingOutcome(message);
+      if (outcome) codingOutcomes.set(message.submissionId, outcome);
       assistantSequence.set(message.submissionId, sequence++);
     }
   }
@@ -238,6 +245,8 @@ function buildTranscriptEntries(
         prompt: publicPrompt,
         assistant,
         settlement,
+        codingOutcome: codingOutcomes.get(answerSubmissionId ?? submissionId),
+        admissionFailed: prompt.admissionFailed,
       }),
     });
   }
@@ -263,6 +272,7 @@ function buildTranscriptEntries(
       exchange: createExchange({
         submissionId,
         assistant,
+        codingOutcome: codingOutcomes.get(submissionId),
         settlement: settlementBySubmission.get(submissionId),
       }),
     });
@@ -302,17 +312,20 @@ function buildTranscriptEntries(
 }
 
 function createExchange(input: {
+  codingOutcome?: string;
+  admissionFailed?: boolean;
   submissionId: string;
   prompt?: ChatTranscriptPrompt;
   assistant?: FlueConversationMessage;
   settlement?: FlueConversationSnapshot['settlements'][number];
 }): ChatTranscriptExchange {
   const activities = input.assistant ? projectActivities(input.assistant) : [];
-  const text = input.assistant ? readMessageText(input.assistant) : '';
+  const model = responseModelCard(input.assistant)?.displayName;
+  const text = input.codingOutcome ?? (input.assistant ? readMessageText(input.assistant) : '');
   const assistantCompleted = input.assistant?.parts.some(
     (part) => part.type === 'text' && part.state === 'done' && part.text.length > 0,
   ) ?? false;
-  const status = input.settlement?.outcome === 'failed' || input.settlement?.outcome === 'aborted'
+  const status = input.admissionFailed || input.settlement?.outcome === 'failed' || input.settlement?.outcome === 'aborted'
     ? 'failed'
     : input.settlement?.outcome === 'completed' || assistantCompleted
       ? 'completed'
@@ -338,6 +351,7 @@ function createExchange(input: {
             id: input.assistant.id,
             text,
             completedAt: '',
+            ...(model ? { model } : {}),
           },
         }
       : {}),
@@ -404,6 +418,9 @@ function toPublicTranscriptPrompt(
   if (internal) {
     return undefined;
   }
+  if (prompt.approvalContinuation) return {
+    id: prompt.event.id, text: '', receivedAt: prompt.event.receivedAt, visibility: 'internal', continuation: true,
+  };
   return {
     id: prompt.event.id,
     text: prompt.event.text,

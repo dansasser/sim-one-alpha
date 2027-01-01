@@ -14,6 +14,10 @@ interface Attempt {
 const attempts = new AsyncLocalStorage<Attempt>();
 const workers = new AsyncLocalStorage<string>();
 
+export function workerConversationIdentity(instanceId: string | undefined, conversationId: string): string {
+  return createHash('sha256').update(JSON.stringify([instanceId, conversationId])).digest('hex');
+}
+
 // A Flue submission wraps the root prompt and any child prompts. The
 // selection lasts only for this attempt. A resumed attempt may use another
 // provider without changing the durable conversation or the task identity.
@@ -29,9 +33,7 @@ export const scopeExecution: FlueExecutionInterceptor = (operation, ctx, next) =
   if (operation.type === 'tool' && ctx.conversationId) {
     // Flue restores the same child conversation for a reattached task.
     // A separate child with identical instructions has a different ID.
-    const id = createHash('sha256').update(JSON.stringify([
-      ctx.instanceId, ctx.conversationId,
-    ])).digest('hex');
+    const id = workerConversationIdentity(ctx.instanceId, ctx.conversationId);
     return workers.run(id, next);
   }
   return next();

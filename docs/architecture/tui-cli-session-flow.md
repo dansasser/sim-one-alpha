@@ -108,7 +108,10 @@ sim-one
   -> spawn the Ratatui binary with inherited stdio
 
 sim-one --ink
-  -> launch the legacy Ink fallback path
+  -> launch the legacy Ink fallback with the same product session gateway
+
+sim-one models list [--all] | models select <key> [--backup <key> | --clear-backup]
+  -> inspect or change the owner's model selection without launching the TUI
 
 sim-one skill|tool|worker|mcp ...
   -> run capability management commands
@@ -116,6 +119,26 @@ sim-one skill|tool|worker|mcp ...
 ```
 
 The wrapper is intentionally thin. The Rust TUI owns interactive terminal behavior and gateway lifecycle. The TypeScript CLI owns product command routing and capability subcommands.
+
+### Legacy Ink session behavior
+
+The hidden `--ink` option keeps the older interface. Its chat requests use
+the gateway's TUI identity, session catalog and chat events. Starting without
+`--session` creates a new conversation. To continue a conversation from the
+primary terminal, supply its session ID. Standard gateway rules for missing,
+ambiguous and out-of-scope selectors still apply.
+
+The gateway owns admission and routes the normalized prompt to Flue with
+the session's protocol context. The client reads the public transcript for
+the selected session. Direct SDK messages from older builds did not create
+these product records. A legacy instance name alone cannot establish ownership
+of a product conversation or recover those messages.
+
+On resume, Ink shows the latest page of up to 50 exchanges. It displays
+public prompts and completed root replies. It waits for the submitted
+turn to finish and blocks another send while waiting. If the connection
+breaks, inspect the session before sending the prompt again. The primary
+terminal retains its greeting, live stream and history controls.
 
 ## Gateway Startup And Runtime Root
 
@@ -125,9 +148,10 @@ The Ratatui launcher checks gateway health before starting anything:
 Ratatui binary starts
 -> if --base-url is provided, use that loopback HTTP gateway or local tunnel
 -> otherwise resolve port from CLI/config/default
--> probe /health
--> if healthy, connect without spawning a server
--> if unhealthy, resolve packaged server.mjs
+-> probe /health without credentials
+-> attach only to a compatible gateway for this runtime root
+-> stop on an occupied port with an incompatible response
+-> if no listener is present, resolve packaged server.mjs
 -> start Node with PORT and GOROMBO_RUNTIME_ROOT
 -> wait for /health
 -> enter terminal UI
@@ -142,6 +166,16 @@ therefore stay with the product when the tree is moved or the command is
 launched from another directory. The server resolves its external Node
 packages from the moved `sim-one-alpha/node_modules/` tree rather than a source
 checkout.
+
+Automatic discovery in both local launchers uses a loopback-only probe. A
+healthy gateway identifies its protocol and a random process instance in a
+response header. Each launcher compares that identifier with the record in
+the selected runtime's `db` directory for that port. The canonical runtime
+path stays in the local record, so a copied installation cannot attach to its
+source by mistake. Ordinary health requests still return only `{ "ok": true }`.
+This check detects local configuration mistakes. API credentials and session
+grants continue to govern access. An explicitly supplied `--base-url` still
+selects its own endpoint.
 
 The launcher only stops a server child that it started. It does not stop a gateway that was already running.
 

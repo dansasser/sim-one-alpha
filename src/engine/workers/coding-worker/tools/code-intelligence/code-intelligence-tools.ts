@@ -32,11 +32,12 @@ import {
   type SymbolIndex,
   type SymbolLocation,
 } from '../../../../../engine/workers/coding-worker/tools/code-intelligence/symbol-index.js';
-import { createLspTools } from '../../../../../engine/workers/coding-worker/tools/code-intelligence/lsp/lsp-tools.js';
+import { createLspTools, type LspToolsOptions } from '../../../../../engine/workers/coding-worker/tools/code-intelligence/lsp/lsp-tools.js';
 import type { LspToolResult } from '../../../../../engine/workers/coding-worker/tools/code-intelligence/lsp/lsp-types.js';
 import { runToolForText } from '../../../../../engine/tools/direct-tool-runner.js';
 
 export interface CodingCodeIntelligenceToolsOptions extends CodingWorkspaceTargetInput {
+  registerLspCleanup?: LspToolsOptions['registerLspCleanup'];
   env?: Record<string, string | undefined>;
   sandbox?: CodingSandboxRuntime;
   reporter?: CodingProgressReporter;
@@ -90,6 +91,7 @@ export function createCodingCodeIntelligenceTools(
       lspToolsPromise = (async () => {
         const sandbox = await getSandbox();
         return createLspTools({
+          registerLspCleanup: options.registerLspCleanup,
           workspaceRoot: options.workspaceRoot ?? resolveRuntimePath('workspace'),
           sandbox,
           reporter: options.reporter,

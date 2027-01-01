@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import test from 'node:test';
@@ -197,7 +199,7 @@ function createFixture(
   timeoutMs = 1_000,
   options: { retryDelayMs?: number } = {},
 ) {
-  const path = `/tmp/sim-one-schedule-${Date.now()}-${Math.random()}.sqlite`;
+  const path = join(tmpdir(), `sim-one-schedule-${Date.now()}-${Math.random()}.sqlite`);
   const store = new ScheduleStore(path);
   const manager = new ScheduleManager({
     store,

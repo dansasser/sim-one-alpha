@@ -12,6 +12,7 @@ export interface VectorRecord {
   vector: number[];
   actor_id?: string;
   conversation_id?: string;
+  project_id?: string;
   session_name?: string;
   thread_id?: string;
   metadata: Record<string, unknown>;
@@ -64,8 +65,20 @@ export class LanceDbVectorStore implements VectorStore {
     }
 
     const ids = records.map((record) => record.id).filter(Boolean);
-    const arrowRecords = makeArrowTable(records as unknown as Record<string, unknown>[]);
-    const table = await this.openOrCreateTable(collection, records);
+    const rows = records as unknown as Record<string, unknown>[];
+    // An empty list has no element type for Arrow to infer. Derive the same
+    // list<string> schema as a tagged record, then encode only the real rows.
+    const emptyTags = (r: VectorRecord) => Array.isArray(r.metadata.tags) && r.metadata.tags.length === 0;
+    const schema = collection === 'knowledge_base' && records.some(emptyTags)
+      ? makeArrowTable(records.map(r => ({
+          ...r, metadata: emptyTags(r) ? { ...r.metadata, tags: [''] } : r.metadata,
+        }))).schema
+      : undefined;
+    const arrowRecords = makeArrowTable(rows, { schema });
+    const table = await this.openOrCreateTable(collection, arrowRecords);
+    if (collection === 'knowledge_base' && records.some(r => r.project_id !== undefined)) {
+      await this.ensureKnowledgeProject(table);
+    }
 
     if (ids.length > 0) {
       await table.delete(createIdFilter(ids));
@@ -81,6 +94,9 @@ export class LanceDbVectorStore implements VectorStore {
       return [];
     }
 
+    if (collection === 'knowledge_base' && options.filters?.project_id !== undefined) {
+      await this.ensureKnowledgeProject(table);
+    }
     const builder = table.query().nearestTo(query);
     if (options.limit) {
       builder.limit(Math.max(1, Math.floor(options.limit)));
@@ -101,6 +117,9 @@ export class LanceDbVectorStore implements VectorStore {
       return [];
     }
 
+    if (collection === 'knowledge_base' && options.filters?.project_id !== undefined) {
+      await this.ensureKnowledgeProject(table);
+    }
     await this.ensureKeywordIndex(collection, table);
 
     const builder = table.query().fullTextSearch(query, { columns: ['content'] });
@@ -130,6 +149,17 @@ export class LanceDbVectorStore implements VectorStore {
     await table.delete(createIdFilter(ids));
   }
 
+  private async ensureKnowledgeProject(table: NonNullable<Awaited<ReturnType<typeof this.openTable>>>) {
+    if ((await table.schema()).fields.some(field => field.name === 'project_id')) return;
+    // An older database may first be opened by a reader. Keep old rows
+    // unassigned rather than attributing them to whichever project opened it.
+    try {
+      await table.addColumns([{ name: 'project_id', valueSql: "CAST('' AS STRING)" }]);
+    } catch (error) {
+      if (!(await table.schema()).fields.some(field => field.name === 'project_id')) throw error;
+    }
+  }
+
   private async getConnection() {
     if (!this.connection) {
       mkdirSync(dirname(this.resolvedPath), { recursive: true });
@@ -150,7 +180,7 @@ export class LanceDbVectorStore implements VectorStore {
     return db.openTable(collection);
   }
 
-  private async openOrCreateTable(collection: string, sampleRecords: VectorRecord[]) {
+  private async openOrCreateTable(collection: string, sampleRecords: ReturnType<typeof makeArrowTable>) {
     const db = await this.getConnection();
     const names = await db.tableNames();
     if (names.includes(collection)) {
@@ -160,10 +190,7 @@ export class LanceDbVectorStore implements VectorStore {
     }
 
     try {
-      const table = await db.createTable(
-        collection,
-        makeArrowTable(sampleRecords as unknown as Record<string, unknown>[]),
-      );
+      const table = await db.createTable(collection, sampleRecords);
       await this.ensureKeywordIndex(collection, table);
       return table;
     } catch (error) {

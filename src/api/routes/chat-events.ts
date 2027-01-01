@@ -1,3 +1,4 @@
+import { registerDesktopRoutes, makeTurn, receiptState } from './desktop.js';
 import type { Hono } from 'hono';
 import type { DispatchReceipt } from '@flue/runtime';
 import {
@@ -9,7 +10,7 @@ import {
 import { normalizeWebApiMessage, type WebApiMessageInput } from '../../api/connectors/web-api.js';
 import { goromboPersistenceRuntime } from '../../db.js';
 import { requireApiSecret, runtimeEnvForRequest } from '../../api/middleware/api-secret.js';
-import { configureRuntimeModels } from '../../core/models/index.js';
+import { configureRuntimeModels, createModelRegistry } from '../../core/models/index.js';
 import {
   dispatchOrchestratorMessage,
   type OrchestratorDispatcher,
@@ -32,6 +33,7 @@ import { createChatPrompt } from '../../api/routes/chat-prompt.js';
 import { runWithTrustedMessageEvent } from '../../api/ingress/trusted-event-context.js';
 import {
   agentConversationUrl,
+  responseModelCard,
   type FlueConversationSnapshot,
 } from '../../engine/session/flue-conversation.js';
 import { loadFlueConversationSnapshot } from '../../engine/session/flue-conversation-loader.js';
@@ -52,6 +54,10 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
       (path, init, env) => app.request(path, init, env),
       input,
     ));
+
+  const db = goromboPersistenceRuntime.sessionDatabase;
+  const { stopping, checkWaiting } = registerDesktopRoutes(app, (event, sessionResolution, runtimeEnv, headers, accepted) =>
+    runTurn(event, sessionResolution, runtimeEnv, headers, accepted), loadConversationSnapshot);
 
   app.post('/api/chat/events', requireApiSecret, async (c) => {
     const headers = new Headers(c.req.raw.headers);
@@ -136,11 +142,25 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
       throw error;
     }
 
-    goromboPersistenceRuntime.sessionDatabase.recordNormalizedMessageEvent({
+    const remember = () => goromboPersistenceRuntime.sessionDatabase.recordNormalizedMessageEvent({
       event,
       sessionId: sessionResolution.sessionId,
       deliveryKind: slashCommand ? 'session-command' : 'direct-agent',
     });
+    const tracked = event.connector === 'tui' && (!slashCommand || slashCommand.name === 'compact');
+    if (tracked) {
+      if (stopping.has(sessionResolution.sessionId)) return c.json({ error: 'Session stopping.' }, 409);
+      const env = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
+      let admittedModel: string;
+      try {
+        admittedModel = createModelRegistry(env).selectedModelCard.displayName;
+      } catch {
+        return c.json({ error: 'Choose a valid chat card in gorombo.config.json before sending a turn.' }, 503);
+      }
+      const turn = makeTurn(event, sessionResolution.sessionId, event.id, 'terminal', admittedModel);
+      const result = db.turns.reserve(turn, remember);
+      if (typeof result === 'string') return c.json({ error: 'Session busy.' }, 409);
+    } else remember();
 
     if (slashCommand?.name === 'new') {
       return c.json(createCommandResponse({
@@ -202,27 +222,49 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
 
     if (slashCommand?.name === 'compact') {
       const runtimeEnv = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
-      const compacted = await runWithTrustedMessageEvent(event, () => compactDurableChatSession({
-        sessionResolution,
-        command: slashCommand,
-        env: runtimeEnv,
-        eventId: event.id,
-        headers,
-        dispatchOrchestrator,
-        loadConversationSnapshot,
-      }));
+      try {
+        const compacted = await runWithTrustedMessageEvent(event, () => compactDurableChatSession({
+          sessionResolution,
+          command: slashCommand,
+          env: runtimeEnv,
+          eventId: event.id,
+          headers,
+          dispatchOrchestrator,
+          loadConversationSnapshot,
+        }));
 
-      return c.json(createCommandResponse({
-        eventId: event.id,
-        sessionResolution,
-        command: slashCommand,
-        text: `Compacted session ${sessionResolution.sessionId}.`,
-        contextBudget: compacted.contextBudget,
-        stream: compacted.stream,
-      }));
+        if (tracked) db.turns.transition(event.id, 'completed');
+        return c.json(createCommandResponse({
+          eventId: event.id,
+          sessionResolution,
+          command: slashCommand,
+          text: `Compacted session ${sessionResolution.sessionId}.`,
+          contextBudget: compacted.contextBudget,
+          stream: compacted.stream,
+        }));
+      } catch (error) {
+        if (tracked) db.turns.transition(event.id, receiptState(error));
+        throw error;
+      }
     }
 
     const runtimeEnv = runtimeEnvForRequest(c.env as Record<string, unknown> | undefined);
+    try {
+      const value = await runTurn(event, sessionResolution, runtimeEnv, headers);
+      if (tracked) db.turns.transition(event.id, value.result.text.trim() ? 'completed' : 'failed');
+      return c.json(value);
+    } catch (error) {
+      if (tracked) db.turns.transition(event.id, receiptState(error));
+      throw error;
+    } finally {
+      if (tracked) checkWaiting(runtimeEnv, sessionResolution.sessionId);
+    }
+  });
+
+  async function runTurn(
+    event: ReturnType<typeof normalizeWebApiMessage>, sessionResolution: ChatSessionResolution,
+    runtimeEnv: Record<string, unknown>, headers: Headers, accepted?: () => void,
+  ) {
     const generation = goromboPersistenceRuntime.sessionDatabase.ensureRuntimeGeneration(
       sessionResolution.sessionId,
     );
@@ -236,14 +278,15 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
         generation.instanceId,
         receipt,
       );
-      goromboPersistenceRuntime.sessionDatabase.recordNormalizedMessageEvent({
+      db.turns.accept(event.id, receipt.submissionId, () => db.recordNormalizedMessageEvent({
         event,
         sessionId: sessionResolution.sessionId,
         deliveryKind: 'direct-agent',
         deliveryId: receipt.submissionId,
         delivery: admittedDelivery,
         acceptedAt: receipt.acceptedAt,
-      });
+      }));
+      accepted?.();
       persistedSubmissionId = receipt.submissionId;
     };
     const dispatchResult = await runWithTrustedMessageEvent(event, () => dispatchOrchestrator({
@@ -266,6 +309,7 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
     );
     const contextProjection = await createContextUsageProjection({
       sessionId: sessionResolution.sessionId,
+      submissionId: dispatchResult.receipt.submissionId,
       env: runtimeEnv,
       headers,
       loadConversationSnapshot,
@@ -277,7 +321,7 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
       );
     }
 
-    return c.json({
+    return {
       result: {
         text: dispatchResult.reply.text,
         data: dispatchResult.reply.data,
@@ -307,8 +351,8 @@ export function registerChatEventRoutes(app: Hono, options: ChatEventRouteOption
         created: sessionResolution.created,
       },
       contextUsage: contextProjection.contextUsage,
-    });
-  });
+    };
+  }
 }
 
 function createCommandResponse(input: {
@@ -406,6 +450,7 @@ type ContextUsageProjection =
 
 async function createContextUsageProjection(input: {
   sessionId: string;
+  submissionId: string;
   env: Record<string, unknown>;
   headers: Headers;
   loadConversationSnapshot: NonNullable<ChatEventRouteOptions['loadConversationSnapshot']>;
@@ -427,7 +472,17 @@ async function createContextUsageProjection(input: {
     if (!snapshot) {
       return { contextUsage: unavailableContextUsage() };
     }
-    const modelCard = configureRuntimeModels(input.env).selectedModelCard;
+    const settlement = snapshot.settlements.find(entry => entry.submissionId === input.submissionId);
+    const answerId = settlement?.answeredBySubmissionId ?? input.submissionId;
+    const answer = snapshot.messages.findLast(message => message.submissionId === answerId &&
+      message.role === 'assistant' && message.purpose === 'assistant' && message.display === 'visible');
+    const recorded = responseModelCard(answer);
+    const meta = answer?.metadata?.simOne;
+    if (!recorded && meta && typeof meta === 'object' && 'modelSpecifier' in meta) {
+      return { contextUsage: unavailableContextUsage(), snapshot };
+    }
+    // Older snapshots have no card metadata. Retain their legacy budget calculation.
+    const modelCard = recorded ?? configureRuntimeModels(input.env).selectedModelCard;
     return {
       contextUsage: projectContextUsage(createSessionBudgetReport({
         sessionId: input.sessionId,
@@ -442,7 +497,7 @@ async function createContextUsageProjection(input: {
   }
 }
 
-async function indexConversationSnapshot(
+export async function indexConversationSnapshot(
   sessionId: string,
   snapshot: FlueConversationSnapshot,
 ): Promise<void> {
@@ -516,6 +571,9 @@ async function compactDurableChatSession(input: {
       },
       body: `Create a concise continuation summary for the next runtime generation of this product session. Preserve user decisions, active tasks, constraints, names, paths, and unresolved work. Return only the summary text. Command: ${input.command.raw}`,
     },
+    onAccepted: receipt => goromboPersistenceRuntime.sessionDatabase.turns.accept(
+      input.eventId, receipt.submissionId, () => {},
+    ),
     idempotencyKey: `compact:${input.eventId}`,
     initialData: {
       productSessionId: sessionId,

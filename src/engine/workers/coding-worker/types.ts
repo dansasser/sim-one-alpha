@@ -57,13 +57,13 @@ export type CodingSubagentKind =
   | 'github';
 
 // Goal-graph contracts for the goal-graph coding core (D13-D16).
-export type GoalLoopPhase = import('../../../core/schemas/goal-graph.js').GoalLoopPhase;
+export type GoalLoopPhase = import('../../../core/schemas/goal-graph.js').CodingGoalLoopPhase;
 export type GoalTaskNodeStatus = import('../../../core/schemas/goal-graph.js').GoalTaskNodeStatus;
 export type GoalTaskNode = import('../../../core/schemas/goal-graph.js').GoalTaskNode;
 export type GoalTaskGraph = import('../../../core/schemas/goal-graph.js').GoalTaskGraph;
 export type ProposedGoalTaskNode = import('../../../core/schemas/goal-graph.js').ProposedGoalTaskNode;
 export type ProposedGoalTaskGraph = import('../../../core/schemas/goal-graph.js').ProposedGoalTaskGraph;
-export type GoalLoopState = import('../../../core/schemas/goal-graph.js').GoalLoopState;
+export type GoalLoopState = import('../../../core/schemas/goal-graph.js').CodingGoalLoopState;
 export type GoalCheckResult = import('../../../core/schemas/goal-graph.js').GoalCheckResult;
 export type GoalCheckRun = import('../../../core/schemas/goal-graph.js').GoalCheckRun;
 export type GoalCheckSpec = import('../../../core/schemas/goal-graph.js').GoalCheckSpec;

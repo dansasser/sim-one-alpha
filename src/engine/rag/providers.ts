@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { RagProviderKind, RagQuery, RetrievedContext } from '../../core/types/index.js';
 
 import { OpenAISearchProvider, recordSearchUsage, type SearchUsage } from './openai-search.js';
@@ -111,10 +112,12 @@ export class OllamaWebSearchProvider implements RagProvider {
       links?: unknown;
     };
 
+    const content = readString(body.content) ?? '';
     return {
       title: readString(body.title) ?? url,
       url,
-      content: readString(body.content) ?? '',
+      content,
+      digest: createHash('sha256').update(content).digest('hex'),
       links: Array.isArray(body.links) ? body.links.flatMap((link) => (typeof link === 'string' ? [link] : [])) : [],
       provider: 'ollama',
       retrievedAt: new Date().toISOString(),

@@ -1,6 +1,10 @@
 import { defineTool, type ToolDefinition } from '@flue/runtime';
 import * as v from 'valibot';
 import { join } from 'node:path';
+import { toUSVString } from 'node:util';
+import {
+  authorizeFileEdit, readEditTarget, type BlockedFileEdit, type FileEditAuthority,
+} from './file-edit-approval.js';
 import { evaluateCodingShellCommand } from '../../../../engine/workers/coding-worker/tools/command-policy.js';
 import {
   createFlueLocalCodingSandbox,
@@ -18,7 +22,7 @@ import {
   type CodingWorkspaceTargetInput,
 } from '../../../../engine/workers/coding-worker/repo/workspace-target.js';
 
-export interface CodingRepoToolsOptions extends CodingWorkspaceTargetInput {
+export interface CodingRepoToolsOptions extends CodingWorkspaceTargetInput, FileEditAuthority {
   env?: Record<string, string | undefined>;
   sandbox?: CodingSandboxRuntime;
   reporter?: CodingProgressReporter;
@@ -112,10 +116,14 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
         path: v.string(),
         content: v.string(),
       }),
-      run: async ({ data: args }) => {
+      run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
         const path = requireString(args.path, 'path');
-        await sandbox.writeFile(path, requireString(args.content, 'content'));
+        const content = requireEditText(args.content, 'content');
+        const before = await readEditTarget(sandbox, path);
+        const approval = await authorizeFileEdit(options, sandbox, 'write', [{ path, before, after: content }], null, signal);
+        if (approval.blocked) return toToolJson(approval);
+        await sandbox.writeFile(path, content);
         emitToolProgress(options, {
           action: 'write-file',
           summary: `Wrote ${normalizeRepoRelativePath(sandbox.repoPath, path)}.`,
@@ -141,13 +149,17 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
           }),
         ),
       }),
-      run: async ({ data: args }) => {
+      run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
         const path = requireString(args.path, 'path');
         const edits = readPatchEdits(args.edits);
         const normalizedPath = normalizeRepoRelativePath(sandbox.repoPath, path);
-        const original = await sandbox.readFile(path);
+        const original = await readEditTarget(sandbox, path);
+        if (original === null) throw new Error('Patch target not found.');
         const { content, replacements, appliedEdits } = applyExactTextEdits(original, edits);
+        const approval = await authorizeFileEdit(options, sandbox, 'patch',
+          [{ path, before: original, after: content }], edits, signal);
+        if (approval.blocked) return toToolJson(approval);
         await sandbox.writeFile(path, content);
         emitToolProgress(options, {
           action: 'apply-patch',
@@ -178,13 +190,17 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
         newText: v.string(),
         expectedOccurrences: v.optional(v.number()),
       }),
-      run: async ({ data: args }) => {
+      run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
         const path = requireString(args.path, 'path');
         const normalizedPath = normalizeRepoRelativePath(sandbox.repoPath, path);
         const edit = readExactEdit(args);
-        const original = await sandbox.readFile(path);
+        const original = await readEditTarget(sandbox, path);
+        if (original === null) throw new Error('Edit target not found.');
         const { content, replacements, appliedEdits } = applyExactTextEdits(original, [edit]);
+        const approval = await authorizeFileEdit(options, sandbox, 'exact-edit',
+          [{ path, before: original, after: content }], edit, signal);
+        if (approval.blocked) return toToolJson(approval);
         await sandbox.writeFile(path, content);
         emitToolProgress(options, {
           action: 'apply-exact-edit',
@@ -230,13 +246,14 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
           ),
         ),
       }),
-      run: async ({ data: args }) => {
+      run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
         const writes = readTransactionWrites(args.writes);
         const edits = readTransactionEdits(args.edits);
         const id = readString(args.id) ?? `tx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
         const transaction = createCodingEditTransaction(id, edits, writes);
-        const result = await applyCodingEditTransaction(sandbox, transaction);
+        const result = await applyCodingEditTransaction(sandbox, transaction, options, signal);
+        if ('blocked' in result) return toToolJson(result);
 
         const normalizedPaths = [
           ...writes.map((write) => normalizeRepoRelativePath(sandbox.repoPath, write.path)),
@@ -263,7 +280,7 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
         cwd: v.optional(v.string()),
         timeoutSeconds: v.optional(v.number()),
       }),
-      run: async ({ data: args }) => {
+      run: async ({ data: args, signal }) => {
         const command = requireString(args.command, 'command');
         const policy = evaluateCodingShellCommand(command);
         if (!policy.allowed) {
@@ -276,6 +293,7 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
 
         const sandbox = await getSandbox();
         const result = await sandbox.exec(command, {
+          signal,
           cwd: readString(args.cwd),
           timeoutSeconds: readPositiveInteger(args.timeoutSeconds) ?? 120,
         });
@@ -302,7 +320,7 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
         directoryKind: v.optional(v.string()),
         initializeReadme: v.optional(v.boolean()),
       }),
-      run: async ({ data: args }) => {
+      run: async ({ data: args, signal }) => {
         const sandbox = await getSandbox();
         const directoryKind = readProjectDirectoryKind(args.directoryKind);
         const slugSource = readString(args.slug) ?? requireString(args.name, 'name');
@@ -318,12 +336,18 @@ export function createCodingRepoTools(options: CodingRepoToolsOptions): ToolDefi
           projectRelativePath,
         });
 
-        await sandbox.mkdirWorkspace(target.projectRelativePath, { recursive: true });
         if (args.initializeReadme === true) {
-          await sandbox.writeWorkspaceFile(
-            `${target.projectRelativePath}/README.md`,
-            `# ${projectSlug}\n`,
-          );
+          const path = `${target.projectRelativePath}/README.md`;
+          const after = `# ${projectSlug}\n`;
+          const before = await readEditTarget(sandbox, path, true);
+          const approval = await authorizeFileEdit(options, sandbox, 'initialize-readme',
+            [{ path, before, after, workspace: true }], null, signal);
+          if (approval.blocked) return toToolJson(approval);
+          await sandbox.mkdirWorkspace(target.projectRelativePath, { recursive: true });
+          await approval.check(path);
+          await sandbox.writeWorkspaceFile(path, after);
+        } else {
+          await sandbox.mkdirWorkspace(target.projectRelativePath, { recursive: true });
         }
 
         emitToolProgress(options, {
@@ -560,10 +584,22 @@ export function createCodingEditTransaction(
  * failure. Binary files and missing patch targets are rejected during pre-flight
  * validation before any file is written.
  */
+export function applyCodingEditTransaction(
+  sandbox: CodingSandboxRuntime,
+  transaction: CodingEditTransaction,
+): Promise<CodingEditTransaction>;
+export function applyCodingEditTransaction(
+  sandbox: CodingSandboxRuntime,
+  transaction: CodingEditTransaction,
+  authority: FileEditAuthority,
+  signal?: AbortSignal,
+): Promise<CodingEditTransaction | BlockedFileEdit>;
 export async function applyCodingEditTransaction(
   sandbox: CodingSandboxRuntime,
   transaction: CodingEditTransaction,
-): Promise<CodingEditTransaction> {
+  authority?: FileEditAuthority,
+  signal?: AbortSignal,
+): Promise<CodingEditTransaction | BlockedFileEdit> {
   const tx = deepCloneTransaction(transaction);
   const now = new Date().toISOString();
   tx.updatedAt = now;
@@ -575,6 +611,7 @@ export async function applyCodingEditTransaction(
   const snapshots = new Map<string, string | null>();
   const touchedPaths = new Set<string>();
   const writePaths = new Set<string>();
+  let check: ((path: string, rollback?: boolean) => Promise<void>) | undefined;
 
   try {
     // Pre-flight validation: read originals and validate every edit.
@@ -586,9 +623,8 @@ export async function applyCodingEditTransaction(
       touchedPaths.add(normalizedPath);
       writePaths.add(normalizedPath);
 
-      const fileExists = await sandbox.exists(write.path);
-      if (fileExists) {
-        const original = await sandbox.readFile(write.path);
+      const original = await readEditTarget(sandbox, write.path);
+      if (original !== null) {
         if (isBinaryContent(original)) {
           throw new CodingEditTransactionError(write.path, 'write', 'Cannot overwrite binary file.');
         }
@@ -605,12 +641,10 @@ export async function applyCodingEditTransaction(
       }
       touchedPaths.add(normalizedPath);
 
-      const fileExists = await sandbox.exists(edit.path);
-      if (!fileExists) {
+      const original = await readEditTarget(sandbox, edit.path);
+      if (original === null) {
         throw new CodingEditTransactionError(edit.path, 'patch', 'File does not exist.');
       }
-
-      const original = await sandbox.readFile(edit.path);
       if (isBinaryContent(original)) {
         throw new CodingEditTransactionError(edit.path, 'patch', 'Cannot patch binary file.');
       }
@@ -619,9 +653,25 @@ export async function applyCodingEditTransaction(
       snapshots.set(normalizedPath, original);
     }
 
+    const editsByPath = groupEditsByPath(tx.edits);
+    if (authority) {
+      const changes = tx.writes.map(write => ({
+        path: write.path, before: snapshots.get(normalizeRepoRelativePath(sandbox.repoPath, write.path))!,
+        after: write.content,
+      }));
+      for (const [path, edits] of editsByPath) {
+        const before = snapshots.get(normalizeRepoRelativePath(sandbox.repoPath, path))!;
+        changes.push({ path, before, after: applyExactTextEdits(before, edits).content });
+      }
+      const approval = await authorizeFileEdit(authority, sandbox, 'transaction', changes,
+        { writes: tx.writes, edits: tx.edits }, signal);
+      if (approval.blocked) return approval;
+      check = approval.check;
+    }
     // Apply writes first, then patches.
     for (const write of tx.writes) {
       try {
+        await check?.(write.path);
         await sandbox.writeFile(write.path, write.content);
         tx.results.push({
           path: write.path,
@@ -637,7 +687,6 @@ export async function applyCodingEditTransaction(
       }
     }
 
-    const editsByPath = groupEditsByPath(tx.edits);
     for (const [path, pathEdits] of editsByPath.entries()) {
       try {
         const normalizedPath = normalizeRepoRelativePath(sandbox.repoPath, path);
@@ -648,6 +697,7 @@ export async function applyCodingEditTransaction(
           expectedOccurrences: edit.expectedOccurrences,
         }));
         const { content, appliedEdits } = applyExactTextEdits(original, textEdits);
+        await check?.(path);
         await sandbox.writeFile(path, content);
         for (const appliedEdit of appliedEdits) {
           tx.results.push({
@@ -681,7 +731,7 @@ export async function applyCodingEditTransaction(
           };
 
     tx.failure = failure;
-    tx.results = await rollbackCodingEditTransaction(sandbox, tx, snapshots);
+    tx.results = await rollbackCodingEditTransaction(sandbox, tx, snapshots, check);
     tx.status = 'failed';
   }
 
@@ -696,8 +746,10 @@ export async function rollbackCodingEditTransaction(
   sandbox: CodingSandboxRuntime,
   transaction: CodingEditTransaction,
   snapshots: Map<string, string | null>,
+  check?: (path: string, rollback: boolean) => Promise<void>,
 ): Promise<CodingEditOperationResult[]> {
   const results = transaction.results.map((result) => ({ ...result }));
+  const restored = new Set<string>();
 
   for (const result of results) {
     if (result.status !== 'applied') {
@@ -706,6 +758,11 @@ export async function rollbackCodingEditTransaction(
     const normalizedPath = normalizeRepoRelativePath(sandbox.repoPath, result.path);
     const original = snapshots.get(normalizedPath);
     try {
+      if (restored.has(normalizedPath)) {
+        result.status = 'rolled_back';
+        continue;
+      }
+      await check?.(result.path, true);
       if (original === null) {
         // The file was created by this transaction; remove it to roll back.
         await sandbox.deleteFile(result.path);
@@ -714,6 +771,7 @@ export async function rollbackCodingEditTransaction(
       } else {
         throw new Error('No snapshot available for rollback.');
       }
+      restored.add(normalizedPath);
       result.status = 'rolled_back';
     } catch (rollbackError) {
       result.status = 'failed';
@@ -829,20 +887,26 @@ function readPatchEdits(value: unknown): CodingTextEdit[] {
     if (!edit || typeof edit !== 'object') {
       throw new Error('Patch edit must be an object.');
     }
-    const entry = edit as Record<string, unknown>;
-    return {
-      oldText: requireString(entry.oldText, 'oldText'),
-      newText: requireString(entry.newText, 'newText'),
-      expectedOccurrences: readPositiveInteger(entry.expectedOccurrences),
-    };
+    return readExactEdit(edit as Record<string, unknown>);
   });
 }
 
+function requireEditText(value: unknown, name: string): string {
+  const text = requireString(value, name);
+  if (text !== toUSVString(text)) throw new Error(name + ' must be representable as UTF-8.');
+  return text;
+}
+
 function readExactEdit(args: Record<string, unknown>): CodingTextEdit {
+  const { expectedOccurrences } = args;
+  if (expectedOccurrences !== undefined && (typeof expectedOccurrences !== 'number' ||
+      !Number.isSafeInteger(expectedOccurrences) || expectedOccurrences < 1)) {
+    throw new Error('expectedOccurrences must be a positive safe integer.');
+  }
   return {
-    oldText: requireString(args.oldText, 'oldText'),
-    newText: requireString(args.newText, 'newText'),
-    expectedOccurrences: readPositiveInteger(args.expectedOccurrences),
+    oldText: requireEditText(args.oldText, 'oldText'),
+    newText: requireEditText(args.newText, 'newText'),
+    expectedOccurrences,
   };
 }
 
@@ -861,7 +925,7 @@ function readTransactionWrites(value: unknown): CodingFileWrite[] {
     const entry = write as Record<string, unknown>;
     return {
       path: requireString(entry.path, 'path'),
-      content: requireString(entry.content, 'content'),
+      content: requireEditText(entry.content, 'content'),
     };
   });
 }
@@ -881,9 +945,7 @@ function readTransactionEdits(value: unknown): CodingFileEdit[] {
     const entry = edit as Record<string, unknown>;
     return {
       path: requireString(entry.path, 'path'),
-      oldText: requireString(entry.oldText, 'oldText'),
-      newText: requireString(entry.newText, 'newText'),
-      expectedOccurrences: readPositiveInteger(entry.expectedOccurrences),
+      ...readExactEdit(entry),
     };
   });
 }

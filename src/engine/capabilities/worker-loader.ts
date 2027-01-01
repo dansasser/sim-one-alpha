@@ -4,6 +4,8 @@ import {
 } from '@flue/runtime';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { resolveModelCard } from '../../core/models/catalog.js';
+import { configureRuntimeModels } from '../../core/models/registry.js';
 import { resolveCapabilityPath } from '../../engine/capabilities/capability-loader.js';
 import { dynamicImport } from '../../engine/capabilities/dynamic-import.js';
 import {
@@ -61,9 +63,12 @@ export async function loadUserWorkers(
         files: existingFiles,
       });
 
-      for (const loadedSubagent of loaded) {
-        subagents.push(wrapWithWorkspace(loadedSubagent, workspaceInstructions));
-      }
+      // Register the module as a unit. An invalid second export must not
+      // leave the first one running under a partially accepted configuration.
+      const delegates = loaded.map(subagent => wrapWithWorkspace(
+        subagent, workspaceInstructions, workerModel(record, subagent, env),
+      ));
+      subagents.push(...delegates);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       errors.push({ id: record.id, error: message });
@@ -87,14 +92,43 @@ function collectSubagents(
   return candidates.filter(isSubagentLike);
 }
 
+function workerModel(
+  record: CapabilityRecord,
+  subagent: SubagentDefinition,
+  env: Record<string, unknown>,
+): string | undefined {
+  const keys = [record.config.workerModelCard, record.config.modelCard]
+    .filter((key): key is string => key !== undefined);
+  if (keys.some(key => typeof key !== 'string' || !key.trim())) {
+    throw new Error('A worker model card must be a non-empty card key.');
+  }
+  if (subagent.model !== undefined) {
+    const card = resolveModelCard(subagent.model);
+    if (!card) throw new Error('The worker module requests an unregistered model.');
+    keys.push(card.key);
+  }
+  // Leave the field absent for Flue to inherit on each attempt. Never
+  // resolve the gateway primary at module-load time and pin it forever.
+  if (!keys.length) return undefined;
+  const distinct = new Set(keys.map(key => key.trim()));
+  if (distinct.size !== 1) {
+    throw new Error('Worker model selections disagree. Choose one card or remove the override.');
+  }
+  const { selectedModelCard } = configureRuntimeModels(env, {
+    config: { version: 1, models: { primary: keys[0].trim() } },
+  });
+  return selectedModelCard.specifier;
+}
+
 function wrapWithWorkspace(
   subagent: SubagentDefinition,
   workspaceInstructions: string,
+  model?: string,
 ): SubagentDefinition {
   return defineSubagent({
     name: subagent.name,
     description: subagent.description,
-    ...(subagent.model ? { model: subagent.model } : {}),
+    ...(model ? { model } : {}),
     ...(subagent.thinkingLevel
       ? { thinkingLevel: subagent.thinkingLevel }
       : {}),

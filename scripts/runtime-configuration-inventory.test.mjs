@@ -48,6 +48,9 @@ const classifiedNonOwnerKeys = new Set([
   'SIM_ONE_NODE',
   'SIM_ONE_PRODUCT_PATH',
   'SIM_ONE_SERVER_PATH',
+  // Isolated desktop test paths. Neither is an owner config file entry.
+  'SIM_ONE_OWNER_CONFIG',
+  'SIM_ONE_SOURCE',
   'SIM_ONE_TEST_MODEL_CARD',
   'SIM_ONE_TUI_EXIT_AFTER_STARTUP',
   'SIM_ONE_TUI_PATH',
@@ -56,6 +59,14 @@ const classifiedNonOwnerKeys = new Set([
   'SIM_ONE_TUI_TEST_STARTUP',
   'TELEGRAM_API_BASE',
 ]);
+
+test('the supported owner inventory matches the canonical example in both directions', () => {
+  const inventory = readFileSync(resolve('doc/runtime-configuration-inventory.md'), 'utf8');
+  const section = inventory.split('## Supported User Configuration')[1].split('\n## ')[0];
+  const listed = [...section.matchAll(/`([A-Z][A-Z0-9_]+)`/g)].map(match => match[1]);
+  const keys = Object.keys(parseEnv(readFileSync(resolve('sim-one.config.example'), 'utf8')));
+  assert.deepEqual(listed.sort(), keys.sort());
+});
 
 test('production configuration keys are registered and represented in the canonical example', () => {
   const registered = new Set(

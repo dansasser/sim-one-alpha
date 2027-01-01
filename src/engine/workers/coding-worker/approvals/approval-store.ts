@@ -1,5 +1,5 @@
 ﻿import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { lock } from 'proper-lockfile';
 import type {
   CodingApprovalDecision,
@@ -10,19 +10,29 @@ import type {
 
 export interface CodingApprovalStore {
   getRecord(requestId: string): Promise<CodingApprovalRecord | undefined>;
-  upsertRecord(record: CodingApprovalRecord): Promise<void>;
+  /** One decision per bound operation, including parallel Flue tool batches. */
+  getOrInsertBound(record: CodingApprovalRecord): Promise<CodingApprovalRecord>;
+  upsertRecord(record: CodingApprovalRecord, guard?: (current: CodingApprovalRecord | undefined) => void): Promise<void>;
   listRecords(taskId?: string): Promise<CodingApprovalRecord[]>;
 }
 
 export class InMemoryCodingApprovalStore implements CodingApprovalStore {
   readonly #records = new Map<string, CodingApprovalRecord>();
 
+  async getOrInsertBound(record: CodingApprovalRecord): Promise<CodingApprovalRecord> {
+    const existing = [...this.#records.values()].find(item => item.request.dedupeKey === record.request.dedupeKey);
+    if (existing) return cloneRecord(existing);
+    this.#records.set(record.request.id, cloneRecord(record));
+    return cloneRecord(record);
+  }
+
   async getRecord(requestId: string): Promise<CodingApprovalRecord | undefined> {
     const record = this.#records.get(requestId);
     return record ? cloneRecord(record) : undefined;
   }
 
-  async upsertRecord(record: CodingApprovalRecord): Promise<void> {
+  async upsertRecord(record: CodingApprovalRecord, guard?: (current: CodingApprovalRecord | undefined) => void): Promise<void> {
+    guard?.(this.#records.get(record.request.id));
     this.#records.set(record.request.id, cloneRecord(record));
   }
 
@@ -34,11 +44,29 @@ export class InMemoryCodingApprovalStore implements CodingApprovalStore {
   }
 }
 
+// Worker and ingress services can open the same store independently. Queue
+// local callers before they compete for the cross-process lock or its retries.
+const fileTails = new Map<string, Promise<unknown>>();
+
 export class JsonFileCodingApprovalStore implements CodingApprovalStore {
-  constructor(private readonly filePath: string) {}
+  private readonly filePath: string;
+
+  constructor(filePath: string) {
+    this.filePath = resolve(filePath);
+  }
 
   static atStateRoot(stateRoot: string): JsonFileCodingApprovalStore {
     return new JsonFileCodingApprovalStore(join(stateRoot, 'approvals.json'));
+  }
+
+  async getOrInsertBound(record: CodingApprovalRecord): Promise<CodingApprovalRecord> {
+    return this.#withFileLock(async () => {
+      const records = await this.readRecords();
+      const existing = records.find(item => item.request.dedupeKey === record.request.dedupeKey);
+      if (existing) return existing;
+      await this.writeRecords([...records, record]);
+      return record;
+    });
   }
 
   async getRecord(requestId: string): Promise<CodingApprovalRecord | undefined> {
@@ -48,10 +76,11 @@ export class JsonFileCodingApprovalStore implements CodingApprovalStore {
     });
   }
 
-  async upsertRecord(record: CodingApprovalRecord): Promise<void> {
+  async upsertRecord(record: CodingApprovalRecord, guard?: (current: CodingApprovalRecord | undefined) => void): Promise<void> {
     return this.#withFileLock(async () => {
       const records = await this.readRecords();
       const index = records.findIndex((entry) => entry.request.id === record.request.id);
+      guard?.(records[index]);
       if (index >= 0) {
         records[index] = cloneRecord(record);
       } else {
@@ -70,6 +99,19 @@ export class JsonFileCodingApprovalStore implements CodingApprovalStore {
   }
 
   async #withFileLock<T>(job: () => Promise<T>): Promise<T> {
+    const previous = fileTails.get(this.filePath) ?? Promise.resolve();
+    const next = previous.then(() => this.#withDiskLock(job));
+    // Only the queue recovers from failure. The caller receives the original error.
+    const tail = next.catch(() => undefined);
+    fileTails.set(this.filePath, tail);
+    try {
+      return await next;
+    } finally {
+      if (fileTails.get(this.filePath) === tail) fileTails.delete(this.filePath);
+    }
+  }
+
+  async #withDiskLock<T>(job: () => Promise<T>): Promise<T> {
     await mkdir(dirname(this.filePath), { recursive: true });
     const release = await lock(this.filePath, {
       realpath: false,
@@ -156,6 +198,8 @@ function cloneRecord(record: CodingApprovalRecord): CodingApprovalRecord {
     },
     status: record.status,
     ...(record.decision ? { decision: cloneDecision(record.decision) } : {}),
+    ...(record.fileEditClaimedAt !== undefined ? { fileEditClaimedAt: record.fileEditClaimedAt } : {}),
+    ...(record.execution ? { execution: { ...record.execution } } : {}),
     updatedAt: record.updatedAt,
   };
 }

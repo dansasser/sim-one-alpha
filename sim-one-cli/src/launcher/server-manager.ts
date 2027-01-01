@@ -6,6 +6,9 @@ import {
   resolveRuntimePath,
 } from '../../../src/core/config/runtime-root.js';
 import { runtimeEnvironmentDefinitions } from '../../../src/core/config/runtime-environment.js';
+import {
+  gatewayProbe, gatewayProtocol, matchesGatewayInstance,
+} from '../../../src/core/config/gateway-instance.js';
 
 export interface ServerManagerOptions {
   port?: number;
@@ -27,7 +30,7 @@ export async function ensureServerRunning(options: ServerManagerOptions = {}): P
   const port = options.port ?? readGatewayPort(runtimeRoot) ?? 3000;
   const baseUrl = `http://127.0.0.1:${port}`;
 
-  const healthOk = await checkHealth(baseUrl);
+  const healthOk = await checkHealth(baseUrl, runtimeRoot, port);
   if (healthOk) {
     return { started: false, port, baseUrl };
   }
@@ -42,7 +45,7 @@ export async function ensureServerRunning(options: ServerManagerOptions = {}): P
   serverChild = child;
 
   try {
-    await waitForHealth(baseUrl, child);
+    await waitForHealth(baseUrl, runtimeRoot, port, child);
   } catch (err) {
     await stopServer(child);
     serverChild = undefined;
@@ -140,19 +143,25 @@ function startServer(
   return child;
 }
 
-async function checkHealth(baseUrl: string): Promise<boolean> {
+async function checkHealth(baseUrl: string, root: string, port: number): Promise<boolean> {
+  let resp: Response;
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
-    const resp = await fetch(`${baseUrl}/health`, { signal: controller.signal });
-    clearTimeout(timeout);
-    return resp.ok;
-  } catch {
-    return false;
+    resp = await fetch(`${baseUrl}/health`, {
+      signal: AbortSignal.timeout(5000), redirect: 'manual', headers: { [gatewayProbe]: gatewayProtocol },
+    });
+  } catch (err) {
+    const cause = err instanceof Error ? err.cause as NodeJS.ErrnoException | undefined : undefined;
+    if (cause?.code === 'ECONNREFUSED') return false;
+    throw Error('Could not verify the local SIM-ONE gateway on port ' + port + '.');
   }
+  await resp.body?.cancel();
+  if (resp.status !== 200 || !matchesGatewayInstance(root, port, resp.headers.get(gatewayProbe))) {
+    throw Error('Port ' + port + ' is occupied by an incompatible service or another SIM-ONE runtime.');
+  }
+  return true;
 }
 
-async function waitForHealth(baseUrl: string, child?: ChildProcess): Promise<void> {
+async function waitForHealth(baseUrl: string, root: string, port: number, child?: ChildProcess): Promise<void> {
   const deadline = Date.now() + HEALTH_TIMEOUT_MS;
 
   while (Date.now() < deadline) {
@@ -165,7 +174,7 @@ async function waitForHealth(baseUrl: string, child?: ChildProcess): Promise<voi
         throw new Error(`Server exited unexpectedly with code ${child.exitCode} before becoming healthy.`);
       }
     }
-    if (await checkHealth(baseUrl)) return;
+    if (await checkHealth(baseUrl, root, port)) return;
     await sleep(HEALTH_POLL_INTERVAL_MS);
   }
 

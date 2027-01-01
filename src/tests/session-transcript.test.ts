@@ -32,6 +32,22 @@ test('Flue 2 snapshots project prompts, thinking, tools, final response, and set
   assert.equal(page.stream.nextOffset, '8');
 });
 
+test('replayed responses use their own known model and omit absent or untrusted labels', () => {
+  const values = ['runpod/kimi-k2.6', 'ollama-cloud/minimax-m3', 'unknown/private', undefined];
+  const snapshots = values.map((specifier, index) => {
+    const value = snapshot('session-1', 's-' + index, 'Answer ' + index);
+    if (specifier) value.messages[0].metadata = { simOne: { modelSpecifier: specifier } };
+    return value;
+  });
+  const page = projectSessionTranscript({
+    session: { id: 'session-1' }, snapshots,
+    prompts: values.map((_, index) => prompt('p-' + index, 's-' + index, 'Question ' + index)),
+  });
+  assert.deepEqual(page.exchanges.map(exchange => exchange.assistant?.model),
+    ['Kimi K2.6 on RunPod', 'MiniMax M3 Cloud', undefined, undefined]);
+  assert.ok(!JSON.stringify(page).includes('unknown/private'));
+});
+
 test('Flue 2 task tools resume as named task activity instead of a generic tool', () => {
   const value = snapshot('session-1', 'submission-1', 'Delegated answer');
   value.messages[0]?.parts.splice(2, 0, {

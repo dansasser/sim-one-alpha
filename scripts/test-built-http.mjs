@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -7,30 +8,21 @@ import { createWorkerTrial } from './worker-trial.mjs';
 import { startDeterministicChatProvider } from './deterministic-chat-provider.mjs';
 import { acquireProductArtifactLock } from './product-artifact-lock.mjs';
 
-const runtimeRoot = resolve('.gorombo');
-const serverPath = join(runtimeRoot, 'sim-one-alpha', 'server.mjs');
-
-if (!existsSync(serverPath)) {
+const source = resolve('.gorombo');
+if (!existsSync(join(source, 'sim-one-alpha', 'server.mjs'))) {
   throw new Error('.gorombo/sim-one-alpha/server.mjs does not exist. Run pnpm run build before the built HTTP test.');
 }
 
 const port = await getFreePort();
 const baseUrl = `http://127.0.0.1:${port}`;
-const requestSecret = process.env.GOROMBO_HTTP_TEST_API_SECRET || 'built-http-test-secret';
-const nodeArgs = [serverPath];
-const codingWorkspaceRoot = mkdtempSync(join(runtimeRoot, '.test-built-http-workspace-'));
-const configPath = join(runtimeRoot, 'gorombo.config.json');
-const releaseArtifactLock = await acquireProductArtifactLock();
-let originalConfig;
+const requestSecret = randomUUID();
+const scratch = resolve('.tmp');
+mkdirSync(scratch, { recursive: true });
+const fixture = mkdtempSync(join(scratch, 'built-http-'));
+const runtimeRoot = join(fixture, '.gorombo');
+const codingWorkspaceRoot = join(runtimeRoot, 'state');
 const sessionDatabasePath = join(codingWorkspaceRoot, 'sessions.sqlite');
-const modelEnv = {
-  OLLAMA_API_KEY: process.env.OLLAMA_API_KEY || 'built-http-test-key',
-  CODEX_BRAIN_LOCAL_API_KEY:
-    process.env.CODEX_BRAIN_LOCAL_API_KEY || 'built-http-test-key',
-  CODEX_BRAIN_LOCAL_API_URL:
-    process.env.CODEX_BRAIN_LOCAL_API_URL || 'https://dt1.example.test/v1',
-  RUNPOD_API_KEY: 'built-http-test-key',
-};
+let passed = false;
 
 let stderr = '';
 let stdout = '';
@@ -38,35 +30,41 @@ let child;
 let deterministicChatProvider;
 
 try {
-  originalConfig = readFileSync(configPath, 'utf8');
-  const config = JSON.parse(originalConfig);
-  const previousPrimary = config.models?.primary;
-  config.models = {
-    ...config.models,
-    primary: 'kimi-k2-6-runpod',
-    ...(config.models?.backup === 'kimi-k2-6-runpod' &&
-    previousPrimary &&
-    previousPrimary !== 'kimi-k2-6-runpod'
-      ? { backup: previousPrimary }
-      : {}),
-  };
-  config.storage = {
-    ...(config.storage ?? {}),
-    flueDatabasePath: join(codingWorkspaceRoot, 'flue.sqlite'),
-    sessionDatabasePath,
-    vectorStorePath: join(codingWorkspaceRoot, 'vectors'),
-  };
-  writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
+  // Stage only the built server and its non-secret configuration. A stopped
+  // test must never leave a fixture card or database in the owner's runtime.
+  mkdirSync(codingWorkspaceRoot, { recursive: true });
+  const releaseArtifactLock = await acquireProductArtifactLock();
+  try {
+    cpSync(join(source, 'sim-one-alpha'), join(runtimeRoot, 'sim-one-alpha'), {
+      recursive: true, verbatimSymlinks: true,
+    });
+    const config = JSON.parse(readFileSync(join(source, 'gorombo.config.json'), 'utf8'));
+    config.models = { primary: 'kimi-k2-6-runpod' };
+    config.gateway = { ...config.gateway, port };
+    config.storage = {
+      flueV2DatabasePath: join(codingWorkspaceRoot, 'flue-v2.sqlite'),
+      flueDatabasePath: join(codingWorkspaceRoot, 'flue.sqlite'),
+      sessionDatabasePath,
+      vectorStorePath: join(codingWorkspaceRoot, 'vectors'),
+    };
+    writeFileSync(join(runtimeRoot, 'gorombo.config.json'), JSON.stringify(config, null, 2) + '\n');
+  } finally {
+    await releaseArtifactLock();
+  }
   const project = join(codingWorkspaceRoot, 'project');
   mkdirSync(project);
   const trial = createWorkerTrial(project);
   deterministicChatProvider = await startDeterministicChatProvider({ reply: trial.reply, source: trial.source });
 
-  child = spawn(process.execPath, nodeArgs, {
-    cwd: runtimeRoot,
+  child = spawn(process.execPath, [join(runtimeRoot, 'sim-one-alpha', 'server.mjs')], {
+    cwd: fixture,
+    windowsHide: true,
     env: {
-      ...process.env,
-      ...modelEnv,
+      PATH: process.env.PATH,
+      ...(process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot, USERPROFILE: fixture } : {}),
+      HOME: fixture,
+      HOST: '127.0.0.1',
+      RUNPOD_API_KEY: 'built-http-test-key',
       RUNPOD_CHAT_BASE_URL: deterministicChatProvider.baseUrl,
       OLLAMA_API_KEY: 'built-http-test-key',
       OLLAMA_WEB_SEARCH_BASE_URL: new URL(deterministicChatProvider.baseUrl).origin,
@@ -75,8 +73,8 @@ try {
       API_SECRET: requestSecret,
       GOROMBO_WORKSPACE_ROOT: project,
       GOROMBO_TEST_MODE: '1',
-      TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || 'built-http-test-bot-token',
-      TELEGRAM_WEBHOOK_SECRET_TOKEN: process.env.TELEGRAM_WEBHOOK_SECRET_TOKEN || 'built-http-test-webhook-secret',
+      TELEGRAM_BOT_TOKEN: 'built-http-test-bot-token',
+      TELEGRAM_WEBHOOK_SECRET_TOKEN: 'built-http-test-webhook-secret',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -94,6 +92,18 @@ try {
   await expectJsonStatus(`${baseUrl}/health`, { method: 'GET' }, 200, 'health', (body) => {
     assertJson(body && body.ok === true, 'health did not return { ok: true }');
   });
+  const probe = 'x-sim-one-gateway';
+  const headers = { [probe]: 'sim-one-alpha/1' };
+  for (const denied of [{}, { ...headers, ...externalHeaders }, { ...headers, origin: 'https://example.test' }]) {
+    const status = await fetch(baseUrl + '/health', { headers: denied });
+    assertJson(status.ok && !status.headers.has(probe), 'health disclosed a gateway marker');
+    await status.body?.cancel();
+  }
+  const local = await fetch(baseUrl + '/health', { headers });
+  const marker = JSON.parse(readFileSync(join(runtimeRoot, 'db', '.gateway-' + port + '.json'), 'utf8'));
+  assertJson(local.status === 200 && local.headers.get(probe) === marker.instance &&
+    /^sim-one-alpha\/1 [0-9a-f-]{36}$/.test(marker.instance), 'local gateway instance did not match');
+  await local.body?.cancel();
 
   await expectStatus(
     `${baseUrl}/api/chat/events`,
@@ -495,6 +505,7 @@ try {
     },
   );
 
+  passed = true;
   console.log('Built HTTP integration test passed, including isolated fresh-session lifecycle checks.');
 } finally {
   try {
@@ -502,38 +513,10 @@ try {
       await stopChild(child);
     }
   } finally {
-    if (originalConfig !== undefined) {
-      writeFileSync(configPath, originalConfig);
-    }
-    if (deterministicChatProvider) {
-      await deterministicChatProvider.close();
-    }
-    rmSync(codingWorkspaceRoot, { recursive: true, force: true });
-    await releaseArtifactLock();
+    if (deterministicChatProvider) await deterministicChatProvider.close();
+    if (passed) rmSync(fixture, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    else console.error('Failed HTTP test retained at', fixture);
   }
-}
-
-function parseEnvFile(path) {
-  const values = {};
-  if (!existsSync(path)) {
-    return values;
-  }
-
-  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) {
-      continue;
-    }
-
-    const separator = trimmed.indexOf('=');
-    if (separator === -1) {
-      continue;
-    }
-
-    values[trimmed.slice(0, separator)] = trimmed.slice(separator + 1).replace(/^['"]|['"]$/g, '');
-  }
-
-  return values;
 }
 
 async function getFreePort() {

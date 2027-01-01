@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { OllamaWebSearchProvider, createDefaultWebSearchProvider } from '../engine/rag/providers.js';
+import { createHash } from 'node:crypto';
 
 test('Ollama web search provider normalizes web search results', async () => {
   const requests: Array<{ url: string; init?: RequestInit }> = [];
@@ -94,6 +95,7 @@ test('Ollama web fetch provider returns fetched page content', async () => {
     title: 'Ollama Docs',
     url: 'https://docs.ollama.com',
     content: 'Main docs content',
+    digest: createHash('sha256').update('Main docs content').digest('hex'),
     links: ['https://docs.ollama.com/capabilities/web-search'],
     provider: 'ollama',
     retrievedAt: result.retrievedAt,

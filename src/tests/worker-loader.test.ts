@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { rmSync, mkdirSync, existsSync, cpSync } from 'node:fs';
+import { rmSync, mkdirSync, existsSync, cpSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadUserWorkers } from '../engine/capabilities/worker-loader.js';
 import { createCapabilityStore } from '../engine/capabilities/capability-store.js';
@@ -52,6 +52,7 @@ test('worker-loader: loads worker with workspace files', async () => {
 
   assert.equal(result.subagents.length, 1, 'should load 1 subagent');
   assert.equal(result.subagents[0].name, 'test-worker', 'subagent name should match');
+  assert.equal(result.subagents[0].model, undefined, 'the delegate must inherit the current Flue attempt');
   const instructions = result.subagents[0].agent();
   assert.ok(instructions, 'subagent should have instructions');
   assert.ok(
@@ -59,6 +60,40 @@ test('worker-loader: loads worker with workspace files', async () => {
     `instructions should include workspace content, got: ${instructions.slice(0, 200)}`,
   );
   assert.equal(result.errors.length, 0, 'should have no errors');
+});
+
+test('worker-loader: configured card keys and module specifiers must resolve to one valid chat card', async () => {
+  const load = async (id: string, config: CapabilityRecord['config'], models: (string | undefined)[], keyed = true) => {
+    const folder = resolve(tempCapabilitiesDir, 'workers', id);
+    mkdirSync(resolve(folder, 'workspace'), { recursive: true });
+    writeFileSync(resolve(folder, 'workspace', 'USER.md'), 'Test worker');
+    writeFileSync(resolve(folder, 'index.mjs'), `export default [${models.map((model, i) =>
+      `{name:"fixture-${i}",description:"Test worker",agent:()=>"ok",model:${JSON.stringify(model)}}`
+    ).join(',')}];`);
+    return loadUserWorkers([{ ...makeWorkerRecord(id), config }], {
+      GOROMBO_CAPABILITIES_DIR: tempCapabilitiesDir, ...(keyed ? { RUNPOD_API_KEY: 'fixture' } : {}),
+    });
+  };
+  const key = 'kimi-k2-6-runpod';
+  const specifier = 'runpod/kimi-k2.6';
+  const installed = 'installed-codex-astra';
+  assert.equal((await load('explicit', { workerModelCard: key }, [undefined])).subagents[0].model, specifier);
+  assert.equal((await load('alias', { modelCard: installed }, [undefined], false)).subagents[0].model,
+    'installed-codex/gpt-6.3-astra');
+  assert.equal((await load('agreed', { modelCard: key }, [specifier])).subagents[0].model, specifier);
+  assert.equal((await load('module', {}, [specifier])).subagents[0].model, specifier);
+  for (const result of [
+    await load('key-conflict', { workerModelCard: key, modelCard: installed }, [undefined]),
+    await load('module-conflict', { workerModelCard: installed }, [specifier]),
+    await load('no-credentials', { workerModelCard: key }, [undefined], false),
+    await load('unknown-key', { modelCard: 'missing' }, [undefined]),
+    await load('empty-key', { modelCard: '' }, [undefined]),
+    await load('mixed-export', {}, [specifier, 'unknown/provider']),
+    await load('embedding', {}, ['onnx-local/all-minilm-l6-v2']),
+  ]) {
+    assert.equal(result.subagents.length, 0);
+    assert.equal(result.errors.length, 1);
+  }
 });
 
 test('worker-loader: fails closed when workspace is missing', async () => {

@@ -50,6 +50,7 @@ export function registerKnowledgeRoutes(app: Hono): void {
       source: 'api',
       actorId,
       conversationId,
+      projectId: String(runtimeEnv.GOROMBO_CODING_PROJECT_ID || 'default'),
       tags,
       createdBy: actorId,
     });

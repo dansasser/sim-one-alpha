@@ -22,6 +22,7 @@ export interface RecordCodingApprovalDecisionInput {
   decidedBy: string;
   reason?: string;
   decidedAt?: string;
+  authorize?: (request: CodingApprovalRequest) => boolean;
   /**
    * Authenticated principal from the transport/auth layer. Must include an
    * operator/admin role and its id must match decidedBy.
@@ -37,7 +38,15 @@ export interface CodingApprovalService {
   cancelRequest(requestId: string, reason?: string): Promise<CodingApprovalRecord>;
   resolveDecision(request: CodingApprovalRequest): Promise<CodingApprovalDecision | undefined>;
   evaluateRequest(request: CodingApprovalRequest): Promise<CodingApprovalEvaluation>;
+  claimFileEdit(request: CodingApprovalRequest): Promise<void>;
+  claimClone(request: CodingApprovalRequest, eventId: string): Promise<void>;
+  settleClone(request: CodingApprovalRequest, eventId: string, outcome: CloneOutcome): Promise<void>;
 }
+
+interface CloneOutcome { status: 'cloned' | 'failed'; summary: string }
+
+// Duplicate settlements still fail. Only recovery may inspect the persisted winner.
+export class CloneAlreadySettledError extends Error {}
 
 export function createInMemoryCodingApprovalService(
   store: CodingApprovalStore = new InMemoryCodingApprovalStore(),
@@ -49,11 +58,21 @@ export function createFileCodingApprovalService(stateRoot: string): CodingApprov
   return new DefaultCodingApprovalService(JsonFileCodingApprovalStore.atStateRoot(stateRoot));
 }
 
+function requirePending(current?: CodingApprovalRecord) {
+  if (current?.status !== 'pending') throw new Error('Approval request is not pending.');
+}
+
 class DefaultCodingApprovalService implements CodingApprovalService {
   constructor(private readonly store: CodingApprovalStore) {}
 
   async createRequest(input: CreateCodingApprovalRequestInput): Promise<CodingApprovalRequest> {
     const request = createCodingApprovalRequest(input);
+    if ((request.actionType === 'repo.clone' && request.metadata?.remoteUrl && request.metadata.workspaceRoot) ||
+        (request.actionType === 'file.edit' && request.metadata?.fileEditBinding === 1)) {
+      return (await this.store.getOrInsertBound({
+        request, status: 'pending', updatedAt: request.createdAt,
+      })).request;
+    }
     const existing = (await this.store.listRecords(request.taskId)).find(
       (record) => record.request.dedupeKey === request.dedupeKey,
     );
@@ -84,7 +103,7 @@ class DefaultCodingApprovalService implements CodingApprovalService {
         status: 'expired' as const,
         updatedAt: new Date().toISOString(),
       };
-      await this.store.upsertRecord(expired);
+      await this.store.upsertRecord(expired, requirePending);
       return expired;
     }
     return record;
@@ -97,7 +116,7 @@ class DefaultCodingApprovalService implements CodingApprovalService {
       records.map(async (record) => {
         if (record.status === 'pending' && isExpired(record.request)) {
           const expired = { ...record, status: 'expired' as const, updatedAt: now };
-          await this.store.upsertRecord(expired);
+          await this.store.upsertRecord(expired, requirePending);
           return expired;
         }
         return record;
@@ -144,6 +163,12 @@ class DefaultCodingApprovalService implements CodingApprovalService {
       status: decision.approved ? 'approved' : 'denied',
       decision,
       updatedAt: decision.decidedAt,
+    }, current => {
+      if (!current || current.status !== 'pending' || isExpired(current.request)
+          || JSON.stringify(current.request) !== JSON.stringify(record.request)
+          || (input.authorize && !input.authorize(current.request))) {
+        throw new Error('Approval request is not pending or changed.');
+      }
     });
     return decision;
   }
@@ -168,7 +193,7 @@ class DefaultCodingApprovalService implements CodingApprovalService {
       },
       updatedAt: new Date().toISOString(),
     };
-    await this.store.upsertRecord(cancelled);
+    await this.store.upsertRecord(cancelled, requirePending);
     return cancelled;
   }
 
@@ -179,8 +204,68 @@ class DefaultCodingApprovalService implements CodingApprovalService {
 
   async evaluateRequest(request: CodingApprovalRequest): Promise<CodingApprovalEvaluation> {
     const record = await this.store.getRecord(request.id);
+    if (record?.request.actionType === 'file.edit' && record.fileEditClaimedAt !== undefined) {
+      return { allowed: false, requiresApproval: true, status: 'denied', reason: 'File edit approval already claimed.' };
+    }
     const persistedRequest = record?.request ?? request;
     return evaluateCodingApproval(persistedRequest, record?.decision);
+  }
+
+  async claimFileEdit(request: CodingApprovalRequest): Promise<void> {
+    const record = await this.store.getRecord(request.id);
+    if (!record || request.actionType !== 'file.edit' || request.metadata?.fileEditBinding !== 1 ||
+        request.metadata.scope !== 'allow_once' || !request.expiresAt) {
+      throw new Error('Missing bound file edit approval.');
+    }
+    const updatedAt = new Date().toISOString();
+    await this.store.upsertRecord({ ...record, fileEditClaimedAt: updatedAt, updatedAt }, current => {
+      const decision = current?.decision;
+      const decided = Date.parse(decision?.decidedAt ?? '');
+      if (!current || current.status !== 'approved' || current.fileEditClaimedAt !== undefined ||
+          JSON.stringify(current.request) !== JSON.stringify(request) ||
+          JSON.stringify(current.decision) !== JSON.stringify(record.decision) ||
+          decision?.approved !== true || !decision.decidedBy?.trim() ||
+          !(Date.parse(request.createdAt) <= decided && decided <= Date.now()) ||
+          !evaluateCodingApproval(current.request, decision).allowed) {
+        throw new Error('File edit approval unavailable, changed or already used.');
+      }
+    });
+  }
+
+  async claimClone(request: CodingApprovalRequest, eventId: string): Promise<void> {
+    const record = await this.store.getRecord(request.id);
+    if (!record || !eventId || request.actionType !== 'repo.clone') throw new Error('Missing clone approval.');
+    const updatedAt = new Date().toISOString();
+    await this.store.upsertRecord({
+      ...record, updatedAt, execution: { eventId, status: 'running', updatedAt },
+    }, current => {
+      if (!current || current.status !== 'approved' || current.execution ||
+          JSON.stringify(current.request) !== JSON.stringify(request) ||
+          !evaluateCodingApproval(current.request, current.decision).allowed) {
+        throw new Error('Clone approval unavailable, changed or already used.');
+      }
+    });
+  }
+
+  async settleClone(request: CodingApprovalRequest, eventId: string, outcome: CloneOutcome): Promise<void> {
+    const record = await this.store.getRecord(request.id);
+    if (!record) throw new Error('Missing clone approval.');
+    const updatedAt = new Date().toISOString();
+    await this.store.upsertRecord({
+      ...record, updatedAt,
+      execution: { eventId, updatedAt, status: outcome.status, summary: outcome.summary,
+        ...(outcome.status === 'failed' ? { reason: outcome.summary } : {}) },
+    }, current => {
+      if (current?.execution?.eventId !== eventId || current.status !== 'approved' ||
+          current.decision?.approved !== true || JSON.stringify(current.decision) !== JSON.stringify(record.decision) ||
+          JSON.stringify(current.request) !== JSON.stringify(request)) {
+        throw new Error('No matching active clone.');
+      }
+      if (current.execution.status === 'failed' || current.execution.status === 'cloned') {
+        throw new CloneAlreadySettledError('No matching active clone.');
+      }
+      if (current.execution.status !== 'running') throw new Error('No matching active clone.');
+    });
   }
 }
 

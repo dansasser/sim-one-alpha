@@ -5,7 +5,7 @@ import {
   type GoalLoopBudgetProfile,
   type GoalLoopBudgets,
 } from '../../../../core/schemas/goal-graph.js';
-import type { CodingTaskRunStore } from '../session/task-run-store.js';
+import { JsonFileCodingTaskRunStore, type CodingTaskRunStore } from '../session/task-run-store.js';
 import {
   createGoalGraphStatePort,
   deriveGoalGraphTaskId,
@@ -45,6 +45,7 @@ export interface GoalGraphRunContext {
   budgets: GoalLoopBudgets;
   /** The D15 state port — the only bridge to durable goal-graph state. */
   port: GoalGraphStatePort;
+  store: CodingTaskRunStore;
   workspaceRoot: string;
 }
 
@@ -70,16 +71,18 @@ export function resolveGoalGraphRunContext(
   const profile = options.profile ?? detectGoalLoopProfile(options.workspaceRoot);
   const budgets = resolveGoalLoopBudgets(profile, options.budgets);
   const taskId = deriveGoalGraphTaskId(options.goalText, options.workspaceRoot, options.sessionId);
+  const store = options.store ?? (options.stateRoot
+    ? JsonFileCodingTaskRunStore.atStateRoot(options.stateRoot)
+    : JsonFileCodingTaskRunStore.atWorkspaceRoot(options.workspaceRoot));
   const port = createGoalGraphStatePort({
     taskId,
     profile,
     budgets,
-    ...(options.store ? { store: options.store } : {}),
-    ...(options.stateRoot ? { stateRoot: options.stateRoot } : {}),
+    store,
     ...(options.sessionId ? { sessionId: options.sessionId } : {}),
     workspaceRoot: options.workspaceRoot,
   });
-  return { taskId, profile, budgets, port, workspaceRoot: options.workspaceRoot };
+  return { taskId, profile, budgets, port, store, workspaceRoot: options.workspaceRoot };
 }
 
 export { GOAL_LOOP_BUDGET_PROFILES };

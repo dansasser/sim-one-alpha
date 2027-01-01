@@ -1,10 +1,12 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { parseEnv } from 'node:util';
 import { createFlueClient } from '@flue/sdk';
 import { startDeterministicChatProvider } from './deterministic-chat-provider.mjs';
+import { acquireProductArtifactLock } from './product-artifact-lock.mjs';
+import { stageTuiSmokeRuntime } from './tui-smoke-runtime.mjs';
 
 if (!existsSync('.gorombo/sim-one-alpha/server.mjs')) {
   throw new Error('.gorombo/sim-one-alpha/server.mjs does not exist. Run pnpm run build before the TUI e2e test.');
@@ -16,71 +18,38 @@ if (!existsSync('.gorombo/sim-one-cli/cli.js')) {
 
 const port = await getFreePort();
 const baseUrl = `http://127.0.0.1:${port}`;
-const runtimeRoot = resolve('.gorombo');
-const runtimeConfigPath = join(runtimeRoot, 'sim-one.config');
-const runtimeModelConfigPath = join(runtimeRoot, 'gorombo.config.json');
-if (!existsSync(runtimeConfigPath)) {
-  throw new Error(
-    `${runtimeConfigPath} does not exist. Build after creating sim-one.config.`,
-  );
-}
-const runtimeConfigValues = parseEnv(readFileSync(runtimeConfigPath, 'utf8'));
-const originalRuntimeModelConfig = readFileSync(runtimeModelConfigPath, 'utf8');
-const testModelCard = process.env.SIM_ONE_TEST_MODEL_CARD?.trim();
-const requestSecret = process.env.GOROMBO_HTTP_TEST_API_SECRET || runtimeConfigValues.API_SECRET || 'tui-e2e-test-secret';
-const nodeArgs = ['.gorombo/sim-one-alpha/server.mjs'];
-const codingWorkspaceRoot = mkdtempSync(join(runtimeRoot, '.test-tui-e2e-workspace-'));
-
-const ollamaKey = runtimeConfigValues.OLLAMA_API_KEY || runtimeConfigValues.OLLAMA_CLOUD_API_KEY;
-const runpodKey = runtimeConfigValues.RUNPOD_API_KEY;
-if (!ollamaKey && !runpodKey) {
-  throw new Error('A supported live-model credential is required in sim-one.config for the TUI e2e test.');
-}
-
-const modelEnv = {
-  ...(ollamaKey ? { OLLAMA_API_KEY: ollamaKey } : {}),
-  ...(runpodKey ? { RUNPOD_API_KEY: runpodKey } : {}),
-  ...(runtimeConfigValues.RUNPOD_CHAT_BASE_URL
-    ? { RUNPOD_CHAT_BASE_URL: runtimeConfigValues.RUNPOD_CHAT_BASE_URL }
-    : {}),
-  CODEX_BRAIN_LOCAL_API_KEY: runtimeConfigValues.CODEX_BRAIN_LOCAL_API_KEY || 'tui-e2e-placeholder',
-  CODEX_BRAIN_LOCAL_API_URL: runtimeConfigValues.CODEX_BRAIN_LOCAL_API_URL || 'https://dt1.example.test/v1',
-};
+const sourceRuntimeRoot = resolve('.gorombo');
+const fixtureRoot = mkdtempSync(join(tmpdir(), 'sim-one-tui-e2e-'));
+const runtimeRoot = join(fixtureRoot, '.gorombo');
+const codingWorkspaceRoot = join(runtimeRoot, 'workspace');
 
 let stderr = '';
 let stdout = '';
 let child;
 let deterministicChatProvider;
-let runtimeModelConfigChanged = false;
 
 try {
-  if (testModelCard) {
-    const runtimeModelConfig = JSON.parse(originalRuntimeModelConfig);
-    runtimeModelConfig.models = {
-      ...runtimeModelConfig.models,
-      primary: testModelCard,
-    };
-    writeFileSync(runtimeModelConfigPath, `${JSON.stringify(runtimeModelConfig, null, 2)}\n`);
-    runtimeModelConfigChanged = true;
-  }
-
+  const releaseArtifactLock = await acquireProductArtifactLock();
+  const { childEnv, testModelCard } = await stageTuiSmokeRuntime({
+    sourceRuntimeRoot, runtimeRoot, port,
+  }).finally(releaseArtifactLock);
+  mkdirSync(codingWorkspaceRoot);
+  const requestSecret = process.env.GOROMBO_HTTP_TEST_API_SECRET || 'tui-e2e-test-secret';
   if (process.env.GOROMBO_TEST_MODE === '1' && testModelCard === 'kimi-k2-6-runpod') {
     deterministicChatProvider = await startDeterministicChatProvider();
   }
 
-  child = spawn(process.execPath, nodeArgs, {
-    cwd: process.cwd(),
+  child = spawn(process.execPath, [join(runtimeRoot, 'sim-one-alpha', 'server.mjs')], {
+    cwd: fixtureRoot,
+    windowsHide: true,
     env: {
-      ...process.env,
-      ...modelEnv,
+      ...childEnv,
       ...(deterministicChatProvider
         ? { RUNPOD_CHAT_BASE_URL: deterministicChatProvider.baseUrl }
         : {}),
       PORT: String(port),
       API_SECRET: requestSecret,
-      GOROMBO_RUNTIME_ROOT: runtimeRoot,
       GOROMBO_WORKSPACE_ROOT: codingWorkspaceRoot,
-      GOROMBO_TEST_MODE: '1',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -115,7 +84,7 @@ try {
 
   // Test 3: Verify CLI binary is runnable
   console.log('[tui-e2e] Test 3: Verifying CLI binary is runnable...');
-  const cliResult = await runCliCommand(['--help']);
+  const cliResult = await runCliCommand(['--help'], childEnv);
   assertEqual(cliResult.exitCode, 0, 'CLI --help should exit 0');
   assertJson(cliResult.stdout.length > 0, 'CLI --help should produce output');
   console.log('[tui-e2e] Test 3 PASSED: CLI binary is runnable');
@@ -126,25 +95,25 @@ try {
 
   console.log('\n[tui-e2e] All TUI end-to-end tests passed.');
 } finally {
-  if (child) {
-    await stopChild(child);
+  try {
+    if (child) await stopChild(child);
+  } finally {
+    try {
+      if (deterministicChatProvider) await deterministicChatProvider.close();
+    } finally {
+      rmSync(fixtureRoot, { recursive: true, force: true });
+    }
   }
-  if (runtimeModelConfigChanged) {
-    writeFileSync(runtimeModelConfigPath, originalRuntimeModelConfig);
-  }
-  if (deterministicChatProvider) {
-    await deterministicChatProvider.close();
-  }
-  rmSync(codingWorkspaceRoot, { recursive: true, force: true });
 }
 
 // --- Helpers ---
 
-function runCliCommand(args) {
+function runCliCommand(args, env) {
   return new Promise((resolve, reject) => {
-    const cliChild = spawn(process.execPath, ['.gorombo/sim-one-cli/cli.js', ...args], {
-      cwd: process.cwd(),
-      env: process.env,
+    const cliChild = spawn(process.execPath, [join(runtimeRoot, 'sim-one-cli', 'cli.js'), ...args], {
+      cwd: fixtureRoot,
+      windowsHide: true,
+      env,
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 10_000,
     });

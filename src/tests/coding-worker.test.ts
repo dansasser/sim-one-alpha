@@ -1,4 +1,8 @@
-import { runToolForText as runTool } from '../engine/tools/direct-tool-runner.js';
+import { canContinue } from '../engine/session/approval-continuations.js';
+import { resolveGoalGraphRunContext } from '../engine/workers/coding-worker/goal-graph/goal-graph-context.js';
+import { DelegatedCodingRun } from '../engine/workers/coding-worker/session/delegated-execution.js';
+import { InMemoryCodingTaskRunStore } from '../engine/workers/coding-worker/session/task-run-store.js';
+import { runToolDirect, runToolForText as runTool } from '../engine/tools/direct-tool-runner.js';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -942,7 +946,7 @@ test('coding worker remains available when optional GitHub MCP connection fails'
     assert.equal(context.actions[0]?.payload.available, false);
     assert.match(
       context.actions[0]?.payload.summary ?? '',
-      /GitHub MCP connection is unavailable/,
+      /GitHub is unavailable for this worker run/,
     );
     assert.doesNotMatch(JSON.stringify(context), /secret-pat/);
   } finally {
@@ -1351,10 +1355,11 @@ test('coding worker tools create projects under the workspace root and scope fil
   const workspaceRoot = createTempWorkspace();
 
   try {
-    const workspaceTools = createCodingRepoTools({ workspaceRoot, targetKind: 'workspace' });
+    const approvalService = createInMemoryCodingApprovalService();
+    const workspaceTools = createCodingRepoTools({ workspaceRoot, targetKind: 'workspace', approvalService, fileEditScope });
     const createProject = getTool(workspaceTools, 'coding_project_create');
     const created = JSON.parse(
-      await runTool(createProject, {
+      await runApprovedEdit(approvalService, createProject, {
         name: 'Answer App',
         directoryKind: 'projects',
         initializeReadme: true,
@@ -1369,6 +1374,7 @@ test('coding worker tools create projects under the workspace root and scope fil
     writeExecutableProjectFiles(created.projectPath);
 
     const projectTools = createCodingRepoTools({
+      approvalService, fileEditScope,
       workspaceRoot,
       targetKind: 'project',
       projectRelativePath: created.projectRelativePath,
@@ -1381,7 +1387,7 @@ test('coding worker tools create projects under the workspace root and scope fil
     assert.equal(failing.exitCode, 1);
 
     const patchResult = JSON.parse(
-      await runTool(patch, {
+      await runApprovedEdit(approvalService, patch, {
         path: 'index.js',
         edits: [{ oldText: 'return 41;', newText: 'return 42;', expectedOccurrences: 1 }],
       }),
@@ -1464,19 +1470,23 @@ test('coding worker edit transaction rolls back all changes on first application
     });
     writeFileSync(join(workspaceRoot, 'a.js'), 'const a = 1;\n');
 
+    const write = sandbox.writeFile.bind(sandbox);
+    sandbox.writeFile = async (path, content) => {
+      if (path === 'b.js') throw new Error('Injected second write failure.');
+      await write(path, content);
+    };
     const transaction = createCodingEditTransaction('tx-rollback', [], [
-      // a.js is a regular file, so writing through it as a directory fails during application.
       { path: 'c.js', content: 'const c = 4;\n' },
-      { path: 'a.js/b.js', content: 'const b = 3;\n' },
+      { path: 'b.js', content: 'const b = 3;\n' },
     ]);
 
     const result = await applyCodingEditTransaction(sandbox, transaction);
 
     assert.equal(result.status, 'failed');
     assert.ok(result.failure);
-    assert.equal(result.failure?.path, 'a.js/b.js');
+    assert.equal(result.failure?.path, 'b.js');
     assert.equal(result.failure?.operation, 'write');
-    assert.match(result.failure?.reason ?? '', /EEXIST|ENOTDIR|not a directory|file already exists/i);
+    assert.match(result.failure?.reason ?? '', /Injected second write failure/);
 
     // c.js was created and then deleted during rollback.
     assert.equal(existsSync(join(workspaceRoot, 'c.js')), false);
@@ -1571,11 +1581,12 @@ test('coding worker edit transaction tool applies and rolls back through the rep
     writeFileSync(join(workspaceRoot, 'x.js'), 'const x = 1;\n');
     writeFileSync(join(workspaceRoot, 'y.js'), 'const y = 2;\n');
 
-    const tools = createCodingRepoTools({ workspaceRoot, targetKind: 'workspace' });
+    const approvalService = createInMemoryCodingApprovalService();
+    const tools = createCodingRepoTools({ workspaceRoot, targetKind: 'workspace', approvalService, fileEditScope });
     const applyTransaction = getTool(tools, 'coding_repo_apply_transaction');
 
     const success = JSON.parse(
-      await runTool(applyTransaction, {
+      await runApprovedEdit(approvalService, applyTransaction, {
         id: 'tool-tx',
         edits: [
           { path: 'x.js', oldText: 'const x = 1;', newText: 'const x = 2;', expectedOccurrences: 1 },
@@ -1834,15 +1845,17 @@ test('orchestrator exposes repo execution only through the coding-worker lead', 
     assert.equal(config.tools?.some((tool) => tool.name === 'coding_shell_run'), false);
 
     assert.equal(config.subagents.some((agent) => agent.name === 'coding-worker'), true);
+    const approvalRoot = join(runtimeRoot, 'approvals');
     const codingWorker = createCodingWorkerComposition({
+      approvalRoot, approvalEvent: () => fileEditScope().eventId, env: { GOROMBO_RUNTIME_ROOT: runtimeRoot },
       workspaceRoot,
       projectRelativePath,
       targetKind: 'project',
-    });
+    }, fileEditScope);
     const patch = getTool(codingWorker.tools, 'coding_repo_apply_patch');
     const shell = getTool(codingWorker.tools, 'coding_shell_run');
 
-    await runTool(patch, {
+    await runApprovedEdit(createFileCodingApprovalService(approvalRoot), patch, {
       path: 'index.js',
       edits: [{ oldText: 'return 41;', newText: 'return 42;', expectedOccurrences: 1 }],
     });
@@ -1861,11 +1874,12 @@ test('coding worker workspace scope can edit workspace files and reject path esc
 
   try {
     writeFileSync(join(workspaceRoot, 'USER.md'), 'Principal: orchestrator\n');
-    const tools = createCodingRepoTools({ workspaceRoot, targetKind: 'workspace' });
+    const approvalService = createInMemoryCodingApprovalService();
+    const tools = createCodingRepoTools({ workspaceRoot, targetKind: 'workspace', approvalService, fileEditScope });
     const patch = getTool(tools, 'coding_repo_apply_patch');
     const read = getTool(tools, 'coding_repo_read_file');
 
-    await runTool(patch, {
+    await runApprovedEdit(approvalService, patch, {
       path: 'USER.md',
       edits: [
         {
@@ -2458,7 +2472,9 @@ test('coding repo apply patch produces valid CodingFileEdit objects', async () =
   const project = createExecutableWorkspaceProject();
 
   try {
+    const approvalService = createInMemoryCodingApprovalService();
     const tools = createCodingRepoTools({
+      approvalService, fileEditScope,
       workspaceRoot: project.workspaceRoot,
       targetKind: 'project',
       projectRelativePath: project.projectRelativePath,
@@ -2466,7 +2482,7 @@ test('coding repo apply patch produces valid CodingFileEdit objects', async () =
     const patch = getTool(tools, 'coding_repo_apply_patch');
 
     const result = JSON.parse(
-      await runTool(patch, {
+      await runApprovedEdit(approvalService, patch, {
         path: 'index.js',
         edits: [{ oldText: 'return 41;', newText: 'return 42;', expectedOccurrences: 1 }],
       }),
@@ -2491,7 +2507,9 @@ test('coding repo apply exact edit works and returns a valid CodingFileEdit', as
   const project = createExecutableWorkspaceProject();
 
   try {
+    const approvalService = createInMemoryCodingApprovalService();
     const tools = createCodingRepoTools({
+      approvalService, fileEditScope,
       workspaceRoot: project.workspaceRoot,
       targetKind: 'project',
       projectRelativePath: project.projectRelativePath,
@@ -2499,7 +2517,7 @@ test('coding repo apply exact edit works and returns a valid CodingFileEdit', as
     const exactEdit = getTool(tools, 'coding_repo_apply_exact_edit');
 
     const result = JSON.parse(
-      await runTool(exactEdit, {
+      await runApprovedEdit(approvalService, exactEdit, {
         path: 'index.js',
         oldText: 'return 41;',
         newText: 'return 42;',
@@ -3258,6 +3276,66 @@ function createMinimalLoopState(
     subagentHistory: [],
     replanCount: 0,
   };
+}
+
+test('file edit lead checkpoints one pending action without polling, automatic continuation or duplicate writes', async t => {
+  const parent = mkdtempSync(join(tmpdir(), 'file-edit-lead-'));
+  t.after(() => rmrf(parent));
+  const root = join(parent, '.gorombo');
+  const workspaceRoot = join(root, 'workspace');
+  mkdirSync(workspaceRoot, { recursive: true });
+  const scope = fileEditScope();
+  const approvalRoot = join(root, 'approvals');
+  const service = createFileCodingApprovalService(approvalRoot);
+  const replacement = { path: 'one.txt', content: 'replacement' };
+  const text = () => readFileSync(join(workspaceRoot, replacement.path), 'utf8');
+  writeFileSync(join(workspaceRoot, replacement.path), 'base');
+  const context = resolveGoalGraphRunContext({ workspaceRoot, goalText: 'edit',
+    sessionId: scope.sessionId, store: new InMemoryCodingTaskRunStore() });
+  const guard = new DelegatedCodingRun(() => context);
+  const composition = createCodingWorkerComposition({
+    workspaceRoot, approvalRoot, env: { GOROMBO_RUNTIME_ROOT: root },
+    approvalEvent: () => scope.eventId, githubMcp: { readTools: [], async close() {} },
+  }, () => ({ ...scope, taskId: context.taskId }));
+  const tool = composition.tools.find(item => item.name === 'coding_repo_write_file')!;
+  const guarded = guard.wrap(tool);
+  const results = await Promise.all([runToolDirect(guarded, replacement), runToolDirect(guarded, replacement)]);
+  assert.ok(results.every(result => typeof result === 'object' && result.terminate));
+  const pending = await service.listRecords();
+  assert.equal(pending.length, 1);
+  const request = pending[0].request;
+  assert.equal(request.taskId, context.taskId);
+  assert.equal(request.metadata?.simOneEvent, scope.eventId);
+  assert.equal(canContinue(request, {}), false);
+  assert.equal((await context.store.get(context.taskId))?.status, 'awaiting_approval');
+  assert.equal((await context.store.get(context.taskId))?.events.at(-1)?.evidence?.[0], request.id);
+  await service.recordDecision({ requestId: request.id, approved: true, decidedBy: 'operator',
+    principal: { id: 'operator', roles: ['operator'] } });
+  assert.equal(text(), 'base');
+  assert.equal((await service.getRecord(request.id))?.fileEditClaimedAt, undefined);
+  // A decision alone does not restart the delegate. A trusted same-run invocation
+  // can consume it. Different runs must obtain their own decision.
+  assert.equal(JSON.parse(await runTool(tool, replacement)).status, 'written');
+  assert.equal(text(), 'replacement');
+});
+
+function fileEditScope() {
+  return { taskId: 'fixture-task', sessionId: 'fixture-session', eventId: 'fixture-event' };
+}
+
+async function runApprovedEdit(
+  service: ReturnType<typeof createInMemoryCodingApprovalService>,
+  tool: ToolDefinition,
+  args: Record<string, unknown>,
+) {
+  const pending = JSON.parse(await runTool(tool, args));
+  assert.equal(pending.evaluation.status, 'pending');
+  assert.equal(pending.request.actionType, 'file.edit');
+  await service.recordDecision({
+    requestId: pending.request.id, approved: true, decidedBy: 'operator',
+    principal: { id: 'operator', roles: ['operator'] },
+  });
+  return runTool(tool, args);
 }
 
 function getTool(tools: ToolDefinition[], name: string) {

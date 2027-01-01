@@ -17,6 +17,7 @@ import {
 } from '../../../../engine/workers/coding-worker/tools/sandbox-runtime.js';
 import { evaluateGitApproval } from '../../../../engine/workers/coding-worker/tools/coding-git-tools.js';
 import { evaluateRepoApproval } from '../../../../engine/workers/coding-worker/tools/coding-repo-workflow-tools.js';
+import { prepareCloneApproval, existingCloneDestination } from '../tools/approved-clone.js';
 import type { CodingWorkspaceTargetInput } from '../../../../engine/workers/coding-worker/repo/workspace-target.js';
 import type { CodingGithubAction, CodingGithubResult } from '../../../../core/schemas/coding-worker.js';
 import type {
@@ -24,6 +25,26 @@ import type {
   GithubCheckSummary,
   GithubPullRequestSummary,
 } from '../../../../engine/workers/coding-worker/github/github-client.js';
+
+export function githubAccountStatus(binding: { account?: () => Promise<string>; source?: 'gh' | 'mcp' }) {
+  return defineTool({
+    name: 'github_account_status',
+    description: 'Check the SIM-ONE gateway GitHub login using the configured local gh account. Read only. No repository required. Does not test repository permissions.',
+    input: v.object({}),
+    run: async () => {
+      if (binding.account) {
+        try {
+          return JSON.stringify({ source: 'gh', authenticated: true, login: await binding.account() });
+        } catch {
+          return JSON.stringify({ source: 'gh', authenticated: null, reason: 'GitHub account check failed.' });
+        }
+      }
+      return JSON.stringify({ source: binding.source ?? 'none', authenticated: null,
+        reason: binding.source === 'mcp' ? 'Local gh is unavailable. The optional GitHub MCP is configured.'
+          : 'Sign in with gh on the gateway host and restart SIM-ONE.' });
+    },
+  });
+}
 
 export interface CodingGitHubToolsOptions extends CodingWorkspaceTargetInput {
   client?: GitHubClient;
@@ -66,7 +87,7 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
     defineTool({
       name: 'coding_github_read_context',
       description:
-        'Read GitHub issue, pull request, and check context for a coding-worker task. This is a read-only GitHub capability.',
+        'Read GitHub issue, pull request, and check context. PR metadata includes headRefOid and base repository permissions when GitHub supplies them. Account login alone does not establish repository permissions. Inspect changed source in a checkout at the verified head or a supplied diff.',
       input: v.object({
         taskId: v.optional(v.string()),
         owner: v.string(),
@@ -273,7 +294,7 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
     defineTool({
       name: 'coding_github_branch_from_pr',
       description:
-        'Approval-gated local branch creation from a GitHub pull request head through gh CLI. Requires approval for `${taskId}:repo.branch.create`.',
+        'Approval-gated local branch creation from a GitHub pull request head through SIM-ONE. Requires approval for `${taskId}:repo.branch.create`.',
       input: v.object({
         taskId: v.optional(v.string()),
         owner: v.string(),
@@ -540,7 +561,7 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
     defineTool({
       name: 'coding_github_request_approval',
       description:
-        'Create an approval request for a GitHub, git, or repo side effect. This tool does not perform the side effect.',
+        'Request approval without performing the operation. For repo.clone provide remoteUrl and target repos/<slug>, or use coding_repo_clone to request the same decision.',
       input: v.object({
         taskId: v.optional(v.string()),
         actionType: v.union([
@@ -567,11 +588,25 @@ export function createCodingGitHubTools(input?: GitHubClient | CodingGitHubTools
         reason: v.string(),
         risk: v.string(),
         target: v.optional(v.string()),
+        remoteUrl: v.optional(v.string()),
+        pullRequestNumber: v.optional(v.number()),
+        slug: v.optional(v.string()),
+        branch: v.optional(v.string()),
+        owner: v.optional(v.string()),
+        repo: v.optional(v.string()),
+        defaultBranch: v.optional(v.string()),
       }),
       run: async ({ data: args }) => {
         const taskId = readString(args.taskId) ?? 'unknown';
         return withGithubToolProgress(options, taskId, 'approve_request', 'Request approval', async () => {
-          const request = await approvalService.createRequest({
+          const workspace = options.workspaceRoot ?? options.sandbox?.workspaceRoot ?? '';
+          if (args.actionType === 'repo.clone') {
+            const prior = await existingCloneDestination(workspace, args, approvalService, getSandbox);
+            if (prior) return toGithubResult({ action: 'approve_request', payload: prior });
+          }
+          const clone = args.actionType === 'repo.clone'
+            ? await prepareCloneApproval(workspace, args, options.client) : undefined;
+          const request = await approvalService.createRequest(clone ?? {
             taskId,
             actionType: args.actionType,
             summary: args.summary,

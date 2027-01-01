@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and SIM-ONE Alpha follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0-alpha.2] - Unreleased Linux terminal candidate
+
+- Fresh installations select MiniMax M3 on Ollama Cloud with no backup.
+  Each user supplies a provider key. Upgrades preserve existing settings.
+- Startup identifies the configuration files to check when a selected
+  provider is missing credentials.
+- A delegated checkout waits for a single owner decision. The worker
+  reports what Git verified and keeps unrelated coding work open.
+- The Windows development preview honors the selected model and provider
+  endpoint. Its gateway check runs without opening a desktop window.
+
 ## [0.1.0-alpha.1] - Linux terminal prerelease
 
 - Install the bundled CLI, TUI, Node runtime and local embedding model on Ubuntu x86-64.

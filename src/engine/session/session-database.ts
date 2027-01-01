@@ -1,3 +1,5 @@
+import { SessionTurns } from './turns.js';
+import { SessionGrants } from './session-grants.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -38,6 +40,7 @@ export interface ChatSessionRecord {
   threadId?: string;
   title?: string;
   displayName?: string;
+  titleRevision?: number;
   archivedAt?: string;
   createdAt: string;
   updatedAt: string;
@@ -123,6 +126,8 @@ export interface SessionNormalizedMessageRecord {
   sessionId: string;
   event: NormalizedMessageEvent;
   delivery: AgentDeliveryReference;
+  admissionFailed?: true;
+  approvalContinuation?: true;
   legacyDeliveryId?: string;
 }
 
@@ -170,6 +175,8 @@ export interface RecordSessionMemoryChunkInput {
 
 export class GoromboSessionDatabase {
   private readonly database: DatabaseSync;
+  readonly turns: SessionTurns;
+  readonly grants: SessionGrants;
   private readonly vectorStore?: VectorStore;
   private readonly embeddingClient?: EmbeddingClient;
   private pendingStorageOps = new Map<string, Promise<unknown>>();
@@ -184,8 +191,41 @@ export class GoromboSessionDatabase {
     this.embeddingClient = options.embeddingClient;
     mkdirSync(dirname(resolved), { recursive: true });
     this.database = new DatabaseSync(resolved, { timeout: 5_000 });
-    this.database.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
-    this.migrate();
+    try {
+      this.configureJournal();
+      // SQLite changes journal mode outside transactions. Acquire the writer
+      // before schema inspection and publish all three schema sections together.
+      this.database.exec('BEGIN IMMEDIATE');
+      this.migrate();
+      this.turns = new SessionTurns(this.database);
+      this.grants = new SessionGrants(this.database, id => this.getChatSession(id));
+      this.database.exec('COMMIT');
+    } catch (error) {
+      try {
+        if (this.database.isTransaction) this.database.exec('ROLLBACK');
+      } finally {
+        this.database.close();
+      }
+      throw error;
+    }
+  }
+
+  private configureJournal(): void {
+    this.database.exec('PRAGMA busy_timeout = 5000;');
+    // Two first-open connections upgrading the same file can receive SQLITE_BUSY
+    // immediately during the journal transition, before the busy handler runs.
+    const deadline = Date.now() + 5000;
+    for (;;) {
+      try {
+        this.database.exec('PRAGMA journal_mode = WAL;');
+        break;
+      } catch (error) {
+        if ((error as { errcode?: number }).errcode !== 5 || Date.now() >= deadline) {
+          throw error;
+        }
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+      }
+    }
   }
 
   close(): void {
@@ -485,7 +525,7 @@ export class GoromboSessionDatabase {
   getChatSession(sessionId: string): ChatSessionRecord | null {
     const row = this.database
       .prepare(
-        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, archived_at, created_at, updated_at
+        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, title_revision, archived_at, created_at, updated_at
          FROM chat_sessions
          WHERE session_id = ?`,
       )
@@ -505,7 +545,7 @@ export class GoromboSessionDatabase {
     const threadId = cleanScopeValue(input.threadId) ?? null;
     const rows = this.database
       .prepare(
-        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, archived_at, created_at, updated_at
+        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, title_revision, archived_at, created_at, updated_at
          FROM chat_sessions
          WHERE explicit_name = ?
            AND origin = ?
@@ -639,7 +679,7 @@ export class GoromboSessionDatabase {
   listChatSessions(limit = 50): ChatSessionRecord[] {
     const rows = this.database
       .prepare(
-        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, archived_at, created_at, updated_at
+        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, title_revision, archived_at, created_at, updated_at
          FROM chat_sessions
          WHERE archived_at IS NULL
          ORDER BY updated_at DESC
@@ -660,7 +700,7 @@ export class GoromboSessionDatabase {
     const threadId = cleanScopeValue(input.threadId) ?? null;
     const rows = this.database
       .prepare(
-        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, archived_at, created_at, updated_at
+        `SELECT session_id, origin, actor_id, conversation_id, thread_id, title, explicit_name, title_revision, archived_at, created_at, updated_at
          FROM chat_sessions
          WHERE origin = ?
            AND actor_id = ?
@@ -692,14 +732,18 @@ export class GoromboSessionDatabase {
       .run(new Date().toISOString(), title ?? null, sessionId);
   }
 
-  renameChatSession(sessionId: string, displayName: string): void {
-    this.database
+  renameChatSession(sessionId: string, displayName: string, expectedTitleRevision?: number): boolean {
+    // Compare and write in one statement. The terminal retains its existing
+    // unconditional owner command, which still invalidates older client edits.
+    const result = this.database
       .prepare(
         `UPDATE chat_sessions
          SET updated_at = ?, title = ?, explicit_name = ?
-         WHERE session_id = ?`,
+         WHERE session_id = ? AND archived_at IS NULL AND (? IS NULL OR title_revision = ?)`,
       )
-      .run(new Date().toISOString(), displayName, displayName, sessionId);
+      .run(new Date().toISOString(), displayName, displayName, sessionId,
+        expectedTitleRevision ?? null, expectedTitleRevision ?? null);
+    return result.changes === 1;
   }
 
   recordNormalizedMessageEvent(input: RecordNormalizedMessageEventInput): void {
@@ -805,8 +849,17 @@ export class GoromboSessionDatabase {
         `SELECT event_id, session_id, connector, message_kind, text, received_at, actor_id,
                 actor_display_name, conversation_id, thread_id, client_id, project_id,
                 workflow, task, delivery_kind, delivery_id, delivery_submission_id,
-                delivery_instance_id, delivery_uid, delivery_stream_url, delivery_offset, accepted_at
-         FROM normalized_message_events
+                delivery_instance_id, delivery_uid, delivery_stream_url, delivery_offset, accepted_at,
+                EXISTS (
+                  SELECT 1 FROM session_turns t
+                  WHERE t.event = input.event_id AND t.session = input.session_id
+                    AND t.submission IS NULL AND t.state = 'failed'
+                ) AS admission_failed,
+                EXISTS (
+                  SELECT 1 FROM session_approval_continuations c
+                  WHERE c.event = input.event_id AND c.session = input.session_id
+                ) AS approval_continuation
+         FROM normalized_message_events AS input
          WHERE session_id = ?
            AND delivery_kind = 'direct-agent'
            AND (
@@ -1245,6 +1298,7 @@ export class GoromboSessionDatabase {
         thread_id TEXT,
         title TEXT,
         explicit_name TEXT,
+        title_revision INTEGER NOT NULL DEFAULT 0,
         archived_at TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
@@ -1391,7 +1445,7 @@ export class GoromboSessionDatabase {
       );
     `);
 
-    this.ensureChatSessionExplicitNameColumn();
+    this.ensureChatSessionTitleColumns();
     this.ensureFlueConversationIndexStateColumns();
     this.ensureNormalizedMessageDeliveryColumns();
     this.ensureSessionMemoryScopeColumns();
@@ -1402,21 +1456,30 @@ export class GoromboSessionDatabase {
     `);
   }
 
-  private ensureChatSessionExplicitNameColumn(): void {
+  private ensureChatSessionTitleColumns(): void {
     const existingColumns = new Set(
       (this.database.prepare(`PRAGMA table_info(chat_sessions)`).all() as unknown as Array<{ name: string }>)
         .map((column) => column.name),
     );
 
-    if (!existingColumns.has('explicit_name')) {
+    for (const [column, type] of [['explicit_name', 'TEXT'], ['title_revision', 'INTEGER NOT NULL DEFAULT 0']]) {
+      if (existingColumns.has(column)) continue;
       try {
-        this.database.exec('ALTER TABLE chat_sessions ADD COLUMN explicit_name TEXT');
+        this.database.exec(`ALTER TABLE chat_sessions ADD COLUMN ${column} ${type}`);
       } catch (error) {
-        if (!String(error).includes('duplicate column name')) {
-          throw error;
-        }
+        if (!String(error).includes('duplicate column name')) throw error;
       }
     }
+    // Count changes to what the owner sees, including a rename back to the
+    // original text. Unrelated activity must not invalidate a title edit.
+    this.database.exec(`
+      CREATE TRIGGER IF NOT EXISTS chat_sessions_title_revision
+      AFTER UPDATE OF title, explicit_name ON chat_sessions
+      WHEN COALESCE(NEW.explicit_name, NEW.title) IS NOT COALESCE(OLD.explicit_name, OLD.title)
+      BEGIN
+        UPDATE chat_sessions SET title_revision = OLD.title_revision + 1 WHERE session_id = NEW.session_id;
+      END;
+    `);
   }
 
   private ensureFlueConversationIndexStateColumns(): void {
@@ -1992,6 +2055,7 @@ function toChatSessionRecord(row: ChatSessionRow): ChatSessionRecord {
     ...(typeof row.thread_id === 'string' ? { threadId: row.thread_id } : {}),
     ...(typeof row.title === 'string' ? { title: row.title } : {}),
     ...(typeof row.explicit_name === 'string' ? { displayName: row.explicit_name } : {}),
+    titleRevision: row.title_revision,
     ...(typeof row.archived_at === 'string' ? { archivedAt: row.archived_at } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -2060,6 +2124,8 @@ function toSessionNormalizedMessageRecord(row: NormalizedMessageEventRow): Sessi
   return {
     sessionId: row.session_id ?? '',
     event: toNormalizedMessageEvent(row),
+    ...(row.admission_failed === 1 && !delivery.submissionId ? { admissionFailed: true as const } : {}),
+    ...(row.approval_continuation === 1 ? { approvalContinuation: true as const } : {}),
     delivery,
     ...(typeof row.delivery_id === 'string' ? { legacyDeliveryId: row.delivery_id } : {}),
   };
@@ -2116,6 +2182,7 @@ interface ChatSessionRow {
   thread_id: string | null;
   title: string | null;
   explicit_name: string | null;
+  title_revision: number;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -2161,6 +2228,8 @@ interface ImageArtifactRow {
 }
 
 interface NormalizedMessageEventRow {
+  admission_failed?: number;
+  approval_continuation?: number;
   event_id: string;
   session_id: string | null;
   connector: string;

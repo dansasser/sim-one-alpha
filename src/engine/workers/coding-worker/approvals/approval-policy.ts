@@ -136,8 +136,17 @@ function createDeterministicApprovalId(input: {
   target?: string;
   metadata?: CodingApprovalMetadata;
 }): string {
+  // Free-form explanations and optional display hints do not identify a
+  // checkout. A legacy request without a bound remote cannot match one.
+  const metadata = input.metadata;
+  const identity = input.actionType === 'repo.clone' && metadata?.remoteUrl && metadata.workspaceRoot
+    ? { taskId: input.taskId, actionType: input.actionType, target: input.target,
+        workspaceRoot: metadata.workspaceRoot, remoteUrl: metadata.remoteUrl,
+        branch: metadata.branch, event: metadata.simOneEvent, pullRequestNumber: metadata.pullRequestNumber,
+        pullRequestHead: metadata.pullRequestHead }
+    : input;
   const digest = createHash('sha256')
-    .update(stableJson(input))
+    .update(stableJson(identity))
     .digest('hex')
     .slice(0, 16);
   return `${input.taskId}:${input.actionType}:${digest}`;

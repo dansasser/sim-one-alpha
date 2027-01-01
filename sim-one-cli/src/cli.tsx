@@ -4,12 +4,15 @@ import { existsSync } from 'node:fs';
 import { Command, Option } from 'commander';
 import { render } from 'ink';
 import React from 'react';
+import { configureRuntimeModels } from '../../src/core/models/registry.js';
+import { listChatModels, selectChatModel } from './commands/models.js';
 import {
   createGoromboRuntimePaths,
   resolveGoromboRuntimeRoot,
   resolveRuntimePath,
 } from '../../src/core/config/runtime-root.js';
 import { App } from './App.js';
+import { openInkChat } from './lib/inkChat.js';
 import { ensureServerRunning, cleanupServer } from './launcher/server-manager.js';
 import {
   addSkill,
@@ -68,6 +71,19 @@ program
   .addOption(new Option('--ink', 'launch the legacy Ink TUI fallback').hideHelp())
   .action(async (opts: ProductTuiOptions) => {
     validateTuiOptions(opts);
+    // Remote gateways own their own credentials. The installer only checks
+    // local gateway startup, before the owner has filled in sim-one.config.
+    if (!opts.baseUrl && !opts.smokeStartup) {
+      try {
+        configureRuntimeModels(process.env);
+      } catch (error) {
+        const paths = createGoromboRuntimePaths(resolveGoromboRuntimeRoot({ modulePath: import.meta.url }));
+        throw new Error(
+          `${error instanceof Error ? error.message : String(error)}\n` +
+          `Check provider settings in ${paths.environmentConfig} and model selection in ${paths.config}.`,
+        );
+      }
+    }
     if (opts.ink) {
       await launchInkTui(opts);
       return;
@@ -154,26 +170,15 @@ function waitForChild(child: ChildProcess): Promise<number> {
 }
 
 async function launchInkTui(opts: ProductTuiOptions): Promise<void> {
-  const session = opts.session ?? 'legacy-ink';
-
-  if (opts.baseUrl) {
-    const instance = render(<App baseUrl={opts.baseUrl} session={session} />, {
-      exitOnCtrlC: true,
-    });
-    await instance.waitUntilExit();
-    return;
-  }
-
   const port = opts.port ? parseInt(opts.port, 10) : undefined;
-  const result = await ensureServerRunning({ port });
-
-  const baseUrl = result.baseUrl;
-  const { started } = result;
+  const { baseUrl, started } = opts.baseUrl
+    ? { baseUrl: opts.baseUrl, started: false }
+    : await ensureServerRunning({ port });
 
   try {
-    const instance = render(<App baseUrl={baseUrl} session={session} />, {
-      exitOnCtrlC: true,
-    });
+    // A failed ownership or transcript check must never open an input prompt.
+    const chat = await openInkChat(baseUrl, opts.session);
+    const instance = render(<App chat={chat} />, { exitOnCtrlC: true });
     await instance.waitUntilExit();
   } finally {
     if (started) {
@@ -242,6 +247,22 @@ function addKindCommands(program: Command, kind: 'skill' | 'tool' | 'worker'): v
 addKindCommands(program, 'skill');
 addKindCommands(program, 'tool');
 addKindCommands(program, 'worker');
+
+const models = program.command('models').description('Choose the chat model for this installation');
+models.command('list')
+  .description('Show available chat cards and their configuration keys')
+  .option('--all', 'Include private operator services')
+  .action((options: { all?: boolean }) => listChatModels(options.all));
+models.command('select <key>')
+  .description('Set the primary card for subsequent turns, preserving an existing backup')
+  .addOption(new Option('--backup <key>', 'Set an optional second card').conflicts('clearBackup'))
+  .option('--clear-backup', 'Remove the current backup')
+  .action((key: string, options: { backup?: string; clearBackup?: boolean }) => {
+    const paths = createGoromboRuntimePaths(resolveGoromboRuntimeRoot({ modulePath: import.meta.url }));
+    selectChatModel(paths.config, key, options);
+    console.log(`Selected ${key} in ${paths.config} for subsequent turns.`);
+    console.log(`If you change provider settings in ${paths.environmentConfig}, restart the gateway.`);
+  });
 
 const mcpCmd = program.command('mcp').description('Manage MCP servers');
 

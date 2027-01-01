@@ -137,15 +137,14 @@ export class LspClientManager {
   }
 
   async close(): Promise<void> {
-    for (const client of this.clients.values()) {
-      await this.disposeClient(client);
-    }
-    this.clients.clear();
-    this.openDocuments.clear();
     if (this.shutdownTimer) {
       clearTimeout(this.shutdownTimer);
       this.shutdownTimer = undefined;
     }
+    const clients = [...this.clients.values()];
+    this.clients.clear();
+    this.openDocuments.clear();
+    await Promise.all(clients.map(client => this.disposeClient(client)));
   }
 
   private async getOrCreateClient(context: LspRequestContext): Promise<LspClient | undefined> {
@@ -217,7 +216,7 @@ export class LspClientManager {
     const now = Date.now();
     const disposals: Promise<void>[] = [];
     for (const [key, client] of this.clients.entries()) {
-      if (now - client.lastUsedAt > this.idleShutdownMs) {
+      if (now - client.lastUsedAt >= this.idleShutdownMs) {
         this.clients.delete(key);
         disposals.push(
           this.disposeClient(client).catch(() => {
@@ -226,15 +225,23 @@ export class LspClientManager {
         );
       }
     }
+    if (this.clients.size) this.scheduleIdleShutdown();
     await Promise.all(disposals);
   }
 
   private async disposeClient(client: LspClient): Promise<void> {
     if (client.initialized) {
+      let timer: NodeJS.Timeout | undefined;
       try {
-        await client.client.request('shutdown', {});
+        // A non-responsive server must not keep a completed task alive.
+        await Promise.race([
+          client.client.request('shutdown', {}),
+          new Promise<void>(resolve => { timer = setTimeout(resolve, 2_000); }),
+        ]);
       } catch {
         // Ignore shutdown errors.
+      } finally {
+        clearTimeout(timer);
       }
     }
     try {

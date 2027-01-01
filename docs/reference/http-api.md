@@ -37,13 +37,22 @@ Protected requests fail with:
 
 ### `GET /health`
 
-Returns:
+Ordinary health probes return the following body.
 
 ```json
 {
   "ok": true
 }
 ```
+
+For automatic attachment only, the local launchers send
+`X-Sim-One-Gateway: sim-one-alpha/1`. A direct loopback request without
+browser or forwarding headers receives that protocol and a process UUID
+in the response header. The launcher compares it with the record under
+`db/.gateway-<port>.json` and verifies the canonical runtime path locally.
+An unrelated service, an older protocol or another data root stops automatic
+attachment. The UUID confers no access rights. The gateway keeps local paths
+and credentials out of the response.
 
 ## Chat
 

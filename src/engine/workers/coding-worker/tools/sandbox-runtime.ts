@@ -26,7 +26,7 @@ import {
   type CodingWorkspaceTargetInput,
   type ResolvedCodingWorkspaceTarget,
 } from '../../../../engine/workers/coding-worker/repo/workspace-target.js';
-import { githubPatFileEnvironmentKey } from '../../../../engine/workers/coding-worker/github/github-pat.js';
+import { githubPatFileEnvironmentKey, releaseGithubCredential } from '../../../../engine/workers/coding-worker/github/github-pat.js';
 import type { CodingWorkspaceTargetKind } from '../../../../engine/workers/coding-worker/types.js';
 
 const execFileAsync = promisify(execFile);
@@ -60,6 +60,7 @@ export interface CodingSandboxRuntime {
    */
   repoPath: string;
   readFile(path: string): Promise<string>;
+  readFileBuffer(path: string, workspace?: boolean): Promise<Uint8Array>;
   writeFile(path: string, content: string): Promise<void>;
   deleteFile(path: string): Promise<void>;
   readdir(path: string): Promise<string[]>;
@@ -141,6 +142,10 @@ class FlueLocalCodingSandboxRuntime implements CodingSandboxRuntime {
     return this.sessionEnv.readFile(this.resolveScopePath(path));
   }
 
+  async readFileBuffer(path: string, workspace = false): Promise<Uint8Array> {
+    return this.sessionEnv.readFileBuffer(workspace ? this.resolveWorkspacePath(path) : this.resolveScopePath(path));
+  }
+
   async writeFile(path: string, content: string): Promise<void> {
     await this.sessionEnv.writeFile(this.resolveScopePath(path), content);
   }
@@ -177,7 +182,11 @@ class FlueLocalCodingSandboxRuntime implements CodingSandboxRuntime {
   }
 
   async execFile(file: string, args: string[], options: CodingShellOptions = {}): Promise<ShellResult> {
-    return this.runSandboxedProcess([file, ...args], options);
+    try {
+      return await this.runSandboxedProcess([file, ...args], options);
+    } finally {
+      if (file === 'git') await releaseGithubCredential(options.env);
+    }
   }
 
   private async runSandboxedProcess(

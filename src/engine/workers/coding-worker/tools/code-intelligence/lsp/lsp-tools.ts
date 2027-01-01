@@ -36,6 +36,8 @@ export interface LspToolsOptions {
   taskId?: string;
   sessionId?: string;
   idleShutdownMs?: number;
+  /** Let a bounded caller release its language servers when it finishes. */
+  registerLspCleanup?: (close: () => Promise<void>) => void;
   /**
    * Test-only override. When provided, the manager uses this factory instead
    * of spawning real language servers.
@@ -70,6 +72,8 @@ export function createLspTools(options: LspToolsOptions): ToolDefinition[] {
       });
     },
   });
+
+  options.registerLspCleanup?.(() => manager.close());
 
   const readFileForDidOpen = async (filePath: string): Promise<string> => {
     if (options.sandbox) {

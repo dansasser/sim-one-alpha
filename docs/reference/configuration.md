@@ -22,10 +22,10 @@ runtime root.
 
 ## Applying Configuration
 
-The pre-release CLI does not include an owner-facing onboarding command yet.
-Edit non-secret JSON and the owner configuration directly, then restart the
-gateway through the process or service manager that launched it. The gateway
-loads both files at startup.
+Use `sim-one models list` and `sim-one models select KEY` in the local alpha.2
+build. The gateway reads the card selection on the next turn after the
+current task settles. Restart the gateway through its launcher when you
+change credentials, endpoints or other startup settings.
 
 `sim-one.config` is authoritative for every registered environment-style key.
 The bootstrap clears inherited values for those keys before loading the file,
@@ -65,8 +65,7 @@ The runtime configuration declares schema version `1`.
 {
   "version": 1,
   "models": {
-    "primary": "minimax-m3-cloud",
-    "backup": "codex-brain"
+    "primary": "minimax-m3-cloud"
   },
   "storage": {
     "flueV2DatabasePath": "db/flue-v2.sqlite",
@@ -84,7 +83,7 @@ The runtime configuration declares schema version `1`.
     "maxChecklistDepth": 5
   },
   "gateway": {
-    "mode": "service",
+    "mode": "dev",
     "port": 3940
   },
   "capabilities": []
@@ -97,11 +96,17 @@ capability fields.
 
 ## Models
 
-`models.primary` is required. `models.backup` is optional and must select a
-different model card. The registry validates both selected cards and their
-credentials at startup. The backup card is currently configuration metadata;
-the runtime does not automatically fail over to it when the primary model
-fails.
+New alpha.2 packages have `models.primary` set to `null` until the owner
+selects a card. The MiniMax selection above is a source example. An upgrade
+preserves the existing selection. The published alpha.1 package selected
+private Gorombo Connect. If you do not have access, switch cards and clear
+any unused backup with `sim-one models select KEY --clear-backup` after
+upgrading.
+
+The gateway requires a chat card to answer. An optional `models.backup`
+must be a different chat card. The registry checks both cards and the
+settings they require. A backup does not trigger automatic failover.
+Installed Codex checks its own account and model at request time.
 
 | Model card | Required credentials |
 | --- | --- |
@@ -111,6 +116,9 @@ fails.
 | `kimi-k2.7-code-cloud` | `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` |
 | `kimi-k2-6-runpod` | `RUNPOD_API_KEY` |
 | `codex-brain` | `CODEX_BRAIN_LOCAL_API_URL` and `CODEX_BRAIN_LOCAL_API_KEY` |
+| `installed-codex-astra` | [Installed Codex](../architecture/installed-codex.md) with owner sign-in and GPT-6.3 Astra entitlement |
+| `connect-brain-astra` | Private Gorombo Connect access with `GOROMBO_BRAIN_API_KEY` and optional `GOROMBO_BRAIN_BASE_URL` |
+| `qwen4-35b-a3b-512k-gorombo-connect` | Private Gorombo Connect access with `GOROMBO_CONNECT_API_KEY` and optional `GOROMBO_CONNECT_BASE_URL` |
 
 Ollama Cloud defaults to `https://ollama.com/v1`.
 RunPod chat defaults to
@@ -241,10 +249,14 @@ GOROMBO_MEMORY_MAX_CHECKLIST_DEPTH
 
 ### Web Research
 
-Web research uses the configured Ollama key by default.
+The shipped example selects DuckDuckGo with no paid fallback. Selecting
+Ollama Search requires your own Ollama key.
 
 ```text
 GOROMBO_WEB_SEARCH_PROVIDER
+GOROMBO_WEB_SEARCH_FALLBACK
+GOROMBO_OPENAI_SEARCH_API_KEY
+GOROMBO_OPENAI_SEARCH_MODEL
 OLLAMA_WEB_SEARCH_BASE_URL
 OLLAMA_WEB_SEARCH_TIMEOUT_MS
 GOROMBO_RAG_MAX_CONTEXT_TOKENS
@@ -310,12 +322,15 @@ GOROMBO_APPROVAL_ROOT
 GITHUB_PERSONAL_ACCESS_TOKEN
 ```
 
-Approval records default to `<runtime-root>/approvals/`, outside the Coding
-Worker workspace. The official GitHub MCP reads
-`GITHUB_PERSONAL_ACCESS_TOKEN` only from the trusted gateway environment.
-General shell tools, model instructions, transcripts, and connector payloads do
-not receive it. Public GitHub HTTPS clone is attempted anonymously before a
-command-scoped credentialed retry.
+Approval records default to `<runtime-root>/approvals/` outside the workspace.
+
+1. On the computer and OS running the SIM-ONE gateway, check `gh auth status --hostname github.com`. For a WSL gateway run this inside WSL, even when the desktop runs on Windows.
+2. If needed, run `gh auth login --hostname github.com` yourself. Confirm the intended account and start or restart SIM-ONE. Never paste a credential into chat.
+3. Use the same Coding Worker from the TUI or desktop. Ask it to list issues on a repository your account can read. Writes still require action-specific approval.
+
+SIM-ONE uses the gateway user's local CLI account. It does not import ambient `GH_TOKEN` or `GITHUB_TOKEN`. When no signed-in CLI is available at startup, the optional `GITHUB_PERSONAL_ACCESS_TOKEN` in the private owner configuration enables the official GitHub MCP through Flue. A failed request never switches accounts automatically. Without authentication, public clones still work with local approval.
+
+GitHub HTTPS clones try anonymous access first. A scoped Git helper supplies private access only to approved Git commands. General shell tools, model instructions, transcripts, and connector payloads do not receive the account credential. The local Electron workbench uses the shared gateway for GitHub operations.
 
 ## Runtime Capabilities
 
@@ -341,8 +356,8 @@ normal capability management rather than editing the configuration array.
 
 ## Validation
 
-After changes, restart the gateway through its launcher and verify an
-end-to-end terminal response.
+After a card change, check the next terminal reply in the same session.
+For startup settings, restart through the launcher before this check.
 
 See [Troubleshooting](../operations/troubleshooting.md) when configuration or
 credential validation fails.

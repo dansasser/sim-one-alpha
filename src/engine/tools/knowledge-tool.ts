@@ -6,35 +6,43 @@ import type { NormalizedMessageEvent } from '../../core/types/index.js';
 
 const store = sharedKnowledgeStore;
 
-export const addKnowledgeTool = defineTool({
-  name: 'add_knowledge',
-  description:
-    'Add a piece of knowledge to the searchable vector knowledge base. Use this when the user shares a fact, preference, instruction, or context that should be remembered and retrievable later.',
-  input: v.object({
-    eventId: v.string(),
-    title: v.string(),
-    content: v.string(),
-    tags: v.optional(v.array(v.string())),
-  }),
-  run: async ({ data: { eventId, title, content, tags } }) => {
-    const event = getTrustedKnowledgeEvent(eventId);
+export function createAddKnowledgeTool(env: Record<string, unknown>, currentEvent?: () => string | undefined) {
+  return defineTool({
+    name: 'add_knowledge',
+    description:
+      'Add a piece of knowledge to the searchable vector knowledge base. Use this when the user shares a fact, preference, instruction, or context that should be remembered and retrievable later.',
+    input: v.object({
+      eventId: v.string(),
+      title: v.string(),
+      content: v.string(),
+      tags: v.optional(v.array(v.string())),
+    }),
+    run: async ({ data: { eventId, title, content, tags } }) => {
+      // A valid event belonging to a different open chat is not authority to
+      // write that chat's knowledge. Flue owns the currently delivered event.
+      if (currentEvent && currentEvent() !== eventId) throw new Error('Knowledge requires the active chat event.');
+      const event = getTrustedKnowledgeEvent(eventId);
 
-    const actorId = event.actor.id;
-    const conversationId = event.conversation.id;
+      const actorId = event.actor.id;
+      const conversationId = event.conversation.id;
 
-    const record = await store.add({
-      title: String(title),
-      content: String(content),
-      actorId,
-      conversationId,
-      tags: Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === 'string') : undefined,
-      source: 'agent_tool',
-      createdBy: actorId,
-    });
+      const record = await store.add({
+        title: String(title),
+        content: String(content),
+        actorId,
+        conversationId,
+        projectId: event.context?.projectId || String(env.GOROMBO_CODING_PROJECT_ID || 'default'),
+        tags: Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === 'string') : undefined,
+        source: 'agent_tool',
+        createdBy: actorId,
+      });
 
-    return JSON.stringify({ record });
-  },
-});
+      return JSON.stringify({ record });
+    },
+  });
+}
+
+export const addKnowledgeTool = createAddKnowledgeTool(process.env);
 
 export function rememberKnowledgeEvent(event: NormalizedMessageEvent): void {
   goromboPersistenceRuntime.sessionDatabase.recordNormalizedMessageEvent({
