@@ -1,0 +1,836 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIM-ONE Alpha • Agent roadmap</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f2;color:#173338;font:16px/1.55 system-ui,sans-serif}
+header{background:#102f35;color:#fff}header>div,main{max-width:1200px;margin:auto;padding:0 4vw}
+header>div{display:flex;align-items:center;justify-content:space-between;min-height:74px;gap:12px}
+header b{font-weight:680;letter-spacing:.02em}header span{font-size:12px;color:#bdcfcb;letter-spacing:.07em}header button{background:transparent;border-color:#628085;padding:9px 15px}
+button,select{font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;background:#00675b;color:white;padding:11px 17px;border-radius:8px}
+button:hover{filter:brightness(1.12);text-decoration:underline;text-underline-offset:3px}button:focus-visible,a:focus-visible{outline:3px solid #da9123;outline-offset:3px}
+h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(30px,4.3vw,53px);line-height:1.1;letter-spacing:-.045em;font-weight:650}
+h2{font-size:25px;line-height:1.2;letter-spacing:-.03em}h3{margin-top:24px;line-height:1.34}
+a{color:#096455;text-underline-offset:3px}ul,ol{padding-left:1.3em}li{margin:10px 0}
+.lede{max-width:870px;padding:34px 0 20px}.lede>p{font-size:17px;color:#38575b}.eyebrow,.group{font:700 12px/1.3 ui-monospace,monospace;letter-spacing:.09em;color:#087061;text-transform:uppercase;margin:0 0 12px}
+#board{display:grid;grid-template-columns:244px minmax(0,1fr);gap:24px;margin:25px 0}
+aside{align-self:start;position:sticky;top:14px}.group{margin:12px 0}.group.later{margin-top:24px;color:#856121}
+aside button{display:flex;align-items:center;background:transparent;color:#264246;padding:10px 12px;text-align:left;gap:13px;width:100%;line-height:1.3}
+aside button b,.badge{font-family:ui-monospace,monospace;font-weight:600;font-size:13px}
+aside button[aria-pressed="true"]{background:#d8eee6;color:#064940}
+section,details{background:#fff;border:1px solid #d9e0df;border-radius:14px;min-width:0}section{padding:clamp(15px,3vw,33px);overflow-wrap:anywhere}
+details{margin-top:10px}summary{cursor:pointer;padding:14px 20px;font-weight:600;line-height:1.5}details[open] summary{color:#076256;border-bottom:1px solid #e8ece9}
+details>div{padding:22px;overflow-wrap:anywhere}details>div>:last-child,section>:last-child{margin-bottom:0}
+.table{overflow-x:auto}table{width:100%;text-align:left;border-collapse:collapse;margin-bottom:16px;font-size:14px;line-height:1.5}
+th,td{padding:10px;border-bottom:1px solid #e3e8e8;vertical-align:top}th{background:#edf4f2}td:first-child{min-width:74px}td:nth-child(2){width:41%}
+code{font-family:ui-monospace,monospace;font-size:.87em;background:#edf4f2;border-radius:4px;padding:1px 3px}
+pre{background:#102f35;color:#e5f6ec;font:14px/1.55 ui-monospace,monospace;padding:16px;overflow:auto;border-radius:10px}pre code{font-size:inherit;background:transparent;padding:0}
+blockquote{margin:18px 0;border-left:3px solid #007464;padding-left:16px}
+.badge{padding:6px 11px;border-radius:6px;background:#d8eee6;color:#056050}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+#info{color:#456268;font-size:14px;margin:8px 0 20px}#mobile{display:none}
+#fallback{width:100%;height:11em;font:14px monospace}footer{padding:24px 0 47px;color:#486168;font-size:13px}
+#content p.pass{padding:16px;margin-top:19px;border-radius:9px;background:#edf6ef;border-left:3px solid #0b7462}
+@media(max-width:810px){#board{grid-template-columns:1fr;gap:10px}aside{display:none}#mobile{display:block;width:100%;background:white;color:#12353b;border-color:#b0c4bd}
+header span{display:none}header button{font-size:12px;padding:8px}table{min-width:500px}.lede{padding:25px 0 8px}.lede>p{font-size:16px}details>div{padding:14px}body{font-size:15px}summary{padding:12px 14px}.actions button{font-size:13px}.badge{padding:6px 8px}}
+</style></head>
+<body><header><div><div><b>SIM-ONE Alpha</b><span>　 /　 ENGINEERING ROADMAP</span></div><button id="save">Save Markdown ↓</button></div></header>
+<main>
+<div class="lede"><div class="eyebrow">Agent handoff　 /　 13 Dec 2026</div>
+<h1>One conversation across devices</h1>
+<p>Start a task on desktop, check it from a phone and get one final answer. First, verify the Flue 2 gateway on the right commit. Then build a shared web client and prove the handoff on a real phone.</p>
+</div>
+<details><summary>Delivery plan and scope</summary><div><p><strong>First demo.</strong> Open one SIM-ONE conversation in a desktop browser and a phone-sized browser. Send a task from the desktop. Close the tab. The second client shows progress, reconnects after a pause and displays the same final answer exactly once. A different user cannot see the session. A later milestone repeats the test on a paired physical phone.</p>
+<p><strong>Start with the existing gateway.</strong> The Flue 2 branch already has durable conversations, a terminal client and HTTP tests. The first engineering risk is whether a second client can safely resume an owned conversation. Prove that before building native shells. Keep the CLI and TUI usable throughout.</p>
+<h2 id="delivery-plan">Delivery plan</h2>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Order</th>
+<th>Result to demonstrate</th>
+<th>Work</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>A reproducible starting point and agreed client behavior</td>
+<td>A0 → A1</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>A signed-in user can read one owned thread at both screen sizes</td>
+<td>A2 → A3</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>A task survives disconnects and retries without duplicate work</td>
+<td>A4 → A5</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>The built web client satisfies its product contract</td>
+<td>A6</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>A physical phone can pair, resume and be revoked</td>
+<td>B1 → B2</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Native desktop and mobile experiences share the gateway</td>
+<td>B3 and B4</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>A remote decision has one audited outcome</td>
+<td>B5</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Scope.</strong> Begin with A0. A1–A6 propose work toward the existing web requirement. B1–B5 are proposed extensions, outside the current beta commitment. Research the mobile experience during A1. A phone-sized browser test alone cannot establish physical device pairing, background delivery or mobile security.</p>
+</div></details>
+<details><summary>Repository, branch and architecture</summary><div><h2 id="repository-facts-and-limits">Repository facts and limits</h2>
+<ul>
+<li>At inspection, <a href="https://github.com/dansasser/sim-one-alpha/tree/ceb7def8bfa36ae2e531b5876e120849ba87bed7">main</a> used Flue 1.0.0-beta.1 and graph v60. <a href="https://github.com/dansasser/sim-one-alpha/pull/97">PR #97</a> was open, 117 commits ahead and zero behind, at <code>601ff3ab5903cb3d97a4c4590ad18add20af098b</code> on <code>codex/sim-one-flue-integration</code>. It pins Flue 2.0.1 and carries graph v88. The paths, graph owners and command examples below refer to that revision. CI reported success there. This planning review inspected source only. Recheck before work.</li>
+<li><a href="https://github.com/dansasser/sim-one-alpha/blob/601ff3ab5903cb3d97a4c4590ad18add20af098b/development-graph.json">Graph v88</a> and the <a href="https://github.com/dansasser/sim-one-alpha/blob/601ff3ab5903cb3d97a4c4590ad18add20af098b/docs/getting-started/pre-release-status.md">release ledger</a> assign <strong>REL-WEB-001</strong> to <code>implement-product-delivery</code>. It requires an authenticated gateway, connector-owned session policy, durable progress and packaged configuration. Keep the graph as the executable plan. These cards describe proposed work. They do not change release scope or authorize edits.</li>
+<li>Read <code>AGENTS.md</code>, <code>openwiki/quickstart.md</code>, relevant nested instructions, <code>docs/architecture/flue-architecture.md</code>, <code>docs/architecture/gorombo-flue-map.md</code>, <code>docs/architecture/tui-cli-session-flow.md</code>, <code>docs/reference/http-api.md</code> and decision D12 in <code>doc/decisions/</code>. Check <code>specification-manifest.json</code>, <code>decisions.json</code>, <code>doc/implementation-lineage.md</code> and the graph for ownership. Follow current instructions if these paths or decisions move.</li>
+<li>Keep each implementation change on a fresh branch in a sibling worktree. Leave main and the integration branch intact. Default PR target is main. While #97 is unmerged, use its head for isolated verification. Before proposing a main-targeted diff, ensure main contains the required Flue 2 behavior. Otherwise report the dependency and keep the patch isolated. Never bundle the migration into a client PR.</li>
+<li>Before edits, use the repository's applicable file ownership, approvals and verification rules. Keep <code>src/AGENTS.md</code> untouched. Graph execution, release-scope changes, publication and deployment are separate operations. Return a handoff for one assigned card at a time.</li>
+</ul>
+<h2 id="how-the-pieces-fit">How the pieces fit</h2>
+<pre class="text"><code>Desktop browser      Phone browser      Later native apps
+       +--------------------+-------------------+
+                            |
+        Authenticated client session + device scope
+                            |
+      SIM-ONE gateway / normalized chat / owned transcript
+                            |
+         SIM-ONE orchestrator on the Flue 2 runtime
+                            |
+            Protocols, memory, workers, approvals</code></pre>
+<p>The host owns execution, identity checks and durable state. Clients render a permitted projection, hold temporary display state and submit user intent. The orchestrator remains responsible for delegation. Preserve the TUI's current start-fresh and explicit-resume semantics. Do not automatically share terminal or Telegram history with a web account.</p>
+</div></details>
+<div id="board">
+<aside id="menu" aria-label="Choose an assignment"></aside><select id="mobile" aria-label="Choose an assignment"></select>
+<section><div class="actions"><span class="badge" id="badge"></span><button id="copy">Copy agent brief</button></div>
+<h2 id="title"></h2><div id="info" role="status"></div><textarea id="fallback" aria-label="Copy assignment text" hidden readonly></textarea>
+<div id="content"></div>
+<details><summary>Handoff template</summary><div><p><strong>Handoff template.</strong> Return this in the task report. Include paths to redacted artifacts where available. Never mark an unrun test as passing. A handoff is not a graph state transition.</p>
+<pre class="text"><code>Card / status (passed, partial, blocked, failed)
+Repository / source ref / full SHA / graph version / intended target
+Inputs checked / upstream dependencies / assumptions
+Files created or modified / tracked diff / rollback
+Commands actually run / exit codes / test totals / skips
+Observed behavior / file and test references / evidence locations
+Acceptance scenarios passed, failed or unrun, with reasons
+Smallest reproducer / blocker / independent checks completed
+Decision or unresolved question
+Next card / exact first action / prerequisites still missing</code></pre>
+</div></details>
+</section></div>
+<details><summary>Nine acceptance scenarios</summary><div><h2 id="acceptance-scenarios">Acceptance scenarios</h2>
+<p>Use synthetic data with owner Ada on desktop D and phone P, a different owner Ben on client X, sessions S1 and S2, and a deterministic test task. Use independent browser contexts rather than two tabs sharing cookies for the owner isolation test.</p>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Exercise</th>
+<th>Evidence that passes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>V1</td>
+<td>Open S1 on D and P. Try X, an expired session and an unauthenticated local browser.</td>
+<td>D and P see the same permitted history. Other clients receive no content or metadata, even with a copied ID.</td>
+</tr>
+<tr class="even">
+<td>V2</td>
+<td>Load an older page, ask for a missing ID, then switch from S1 to S2 during a delayed response.</td>
+<td>Stable order, no implicit creation, no cross-session rows. The history cursor never rewinds live state.</td>
+</tr>
+<tr class="odd">
+<td>V3</td>
+<td>Drop the send response after admission. Retry the same request concurrently and after restart.</td>
+<td>One durable admission for that intent, an observable receipt and one final entry. Different intent works independently.</td>
+</tr>
+<tr class="even">
+<td>V4</td>
+<td>Disconnect P for three updates. Close D during execution. Reconnect P and reopen D.</td>
+<td>Both clients converge on the same ordered transcript without replaying work.</td>
+</tr>
+<tr class="odd">
+<td>V5</td>
+<td>Rotate the active Flue generation or expire an offset. Deliver an old event late.</td>
+<td>Same product session, fresh snapshot, no stale overwrite and no missing answer.</td>
+</tr>
+<tr class="even">
+<td>V6</td>
+<td>Include nested worker events, an error, a reused final event and a delayed HTTP response.</td>
+<td>Sanitized status, one visible root answer on success, clear failure on error and no hidden payloads.</td>
+</tr>
+<tr class="odd">
+<td>V7</td>
+<td>Attempt wrong-host, reused and expired pairing. Revoke the active phone.</td>
+<td>Invalid pairing fails. Existing streams close. Reconnection, future reads, writes and new alert delivery are denied for that phone.</td>
+</tr>
+<tr class="even">
+<td>V8</td>
+<td>Duplicate, delay and drop a notification while the app sleeps. Sign out.</td>
+<td>No sensitive lock-screen content. Refresh restores current state. Signed-out devices receive no new alerts.</td>
+</tr>
+<tr class="odd">
+<td>V9</td>
+<td>Approve on D and reject on P at the same time. Retry with a stale revision.</td>
+<td>One decision commits, one audited outcome, at most one execution. A stale action cannot change it.</td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+<details><summary>Verification commands and source reuse</summary><div><h2 id="verification-and-handoff">Verification and handoff</h2>
+<p><strong>Checks after A0.</strong> Start with focused tests for the change. For TypeScript run <code>pnpm run typecheck</code> and <code>GOROMBO_TEST_MODE=1 pnpm test</code> with the setup above. The latter includes unit, build, CLI, capability and HTTP checks at #97. Run <code>pnpm run docs:check</code> for documentation and <code>pnpm run cargo:test</code> for relevant Rust changes. Add a repeatable browser test with a documented command when creating the web client. There is no assumed browser test script in #97.</p>
+<p>For packaged terminal verification, build the runtime, TUI and CLI with <code>pnpm run build:all</code>. The configured <code>pnpm run test:tui:ratatui</code> covers the packaged command and <code>pnpm run test:tui</code> covers a different gateway and CLI smoke. These may use live provider credentials. Use the appropriate authorized test environment or report them as unrun. Keep secrets, private user content and raw credentials out of evidence.</p>
+<p><strong>Research and reuse.</strong> At A1, compare SIM-ONE's own source first, then independent references. For device access study Happy and Headscale. For recovery study Matrix sync. For desktop isolation use Electron's context isolation guide. For pairing evaluate RFC 8628 and host binding separately. The companion research brief includes source links and 18 questions. Record the reviewed revision, observed behavior, alternatives, design choice and original test for each decision.</p>
+<ul>
+<li>For copied desktop material, restrict the proposed source to <a href="https://github.com/nightly-labs/openbot/tree/e9cae2ac7c83936a6e7d22c820e9d7ec0726d880">OpenBot v0.1.11</a> at the linked commit. Verify each file and associated assets and dependencies. Retain applicable Apache LICENSE, NOTICE and attribution, mark modified files and keep original licensing distinct from the host repository's MIT license.</li>
+<li>Treat newer <a href="https://github.com/nightly-labs/openbot/tree/v0.89.0">OpenBot v0.89.0</a> as a public comparison under PolyForm Noncommercial. Keep later source, tests, prompts and assets out of the commercial implementation. Record exposure honestly. Multiple references alone do not establish independent creation or grant rights.</li>
+<li>After the first demo, evaluate file transfer, shared task ownership, provider portability, screen context, hosting and messaging against real product needs. Those research topics need no implementation in A0–A6.</li>
+</ul>
+<p><strong>Handoff template.</strong> Return this in the task report. Include paths to redacted artifacts where available. Never mark an unrun test as passing. A handoff is not a graph state transition.</p>
+<pre class="text"><code>Card / status (passed, partial, blocked, failed)
+Repository / source ref / full SHA / graph version / intended target
+Inputs checked / upstream dependencies / assumptions
+Files created or modified / tracked diff / rollback
+Commands actually run / exit codes / test totals / skips
+Observed behavior / file and test references / evidence locations
+Acceptance scenarios passed, failed or unrun, with reasons
+Smallest reproducer / blocker / independent checks completed
+Decision or unresolved question
+Next card / exact first action / prerequisites still missing</code></pre>
+<p><strong>Prompt for a later task</strong></p>
+<blockquote>
+<p>Read the roadmap and the latest handoff. Work only on the assigned card. Revalidate its source SHA, graph owner, dependencies and scope. Preserve existing connector behavior. Implement the smallest authorized change that proves the card, test its failure cases and return the handoff. If evidence is missing, state what can be verified independently. Do not advance the release ledger or claim another card is complete.</p>
+</blockquote>
+</div></details>
+<details><summary>Research brief · 18 decisions and reference projects</summary><div><h1 id="sim-one-alpha--desktop-and-mobile-research">SIM-ONE Alpha | Desktop and mobile research</h1>
+<p>13 December 2026 | Product and architecture review | 18 decisions</p>
+<p><strong>Start with one conversation across two devices.</strong> A user starts a job at the desktop, checks progress on a phone, answers one request, then returns to the same transcript. Work continues while the phone sleeps. The SIM-ONE host must remain available.</p>
+<h2 id="evidence-and-scope">Evidence and scope</h2>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/tree/e9cae2ac7c83936a6e7d22c820e9d7ec0726d880">OpenBot v0.1.11</a> is the Apache-2.0 baseline. Track adapted files, modifications, LICENSE, NOTICE and dependencies separately.</li>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/docs/ARCHITECTURE.md">OpenBot v0.89.0</a> is the later PolyForm Noncommercial comparison. The sections below describe selected decisions and extensions to existing features. They do not date each change. “Source” indicates static inspection of published declarations or logic. “Docs” indicates documented behavior. Neither establishes runtime reliability.</li>
+<li><a href="https://github.com/dansasser/sim-one-alpha/pull/97">SIM-ONE PR #97</a> at 601ff3a is the design reference. Check its merge status again before implementation. See <a href="https://github.com/dansasser/sim-one-alpha/blob/601ff3ab5903cb3d97a4c4590ad18add20af098b/docs/architecture/flue-architecture.md">Flue contract</a>, <a href="https://github.com/dansasser/sim-one-alpha/blob/601ff3ab5903cb3d97a4c4590ad18add20af098b/docs/reference/http-api.md">HTTP API</a>, <a href="https://github.com/dansasser/sim-one-alpha/blob/601ff3ab5903cb3d97a4c4590ad18add20af098b/src/api/routes/chat-sessions.ts">session routes</a> and <a href="https://github.com/dansasser/sim-one-alpha/blob/601ff3ab5903cb3d97a4c4590ad18add20af098b/docs/architecture/tui-cli-session-flow.md">TUI lifecycle</a>.</li>
+<li>The independent projects below are research references. Review dependencies separately. Links to their default branches can change. Pin the exact revision and review terms before incorporating any material.</li>
+</ul>
+<h2 id="first-milestone--shared-access">First milestone • Shared access</h2>
+<h3 id="1-host-ownership">1. Host ownership</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/docs/self-hosting.md">OpenBot · Docs</a> — The host runs the agents. Separate services handle accounts, signaling and relaying.</li>
+<li><a href="https://github.com/slopus/happy/blob/main/README.md">slopus/happy</a> — Happy separates encrypted session relay from the running agent. Compare a persistent SIM-ONE gateway with a desktop-bound process.</li>
+<li><strong>Test</strong> — Close the desktop window during a job. The phone must show continued execution or an accurate unavailable state.</li>
+</ul>
+<h3 id="2-pairing-and-identity">2. Pairing and identity</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/packages/contracts/src/mobile-connect.ts">OpenBot · Source</a> — Redemption checks a host identifier and fingerprint against the expected host.</li>
+<li><a href="https://github.com/expo/expo/blob/main/packages/expo-secure-store/src/SecureStore.ts">expo/expo</a> — Expo SecureStore exposes device authentication options. Design a short-lived single-use invitation with explicit host confirmation and device-protected credentials.</li>
+<li><strong>Test</strong> — Reject reused, expired and wrong-host invitations. A QR screenshot alone must not grant persistent access.</li>
+</ul>
+<h3 id="3-session-ownership-and-revocation">3. Session ownership and revocation</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/packages/contracts/src/remote-control-plane.ts">OpenBot · Source</a> — The contracts distinguish remote sessions from access tickets.</li>
+<li><a href="https://github.com/juanfont/headscale/blob/main/README.md">juanfont/headscale</a> — Headscale separates network coordination from clients. Define device, user and workspace rights at the gateway even on a private network.</li>
+<li><strong>Test</strong> — Revoke one phone mid-stream. Block further reads, writes, reconnects and notifications while the desktop stays connected.</li>
+</ul>
+<h3 id="4-network-path">4. Network path</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/docs/self-hosting.md">OpenBot · Docs</a> — Self-hosting includes signaling and TURN for remote connectivity.</li>
+<li><a href="https://github.com/pion/webrtc/blob/main/examples/data-channels/main.go">pion/webrtc</a> — Pion demonstrates WebRTC data-channel lifecycle. Compare with HTTPS over a private network first. Measure latency, relay cost, setup and who can read content.</li>
+<li><strong>Test</strong> — Run the same chat over home Wi-Fi and cellular. Record connection time and recovery when a direct path fails.</li>
+</ul>
+<h3 id="5-resume-after-sleep">5. Resume after sleep</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/packages/team-client/src/remote-peer.ts">OpenBot · Source</a> — The peer tracks reconnect attempts, a grace period and resume state.</li>
+<li><a href="https://github.com/matrix-org/matrix-js-sdk/blob/develop/src/sync.ts">matrix-org/matrix-js-sdk</a> — Matrix stores a token for the next sync. Use SIM-ONE’s transcript and nextOffset, with a fresh snapshot when an offset expires.</li>
+<li><strong>Test</strong> — Sleep through three messages and switch networks. Verify order, no duplicates and no old-session events after switching.</li>
+</ul>
+<h3 id="6-mobile-compatibility">6. Mobile compatibility</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/packages/contracts/src/mobile-features.ts">OpenBot · Source</a> — Feature availability varies by platform and app version.</li>
+<li><a href="https://github.com/agentclientprotocol/agent-client-protocol/blob/main/README.md">agentclientprotocol/agent-client-protocol</a> — Compare Agent Client Protocol capability negotiation. Let each gateway advertise supported operations. Enforce rights server-side.</li>
+<li><strong>Test</strong> — An older phone can still read chat when the gateway adds an unsupported action.</li>
+</ul>
+<h3 id="7-background-delivery">7. Background delivery</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/docs/architecture/channels-and-messaging.md">OpenBot · Docs</a> — Mobile background updates use platform push channels and prioritize significant state changes.</li>
+<li><a href="https://github.com/binwiederhier/ntfy/blob/main/README.md">binwiederhier/ntfy</a> — ntfy illustrates lightweight push delivery. Start with a generic alert and retrieve current data through the authenticated gateway.</li>
+<li><strong>Test</strong> — Drop, delay and duplicate alerts. On wake, the app converges without exposing message text on a locked screen.</li>
+</ul>
+<h2 id="second-milestone--governed-work-and-files">Second milestone • Governed work and files</h2>
+<h3 id="8-approval-from-two-devices">8. Approval from two devices</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/docs/architecture/channels-and-messaging.md">OpenBot · Docs</a> — Mobile activity can change when another client answers a request.</li>
+<li><a href="https://github.com/temporalio/samples-typescript/blob/main/README.md">temporalio/samples-typescript</a> — Temporal samples show external signals and cancellation. Bind decisions to a specific SIM-ONE action revision and make retries idempotent.</li>
+<li><strong>Test</strong> — Approve on desktop and deny from a stale phone. Only one transition may commit. Show the recorded result on both devices.</li>
+</ul>
+<h3 id="9-durable-history">9. Durable history</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/README.md#local-data-and-network-boundaries">OpenBot · Docs</a> — SQLite holds an event history and derived views.</li>
+<li><a href="https://github.com/matrix-org/matrix-js-sdk/blob/develop/src/sync.ts">matrix-org/matrix-js-sdk</a> — Compare Matrix incremental sync with SIM-ONE’s durable transcript. Keep phone storage disposable. Separate worker activity from the orchestrator reply.</li>
+<li><strong>Test</strong> — Rebuild a client cache after a crash. Worker payloads stay private and the final response appears once.</li>
+</ul>
+<h3 id="10-shared-task-ownership">10. Shared task ownership</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/README.md#what-works">OpenBot · Docs</a> — Shared channels have one task owner and explicit delegation and reassignment.</li>
+<li><a href="https://github.com/temporalio/samples-typescript/blob/main/README.md">temporalio/samples-typescript</a> — Compare cancellation in Temporal. Retain the SIM-ONE orchestrator as the sole authority for worker delegation.</li>
+<li><strong>Test</strong> — Reassign during an active task. A late result from the former owner cannot finalize the replacement task.</li>
+</ul>
+<h3 id="11-file-transfer">11. File transfer</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/README.md#chat-attachments">OpenBot · Docs</a> — File support depends on host capabilities. Transfers carry ownership and integrity metadata.</li>
+<li><a href="https://github.com/tus/tus-js-client/blob/main/lib/upload.ts">tus/tus-js-client</a> — The tus client resumes prior uploads and supports bounded retries. Bind uploads to the session and verify integrity before release.</li>
+<li><strong>Test</strong> — Interrupt an upload, resume it, and check that a second workspace cannot read the file.</li>
+</ul>
+<h3 id="12-desktop-and-web-parity">12. Desktop and web parity</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/docs/web-client.md">OpenBot · Docs</a> — The web app shares chat affordances and hides native-only operations.</li>
+<li><a href="https://github.com/electron/electron/blob/main/docs/tutorial/context-isolation.md">electron/electron</a> — Electron documents isolated contexts and narrowly scoped bridge methods. Share validation and client types while keeping native actions explicit.</li>
+<li><strong>Test</strong> — Verify ordinary chat works without Electron. A browser page must never receive desktop privileges.</li>
+</ul>
+<h2 id="later-decisions--platform-expansion">Later decisions • Platform expansion</h2>
+<h3 id="13-provider-portability">13. Provider portability</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/README.md#what-works">OpenBot · Docs</a> — The platform supports ACP agents alongside direct provider integrations and local model discovery.</li>
+<li><a href="https://github.com/agentclientprotocol/agent-client-protocol/blob/main/README.md">agentclientprotocol/agent-client-protocol</a> — Study ACP’s client and agent boundary. Surface Flue provider capabilities through SIM-ONE and keep credentials on the host.</li>
+<li><strong>Test</strong> — Switch a provider with an unsupported tool. Show the limitation before dispatch.</li>
+</ul>
+<h3 id="14-screen-context">14. Screen context</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/README.md#what-works">OpenBot · Docs</a> — Users can select and annotate part of the screen before sending it.</li>
+<li><a href="https://github.com/electron/electron/blob/main/docs/tutorial/context-isolation.md">electron/electron</a> — Keep capture behind a desktop permission and explicit preview. Require separate authorization for interaction.</li>
+<li><strong>Test</strong> — Verify redacted areas and unselected pixels never leave the host.</li>
+</ul>
+<h3 id="15-server-operations">15. Server operations</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/docs/architecture/signal-restart.md">OpenBot · Docs</a> — Signaling restarts account for reconnect bursts and session recovery.</li>
+<li><a href="https://github.com/tailscale/tailscale/blob/main/README.md">tailscale/tailscale</a> — Compare private network connectivity with a managed relay. Track time to reconnect, authentication errors and recovery load.</li>
+<li><strong>Test</strong> — Restart the gateway with several clients online. Stagger reconnects and verify no task submissions replay.</li>
+</ul>
+<h3 id="16-hosting-choices">16. Hosting choices</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/docs/architecture/servers.md">OpenBot · Docs</a> — Local and hosted servers have separate lifecycle and connection concerns.</li>
+<li><a href="https://github.com/juanfont/headscale/blob/main/README.md">juanfont/headscale</a> — Compare self-operated coordination with managed access. Keep deployment choice separate from session semantics.</li>
+<li><strong>Test</strong> — Run the same acceptance suite against a workstation and a headless host.</li>
+</ul>
+<h3 id="17-external-messaging">17. External messaging</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/packages/contracts/src/remote-control-plane.ts">OpenBot · Source</a> — Ingress tickets distinguish routes for messaging services and webhooks.</li>
+<li><a href="https://github.com/slopus/happy/blob/main/README.md">slopus/happy</a> — Compare Happy’s relay role with SIM-ONE’s existing connector identity model. Bind external senders to explicit scopes.</li>
+<li><strong>Test</strong> — A connector cannot claim a desktop identity or read another connector’s private history.</li>
+</ul>
+<h3 id="18-release-independence">18. Release independence</h3>
+<ul>
+<li><a href="https://github.com/nightly-labs/openbot/blob/v0.89.0/apps/mobile/package.json">OpenBot · Manifest</a> — The Expo mobile application carries its own version and platform build commands.</li>
+<li><a href="https://github.com/expo/expo/blob/main/packages/expo-secure-store/src/SecureStore.ts">expo/expo</a> — Maintain a supported phone, desktop and gateway version matrix. Test credential persistence through upgrades.</li>
+<li><strong>Test</strong> — Upgrade only the phone and verify a supported older gateway still pairs and resumes.</li>
+</ul>
+<h2 id="recommended-first-experiment">Recommended first experiment</h2>
+<ol type="1">
+<li>Use a test user and a private network. Start with a read-only desktop and phone, one gateway, one existing conversation. The scoped session schema at the reviewed PR #97 commit requires tui. Define authenticated cross-client access through a server-owned user and workspace mapping. Never ship a gateway-wide API secret in the mobile app.</li>
+<li>Load the transcript, attach from its offset and recover after a network switch. Give each outgoing message a stable request ID before enabling writes. Reproduce one failed send and retry it.</li>
+<li>Add device revocation and verify it while connected and after reconnect. Then enable one approval type with an audit record. Compare WebRTC only if private access fails usability goals.</li>
+<li>Measure time to first usable transcript, lost or duplicated replies, repeated actions and behavior when the host is offline. Require zero cross-workspace reads and zero duplicate side effects.</li>
+</ol>
+<h2 id="evidence-of-independent-work">Evidence of independent work</h2>
+<p>Use a design record per decision. Record the date, reviewer, sources and revisions, files actually read, licensing, observed behavior, SIM-ONE requirement, alternatives, chosen rationale, original tests and implementing commit. Record reuse separately from research. Keep this source list with the design history.</p>
+<p>Public source availability does not confer commercial reuse rights. Multiple references do not cure copying. For commercial work use independent requirements, avoid importing later OpenBot code, tests, prompts, assets or distinctive wording, and review terms before running, adapting or redistributing restricted material. This review involved direct source exposure. For a clean-room approach, use an unexposed implementation team with a reviewed functional brief.</p>
+<h3 id="standards-for-follow-up">Standards for follow-up</h3>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8628">OAuth device authorization, RFC 8628</a> for cross-device authorization. Evaluate host binding separately.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8831">WebRTC data channels, RFC 8831</a> and <a href="https://www.rfc-editor.org/rfc/rfc8656">TURN, RFC 8656</a> for connectivity tradeoffs.</li>
+<li><a href="https://html.spec.whatwg.org/multipage/server-sent-events.html">HTTP event streams</a> for gateway streaming and reconnection.</li>
+<li><a href="https://tus.io/protocols/resumable-upload">Resumable uploads</a> for interrupted transfers.</li>
+</ul>
+</div></details>
+<footer>Planning snapshot · No tasks are run by this page. The repository’s development graph governs implementation.</footer>
+</main>
+<template id="A0" data-short="Gateway baseline">
+<p><strong>Input</strong> · A clean checkout of the named repository. <strong>Deliverable</strong> · A baseline report in the handoff format. No application edits.</p>
+<ol type="1">
+<li>Check <code>git status --short --branch</code>, confirm the remote owner/repository without recording credentials and inspect recent PRs. Use GitHub directly if the CLI is unavailable. Refresh refs and verify the selected SHA. The commands below assume origin is the named repository.</li>
+<li>Use current main if it contains the integrated Flue 2 routes and tests, including a squash merge. Otherwise use the verified open #97 head. If superseded, identify the successor by its source and tests, document the choice and compare with the snapshot above. If no suitable revision is accessible, complete the source inventory and mark runtime verification blocked.</li>
+</ol>
+<pre class="bash"><code>git fetch origin main
+gh pr list --state all --limit 8 --json number,title,state,headRefName
+gh pr view 97 --json state,baseRefName,headRefName,headRefOid,mergedAt
+git rev-parse origin/main
+# Only for the open PR path. Compare FETCH_HEAD with headRefOid.
+git fetch origin refs/pull/97/head
+git rev-parse FETCH_HEAD</code></pre>
+<ol start="3" type="1">
+<li>Set <code>BASE_SHA</code> to the verified full commit in the shell. Use a fresh worktree path and branch suffix if these exist. Verify HEAD matches. Keep test state isolated from user data.</li>
+</ol>
+<pre class="bash"><code>git worktree add -b codex/client-baseline-a0 ../sim-one-client-a0 &quot;${BASE_SHA:?choose a verified commit}&quot;
+cd ../sim-one-client-a0
+git rev-parse HEAD
+git status --short</code></pre>
+<ol start="4" type="1">
+<li>Re-read the selected revision's instructions and CI. The example matches #97 on Linux. CI uses Node 22.19.0, pnpm 10.10.0, stable Rust with wasm32-unknown-unknown, wasm-pack 0.13.1 and Bubblewrap for isolation tests. When nvm is unavailable, use an installed Node version that satisfies the selected revision. Use a clean test environment with no personal provider credentials. Keep the ignored owner config private. Never overwrite an existing config.</li>
+</ol>
+<pre class="bash"><code>nvm use 22
+node --version
+pnpm --version
+cargo --version
+wasm-pack --version
+rustup target list --installed
+if [ ! -e sim-one.config ]; then
+  install -m 600 sim-one.config.example sim-one.config
+fi
+pnpm install --frozen-lockfile
+pnpm run fetch-embedding-model
+pnpm run wasm:build
+pnpm run typecheck
+node scripts/run-unit-tests.mjs .tmp/tsc/tests/http-endpoints.test.js
+pnpm run build
+GOROMBO_TEST_MODE=1 pnpm run test:http
+git status --short</code></pre>
+<p>Run commands in order, inspect each exit code and skip only checks whose prerequisites failed. Record skipped tests and the reason. The focused runner compiles TypeScript. The HTTP smoke starts a built gateway with a deterministic chat provider and temporarily changes built configuration. Run it in the isolated worktree without concurrent product tests. Do not treat a missing model, missing WASM, failed install or unavailable sandbox as a client regression.</p>
+<ol start="5" type="1">
+<li>Trace one request in source and attach a short table of observed behavior. Cite file and test names. Separate behavior established by tests from code reading. The following are <strong>expectations from #97</strong>.</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr class="header">
+<th>Check</th>
+<th>Where to look</th>
+<th>Expected observation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Authentication</td>
+<td><code>src/api/middleware/api-secret.ts</code></td>
+<td>External API access uses a shared secret. Local loopback can bypass that check. Neither supplies individual device identity.</td>
+</tr>
+<tr class="even">
+<td>Send and retry</td>
+<td><code>src/api/connectors/web-api.ts</code>, <code>src/api/routes/chat-events.ts</code></td>
+<td>Generic input accepts web-api or tui. Ingress generates an event ID and uses it for dispatch idempotency. A fresh HTTP retry can get a new ID.</td>
+</tr>
+<tr class="odd">
+<td>History and ownership</td>
+<td><code>src/api/routes/chat-sessions.ts</code>, <code>src/engine/session/session-routing.ts</code></td>
+<td>Scoped lifecycle and transcript requests require tui. A request without identity filters uses the legacy list path. Origin, actor, conversation and thread participate in ownership.</td>
+</tr>
+<tr class="even">
+<td>Recovery</td>
+<td><code>src/engine/session/session-transcript.ts</code>, <code>tui/ratatui/src/agent.rs</code>, <code>tui/ratatui/src/flue/stream.rs</code></td>
+<td>Older pages use page.before. Resume the active generation from the transcript's stream.nextOffset.</td>
+</tr>
+<tr class="odd">
+<td>Approvals</td>
+<td><code>src/api/routes/approval-routes.ts</code></td>
+<td>The existing operator route reads decidedBy from the request. A device-facing service must derive authority from authenticated identity.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Pass</strong> · Typecheck, focused HTTP tests, the build and the built HTTP smoke pass with no relevant skips. Record the selected SHA, versions, test totals, errors and all five observations. Confirm no tracked edits. A successful run establishes the reference behavior only. If red, reproduce the smallest failing check at the unchanged SHA, classify it and propose a separate fix. Do not hide failures behind prior CI success. A1 design can use clearly labeled source evidence while baseline repairs are pending.</p>
+</template>
+<template id="A1" data-short="Session contract">
+<p><strong>Needs</strong> · A0 findings. <strong>Owner mapping</strong> · <code>define-change-contract</code> and <code>implement-core-contracts</code>.</p>
+<p>Draft the smallest reviewable change for the existing web requirement. Produce a short decision record, a request/response and error matrix, and synthetic fixtures for an owner on two clients and an unrelated user. Settle types and validation in one lead change before splitting work. Keep runtime behavior unchanged here.</p>
+<ul>
+<li>Compare extending existing chat handlers with a small same-origin web interface backed by the same session services. Prefer the latter if it isolates device authentication and preserves legacy clients. Document how an owner signs in, signs out, expires and revokes access. Keep provider keys and API_SECRET on the host.</li>
+<li>Specify list, create, read transcript, resume, subscribe, submit and recover. Define identity, scope, version, pagination, cursor expiry, errors and permissions for each. Bind a shared web conversation to one authorized owner. Device IDs are distinct from owners. Choose explicit sharing rules for other origins separately.</li>
+<li>Preserve product session ID through changes of Flue instance. Separate the history cursor, stream offset, stable client request ID and receipt. Decide how a lost response is recovered. The existing reply may arrive after live events.</li>
+<li>Inventory <a href="https://github.com/nightly-labs/openbot/blob/e9cae2ac7c83936a6e7d22c820e9d7ec0726d880/src/renderer/src/App.tsx">OpenBot v0.1.11 App.tsx</a>, the conversation component, panel sizing and its preload bridge. Classify each as reusable presentation, host-coupled code to replace, or unnecessary. Estimate the cost of separating the renderer from window.openbot before selecting a UI stack.</li>
+<li>Use one working example from the current TUI and an independent reference such as <a href="https://github.com/matrix-org/matrix-js-sdk/blob/develop/src/sync.ts">Matrix sync</a> or <a href="https://github.com/slopus/happy">Happy</a>. Record tradeoffs, especially the phone handoff. Use the reuse rules below.</li>
+</ul>
+<p><strong>Pass</strong> · The matrix predicts every scenario V1–V6 below, including access denied and retry outcomes. The component inventory identifies what to reuse, adapt or build independently. No client can choose its owner by supplying an actor or connector field. The next diff can be limited to scoped reads and their tests.</p>
+</template>
+<template id="A2" data-short="Scoped access">
+<p><strong>Needs</strong> · Verified baseline and A1 contract. <strong>Owner mapping</strong> · <code>implement-ingress-operations</code>.</p>
+<p>Implement authenticated, owner-scoped list, exact read and paginated transcript through existing services. Start with seeded sessions. Use synthetic sign-in credentials confined to tests. Exercise a real server-verified sign-in and sign-out path before enabling browser access. Resolve the principal on the server, enforce scope on every request, and apply session expiry, secure cookie and origin protections where applicable. Keep the generic operator API and raw Flue routes outside the browser's authority. No general proxy to a loopback gateway. Keep <code>src/app.ts</code> limited to mounting and middleware.</p>
+<p><strong>Pass</strong> · New tests alongside <code>src/tests/http-endpoints.test.ts</code> prove V1 and V2. A missing ID does not create a conversation. Legacy TUI, generic API and Telegram behaviors remain intact. Denials include no content, session titles or live stream URLs.</p>
+</template>
+<template id="A3" data-short="Responsive history">
+<p><strong>Needs</strong> · A2. <strong>Owner mapping</strong> · <code>implement-product-delivery</code>, subject to its graph prerequisites.</p>
+<p>Build a small responsive transcript and session list. Use the A1 inventory to select one portable Apache component or document why a fresh implementation is simpler. Start read-only. Use shared TypeScript request types and a host-controlled URL. Keep server modules out of browser bundles. The current pnpm workspace includes the root and CLI. Justify any new package or framework before changing workspace configuration. Test at 390 × 844 and 1280 × 800 with a long answer, older messages, empty, loading, disconnected and denied states.</p>
+<p><strong>Pass</strong> · Show the same seeded conversation in two independent authenticated browser contexts. Navigate by keyboard, load older history without jumping, and switch threads without stale rows. Record screenshots with synthetic data and a repeatable browser test. No native dependencies are required.</p>
+</template>
+<template id="A4" data-short="Reliable sending">
+<p><strong>Needs</strong> · A2 and the A1 write contract. <strong>Owner mapping</strong> · Core contracts and ingress.</p>
+<p>Add explicit web session creation and message submission to the governed path. Generate one request ID per user intent and persist the scoped mapping to the original event and receipt. Test concurrent retries and the crash window between admission and receipt persistence. Reconcile an unknown outcome before resubmitting. Keep the existing orchestrator, protocol checks and stores. Never invoke a worker directly.</p>
+<p><strong>Pass</strong> · V3 shows one admitted turn after a lost response, with the same receipt on retry. Deliberately repeating the same text with a new request ID produces a new turn. A conflicting payload using the same key is rejected. This check covers admission, not every external side effect.</p>
+</template>
+<template id="A5" data-short="Live handoff">
+<p><strong>Needs</strong> · A3 and A4. <strong>Owner mapping</strong> · Ingress, <code>implement-coding-worker-progress</code> and product delivery.</p>
+<p>Add a composer and a scoped live feed. Obtain a snapshot, attach from its offset, merge by stable IDs and reject old streams on session switch. Refresh the snapshot on generation changes or expired offsets. Render sanitized progress separately from the orchestrator's visible answer. Never forward raw worker transcripts, hidden reasoning or unrestricted tool data. Show pending, accepted, running, failed and completed states truthfully.</p>
+<p><strong>Pass</strong> · Demonstrate V1–V6 with deterministic data. Close the sending tab before the response. The other client catches up and the reopened tab agrees. A disconnected host is clearly unavailable. Mark simulated worker progress as simulated until the live checkpoint path is verified.</p>
+</template>
+<template id="A6" data-short="Packaged web UI">
+<p><strong>Needs</strong> · A5 and current graph prerequisites. <strong>Owner mapping</strong> · <code>implement-product-delivery</code>.</p>
+<p>Verify product integration against the graph's required TUI work pane, onboarding/distribution, canonical configuration, release contract and implementation plan inputs. Exercise packaged configuration, user sign-in, restart, durable progress, access expiry, ingress limits and CLI capability commands. Check actual <code>REL-CW-002</code> and <code>REL-SEC-001</code> status. Run the relevant suites below. Attach results to the existing product-delivery evidence process, including <code>runtime:evidence/implement-product-delivery/rel-web-001.json</code> when running under the graph.</p>
+<p><strong>Pass</strong> · The four REL-WEB-001 criteria have separate reproducible evidence. Remaining release gates stay visible. This is not authorization to publish. Roll back by disabling or reverting the new client entry point while preserving existing session data and terminal access. Test migrations on a disposable copy first.</p>
+</template>
+<template id="B1" data-short="Phone pairing">
+<p><strong>Needs</strong> · A6 for product integration. Compare a phone browser over private HTTPS with a native companion. Start with private HTTPS. Model host, owner and device separately. Use a short-lived single-use invitation, host confirmation, a device-specific credential, revocation and audit. Keep long-lived secrets out of QR codes. Limit this trial to read-only access.</p>
+<p><strong>Pass</strong> · V7 on a real phone. The paired phone can read only the permitted session. Revoke it during a stream and after it goes offline. Desktop access survives. No public gateway exposure is needed.</p>
+</template>
+<template id="B2" data-short="Mobile continuity">
+<p><strong>Needs</strong> · B1 and A4–A5. Enable scoped mobile submission. Test background suspension, reconnect after switching networks, token expiry and recovery of an uncertain submission. Measure connection time and missed events. Compare a private network, an authenticated relay and WebRTC with signaling and TURN. Choose the simplest route that meets the observed access and privacy needs.</p>
+<p><strong>Pass</strong> · Start work on the desktop, continue on a physical phone and resume on desktop. Repeat V3–V6. Report the actual devices, OS versions and network path. If the host sleeps, the phone must report loss of access. An always-on host is a separate deployment choice.</p>
+</template>
+<template id="B3" data-short="Desktop shell">
+<p><strong>Needs</strong> · A6. Can proceed separately from B1–B2. Compare packaging the responsive client with selectively adapting the Apache-licensed Electron shell. Record reuse per file. Keep gateway lifecycle independent of the window, isolate the renderer, expose narrow native methods and use SIM-ONE branding, storage and update destinations. Exclude OpenBot's provider runtimes and updater configuration.</p>
+<p><strong>Pass</strong> · Launch and close the shell during a task. A second client stays connected to the running host. Verify no duplicate gateway launch, no upstream update connection, preserved notices and a working CLI. Use a test package without publishing it.</p>
+</template>
+<template id="B4" data-short="Native alerts">
+<p><strong>Needs</strong> · B2. If the browser experience falls short, compare Expo/React Native with platform-specific options. Store credentials in the device's secure store. Prefer generic alerts. Fetch current authorized state after unlock. Handle token rotation, retries and logout.</p>
+<p><strong>Pass</strong> · V8 on each supported platform. Report simulator-only results separately. Do not promise app-store availability, push delivery or iOS/Android parity without device evidence.</p>
+</template>
+<template id="B5" data-short="Remote decisions">
+<p><strong>Needs</strong> · B2, a verified connector approval service and current permission policy. Start with one harmless test action. Bind a decision to the authenticated principal, exact request, revision and expiry. Use an atomic state transition and a sanitized audit record. Keep existing TUI and Telegram approval obligations under REL-APP-001 separate.</p>
+<p><strong>Pass</strong> · V9. Revoke or disable the device channel to roll back remote decisions without disabling existing channels. Restoring remote access must not replay pending decisions.</p>
+</template>
+<script type="text/markdown" id="plan">
+# SIM-ONE Alpha | Desktop and mobile roadmap
+
+13 December 2026 · Agent handoff for [dansasser/sim-one-alpha](https://github.com/dansasser/sim-one-alpha) · First assignment **A0**
+
+**First demo.** Open one SIM-ONE conversation in a desktop browser and a phone-sized browser. Send a task from the desktop. Close the tab. The second client shows progress, reconnects after a pause and displays the same final answer exactly once. A different user cannot see the session. A later milestone repeats the test on a paired physical phone.
+
+**Start with the existing gateway.** The Flue 2 branch already has durable conversations, a terminal client and HTTP tests. The first engineering risk is whether a second client can safely resume an owned conversation. Prove that before building native shells. Keep the CLI and TUI usable throughout.
+
+## Start here
+
+Give the agent this file and the instruction below. The roadmap is self-contained. The 18-question research brief is optional for A0.
+
+> Work on **A0 only** in dansasser/sim-one-alpha. Verify the current Flue 2 revision, reproduce the existing HTTP baseline in an isolated worktree and trace session ownership from the gateway to the transcript. Follow this roadmap and the repository instructions. Return the filled handoff with source paths, exact commands, results and the smallest next task. Make no tracked changes. Do not merge, push, publish, call live models or start the UI. If a check is blocked, finish the independent checks and distinguish infrastructure failures from product failures.
+
+| Order | Result to demonstrate | Work |
+|---|---|---|
+| 1 | A reproducible starting point and agreed client behavior | A0 → A1 |
+| 2 | A signed-in user can read one owned thread at both screen sizes | A2 → A3 |
+| 3 | A task survives disconnects and retries without duplicate work | A4 → A5 |
+| 4 | The built web client satisfies its product contract | A6 |
+| 5 | A physical phone can pair, resume and be revoked | B1 → B2 |
+| 6 | Native desktop and mobile experiences share the gateway | B3 and B4 |
+| 7 | A remote decision has one audited outcome | B5 |
+
+**Scope.** Begin with A0. A1–A6 propose work toward the existing web requirement. B1–B5 are proposed extensions, outside the current beta commitment. Research the mobile experience during A1. A phone-sized browser test alone cannot establish physical device pairing, background delivery or mobile security.
+
+## Repository facts and limits
+
+- At inspection, [main](https://github.com/dansasser/sim-one-alpha/tree/ceb7def8bfa36ae2e531b5876e120849ba87bed7) used Flue 1.0.0-beta.1 and graph v60. [PR #97](https://github.com/dansasser/sim-one-alpha/pull/97) was open, 117 commits ahead and zero behind, at `601ff3ab5903cb3d97a4c4590ad18add20af098b` on `codex/sim-one-flue-integration`. It pins Flue 2.0.1 and carries graph v88. The paths, graph owners and command examples below refer to that revision. CI reported success there. This planning review inspected source only. Recheck before work.
+- [Graph v88](https://github.com/dansasser/sim-one-alpha/blob/601ff3ab5903cb3d97a4c4590ad18add20af098b/development-graph.json) and the [release ledger](https://github.com/dansasser/sim-one-alpha/blob/601ff3ab5903cb3d97a4c4590ad18add20af098b/docs/getting-started/pre-release-status.md) assign **REL-WEB-001** to `implement-product-delivery`. It requires an authenticated gateway, connector-owned session policy, durable progress and packaged configuration. Keep the graph as the executable plan. These cards describe proposed work. They do not change release scope or authorize edits.
+- Read `AGENTS.md`, `openwiki/quickstart.md`, relevant nested instructions, `docs/architecture/flue-architecture.md`, `docs/architecture/gorombo-flue-map.md`, `docs/architecture/tui-cli-session-flow.md`, `docs/reference/http-api.md` and decision D12 in `doc/decisions/`. Check `specification-manifest.json`, `decisions.json`, `doc/implementation-lineage.md` and the graph for ownership. Follow current instructions if these paths or decisions move.
+- Keep each implementation change on a fresh branch in a sibling worktree. Leave main and the integration branch intact. Default PR target is main. While #97 is unmerged, use its head for isolated verification. Before proposing a main-targeted diff, ensure main contains the required Flue 2 behavior. Otherwise report the dependency and keep the patch isolated. Never bundle the migration into a client PR.
+- Before edits, use the repository's applicable file ownership, approvals and verification rules. Keep `src/AGENTS.md` untouched. Graph execution, release-scope changes, publication and deployment are separate operations. Return a handoff for one assigned card at a time.
+
+## How the pieces fit
+
+```text
+Desktop browser      Phone browser      Later native apps
+       +--------------------+-------------------+
+                            |
+        Authenticated client session + device scope
+                            |
+      SIM-ONE gateway / normalized chat / owned transcript
+                            |
+         SIM-ONE orchestrator on the Flue 2 runtime
+                            |
+            Protocols, memory, workers, approvals
+```
+
+The host owns execution, identity checks and durable state. Clients render a permitted projection, hold temporary display state and submit user intent. The orchestrator remains responsible for delegation. Preserve the TUI's current start-fresh and explicit-resume semantics. Do not automatically share terminal or Telegram history with a web account.
+
+## A0 — Reproduce the gateway baseline
+
+**Input** · A clean checkout of the named repository. **Deliverable** · A baseline report in the handoff format. No application edits.
+
+1. Check `git status --short --branch`, confirm the remote owner/repository without recording credentials and inspect recent PRs. Use GitHub directly if the CLI is unavailable. Refresh refs and verify the selected SHA. The commands below assume origin is the named repository.
+2. Use current main if it contains the integrated Flue 2 routes and tests, including a squash merge. Otherwise use the verified open #97 head. If superseded, identify the successor by its source and tests, document the choice and compare with the snapshot above. If no suitable revision is accessible, complete the source inventory and mark runtime verification blocked.
+
+```bash
+git fetch origin main
+gh pr list --state all --limit 8 --json number,title,state,headRefName
+gh pr view 97 --json state,baseRefName,headRefName,headRefOid,mergedAt
+git rev-parse origin/main
+# Only for the open PR path. Compare FETCH_HEAD with headRefOid.
+git fetch origin refs/pull/97/head
+git rev-parse FETCH_HEAD
+```
+
+3. Set `BASE_SHA` to the verified full commit in the shell. Use a fresh worktree path and branch suffix if these exist. Verify HEAD matches. Keep test state isolated from user data.
+
+```bash
+git worktree add -b codex/client-baseline-a0 ../sim-one-client-a0 "${BASE_SHA:?choose a verified commit}"
+cd ../sim-one-client-a0
+git rev-parse HEAD
+git status --short
+```
+
+4. Re-read the selected revision's instructions and CI. The example matches #97 on Linux. CI uses Node 22.19.0, pnpm 10.10.0, stable Rust with wasm32-unknown-unknown, wasm-pack 0.13.1 and Bubblewrap for isolation tests. When nvm is unavailable, use an installed Node version that satisfies the selected revision. Use a clean test environment with no personal provider credentials. Keep the ignored owner config private. Never overwrite an existing config.
+
+```bash
+nvm use 22
+node --version
+pnpm --version
+cargo --version
+wasm-pack --version
+rustup target list --installed
+if [ ! -e sim-one.config ]; then
+  install -m 600 sim-one.config.example sim-one.config
+fi
+pnpm install --frozen-lockfile
+pnpm run fetch-embedding-model
+pnpm run wasm:build
+pnpm run typecheck
+node scripts/run-unit-tests.mjs .tmp/tsc/tests/http-endpoints.test.js
+pnpm run build
+GOROMBO_TEST_MODE=1 pnpm run test:http
+git status --short
+```
+
+Run commands in order, inspect each exit code and skip only checks whose prerequisites failed. Record skipped tests and the reason. The focused runner compiles TypeScript. The HTTP smoke starts a built gateway with a deterministic chat provider and temporarily changes built configuration. Run it in the isolated worktree without concurrent product tests. Do not treat a missing model, missing WASM, failed install or unavailable sandbox as a client regression.
+
+5. Trace one request in source and attach a short table of observed behavior. Cite file and test names. Separate behavior established by tests from code reading. The following are **expectations from #97**.
+
+| Check | Where to look | Expected observation |
+|---|---|---|
+| Authentication | `src/api/middleware/api-secret.ts` | External API access uses a shared secret. Local loopback can bypass that check. Neither supplies individual device identity. |
+| Send and retry | `src/api/connectors/web-api.ts`, `src/api/routes/chat-events.ts` | Generic input accepts web-api or tui. Ingress generates an event ID and uses it for dispatch idempotency. A fresh HTTP retry can get a new ID. |
+| History and ownership | `src/api/routes/chat-sessions.ts`, `src/engine/session/session-routing.ts` | Scoped lifecycle and transcript requests require tui. A request without identity filters uses the legacy list path. Origin, actor, conversation and thread participate in ownership. |
+| Recovery | `src/engine/session/session-transcript.ts`, `tui/ratatui/src/agent.rs`, `tui/ratatui/src/flue/stream.rs` | Older pages use page.before. Resume the active generation from the transcript's stream.nextOffset. |
+| Approvals | `src/api/routes/approval-routes.ts` | The existing operator route reads decidedBy from the request. A device-facing service must derive authority from authenticated identity. |
+
+**Pass** · Typecheck, focused HTTP tests, the build and the built HTTP smoke pass with no relevant skips. Record the selected SHA, versions, test totals, errors and all five observations. Confirm no tracked edits. A successful run establishes the reference behavior only. If red, reproduce the smallest failing check at the unchanged SHA, classify it and propose a separate fix. Do not hide failures behind prior CI success. A1 design can use clearly labeled source evidence while baseline repairs are pending.
+
+## A1 — Specify the shared session contract
+
+**Needs** · A0 findings. **Owner mapping** · `define-change-contract` and `implement-core-contracts`.
+
+Draft the smallest reviewable change for the existing web requirement. Produce a short decision record, a request/response and error matrix, and synthetic fixtures for an owner on two clients and an unrelated user. Settle types and validation in one lead change before splitting work. Keep runtime behavior unchanged here.
+
+- Compare extending existing chat handlers with a small same-origin web interface backed by the same session services. Prefer the latter if it isolates device authentication and preserves legacy clients. Document how an owner signs in, signs out, expires and revokes access. Keep provider keys and API_SECRET on the host.
+- Specify list, create, read transcript, resume, subscribe, submit and recover. Define identity, scope, version, pagination, cursor expiry, errors and permissions for each. Bind a shared web conversation to one authorized owner. Device IDs are distinct from owners. Choose explicit sharing rules for other origins separately.
+- Preserve product session ID through changes of Flue instance. Separate the history cursor, stream offset, stable client request ID and receipt. Decide how a lost response is recovered. The existing reply may arrive after live events.
+- Inventory [OpenBot v0.1.11 App.tsx](https://github.com/nightly-labs/openbot/blob/e9cae2ac7c83936a6e7d22c820e9d7ec0726d880/src/renderer/src/App.tsx), the conversation component, panel sizing and its preload bridge. Classify each as reusable presentation, host-coupled code to replace, or unnecessary. Estimate the cost of separating the renderer from window.openbot before selecting a UI stack.
+- Use one working example from the current TUI and an independent reference such as [Matrix sync](https://github.com/matrix-org/matrix-js-sdk/blob/develop/src/sync.ts) or [Happy](https://github.com/slopus/happy). Record tradeoffs, especially the phone handoff. Use the reuse rules below.
+
+**Pass** · The matrix predicts every scenario V1–V6 below, including access denied and retry outcomes. The component inventory identifies what to reuse, adapt or build independently. No client can choose its owner by supplying an actor or connector field. The next diff can be limited to scoped reads and their tests.
+
+## A2 — Give web clients a safe read path
+
+**Needs** · Verified baseline and A1 contract. **Owner mapping** · `implement-ingress-operations`.
+
+Implement authenticated, owner-scoped list, exact read and paginated transcript through existing services. Start with seeded sessions. Use synthetic sign-in credentials confined to tests. Exercise a real server-verified sign-in and sign-out path before enabling browser access. Resolve the principal on the server, enforce scope on every request, and apply session expiry, secure cookie and origin protections where applicable. Keep the generic operator API and raw Flue routes outside the browser's authority. No general proxy to a loopback gateway. Keep `src/app.ts` limited to mounting and middleware.
+
+**Pass** · New tests alongside `src/tests/http-endpoints.test.ts` prove V1 and V2. A missing ID does not create a conversation. Legacy TUI, generic API and Telegram behaviors remain intact. Denials include no content, session titles or live stream URLs.
+
+## A3 — Show the first conversation at two sizes
+
+**Needs** · A2. **Owner mapping** · `implement-product-delivery`, subject to its graph prerequisites.
+
+Build a small responsive transcript and session list. Use the A1 inventory to select one portable Apache component or document why a fresh implementation is simpler. Start read-only. Use shared TypeScript request types and a host-controlled URL. Keep server modules out of browser bundles. The current pnpm workspace includes the root and CLI. Justify any new package or framework before changing workspace configuration. Test at 390 × 844 and 1280 × 800 with a long answer, older messages, empty, loading, disconnected and denied states.
+
+**Pass** · Show the same seeded conversation in two independent authenticated browser contexts. Navigate by keyboard, load older history without jumping, and switch threads without stale rows. Record screenshots with synthetic data and a repeatable browser test. No native dependencies are required.
+
+## A4 — Send once and recover the result
+
+**Needs** · A2 and the A1 write contract. **Owner mapping** · Core contracts and ingress.
+
+Add explicit web session creation and message submission to the governed path. Generate one request ID per user intent and persist the scoped mapping to the original event and receipt. Test concurrent retries and the crash window between admission and receipt persistence. Reconcile an unknown outcome before resubmitting. Keep the existing orchestrator, protocol checks and stores. Never invoke a worker directly.
+
+**Pass** · V3 shows one admitted turn after a lost response, with the same receipt on retry. Deliberately repeating the same text with a new request ID produces a new turn. A conflicting payload using the same key is rejected. This check covers admission, not every external side effect.
+
+## A5 — Finish the cross-screen demo
+
+**Needs** · A3 and A4. **Owner mapping** · Ingress, `implement-coding-worker-progress` and product delivery.
+
+Add a composer and a scoped live feed. Obtain a snapshot, attach from its offset, merge by stable IDs and reject old streams on session switch. Refresh the snapshot on generation changes or expired offsets. Render sanitized progress separately from the orchestrator's visible answer. Never forward raw worker transcripts, hidden reasoning or unrestricted tool data. Show pending, accepted, running, failed and completed states truthfully.
+
+**Pass** · Demonstrate V1–V6 with deterministic data. Close the sending tab before the response. The other client catches up and the reopened tab agrees. A disconnected host is clearly unavailable. Mark simulated worker progress as simulated until the live checkpoint path is verified.
+
+## A6 — Verify the packaged web experience
+
+**Needs** · A5 and current graph prerequisites. **Owner mapping** · `implement-product-delivery`.
+
+Verify product integration against the graph's required TUI work pane, onboarding/distribution, canonical configuration, release contract and implementation plan inputs. Exercise packaged configuration, user sign-in, restart, durable progress, access expiry, ingress limits and CLI capability commands. Check actual `REL-CW-002` and `REL-SEC-001` status. Run the relevant suites below. Attach results to the existing product-delivery evidence process, including `runtime:evidence/implement-product-delivery/rel-web-001.json` when running under the graph.
+
+**Pass** · The four REL-WEB-001 criteria have separate reproducible evidence. Remaining release gates stay visible. This is not authorization to publish. Roll back by disabling or reverting the new client entry point while preserving existing session data and terminal access. Test migrations on a disposable copy first.
+
+## Native and remote extensions
+
+These are proposed follow-ons. Before bringing them into release scope, reconcile them with the owner's release decision, specifications, ledger and graph. Native framework and transport choices remain open. Prioritize a real phone handoff over additional desktop features.
+
+### B1 — Pair and revoke one physical phone
+
+**Needs** · A6 for product integration. Compare a phone browser over private HTTPS with a native companion. Start with private HTTPS. Model host, owner and device separately. Use a short-lived single-use invitation, host confirmation, a device-specific credential, revocation and audit. Keep long-lived secrets out of QR codes. Limit this trial to read-only access.
+
+**Pass** · V7 on a real phone. The paired phone can read only the permitted session. Revoke it during a stream and after it goes offline. Desktop access survives. No public gateway exposure is needed.
+
+### B2 — Continue work from the phone
+
+**Needs** · B1 and A4–A5. Enable scoped mobile submission. Test background suspension, reconnect after switching networks, token expiry and recovery of an uncertain submission. Measure connection time and missed events. Compare a private network, an authenticated relay and WebRTC with signaling and TURN. Choose the simplest route that meets the observed access and privacy needs.
+
+**Pass** · Start work on the desktop, continue on a physical phone and resume on desktop. Repeat V3–V6. Report the actual devices, OS versions and network path. If the host sleeps, the phone must report loss of access. An always-on host is a separate deployment choice.
+
+### B3 — Package the desktop workspace
+
+**Needs** · A6. Can proceed separately from B1–B2. Compare packaging the responsive client with selectively adapting the Apache-licensed Electron shell. Record reuse per file. Keep gateway lifecycle independent of the window, isolate the renderer, expose narrow native methods and use SIM-ONE branding, storage and update destinations. Exclude OpenBot's provider runtimes and updater configuration.
+
+**Pass** · Launch and close the shell during a task. A second client stays connected to the running host. Verify no duplicate gateway launch, no upstream update connection, preserved notices and a working CLI. Use a test package without publishing it.
+
+### B4 — Add native background alerts
+
+**Needs** · B2. If the browser experience falls short, compare Expo/React Native with platform-specific options. Store credentials in the device's secure store. Prefer generic alerts. Fetch current authorized state after unlock. Handle token rotation, retries and logout.
+
+**Pass** · V8 on each supported platform. Report simulator-only results separately. Do not promise app-store availability, push delivery or iOS/Android parity without device evidence.
+
+### B5 — Decide one approval safely
+
+**Needs** · B2, a verified connector approval service and current permission policy. Start with one harmless test action. Bind a decision to the authenticated principal, exact request, revision and expiry. Use an atomic state transition and a sanitized audit record. Keep existing TUI and Telegram approval obligations under REL-APP-001 separate.
+
+**Pass** · V9. Revoke or disable the device channel to roll back remote decisions without disabling existing channels. Restoring remote access must not replay pending decisions.
+
+## Acceptance scenarios
+
+Use synthetic data with owner Ada on desktop D and phone P, a different owner Ben on client X, sessions S1 and S2, and a deterministic test task. Use independent browser contexts rather than two tabs sharing cookies for the owner isolation test.
+
+| ID | Exercise | Evidence that passes |
+|---|---|---|
+| V1 | Open S1 on D and P. Try X, an expired session and an unauthenticated local browser. | D and P see the same permitted history. Other clients receive no content or metadata, even with a copied ID. |
+| V2 | Load an older page, ask for a missing ID, then switch from S1 to S2 during a delayed response. | Stable order, no implicit creation, no cross-session rows. The history cursor never rewinds live state. |
+| V3 | Drop the send response after admission. Retry the same request concurrently and after restart. | One durable admission for that intent, an observable receipt and one final entry. Different intent works independently. |
+| V4 | Disconnect P for three updates. Close D during execution. Reconnect P and reopen D. | Both clients converge on the same ordered transcript without replaying work. |
+| V5 | Rotate the active Flue generation or expire an offset. Deliver an old event late. | Same product session, fresh snapshot, no stale overwrite and no missing answer. |
+| V6 | Include nested worker events, an error, a reused final event and a delayed HTTP response. | Sanitized status, one visible root answer on success, clear failure on error and no hidden payloads. |
+| V7 | Attempt wrong-host, reused and expired pairing. Revoke the active phone. | Invalid pairing fails. Existing streams close. Reconnection, future reads, writes and new alert delivery are denied for that phone. |
+| V8 | Duplicate, delay and drop a notification while the app sleeps. Sign out. | No sensitive lock-screen content. Refresh restores current state. Signed-out devices receive no new alerts. |
+| V9 | Approve on D and reject on P at the same time. Retry with a stale revision. | One decision commits, one audited outcome, at most one execution. A stale action cannot change it. |
+
+## Verification and handoff
+
+**Checks after A0.** Start with focused tests for the change. For TypeScript run `pnpm run typecheck` and `GOROMBO_TEST_MODE=1 pnpm test` with the setup above. The latter includes unit, build, CLI, capability and HTTP checks at #97. Run `pnpm run docs:check` for documentation and `pnpm run cargo:test` for relevant Rust changes. Add a repeatable browser test with a documented command when creating the web client. There is no assumed browser test script in #97.
+
+For packaged terminal verification, build the runtime, TUI and CLI with `pnpm run build:all`. The configured `pnpm run test:tui:ratatui` covers the packaged command and `pnpm run test:tui` covers a different gateway and CLI smoke. These may use live provider credentials. Use the appropriate authorized test environment or report them as unrun. Keep secrets, private user content and raw credentials out of evidence.
+
+**Research and reuse.** At A1, compare SIM-ONE's own source first, then independent references. For device access study Happy and Headscale. For recovery study Matrix sync. For desktop isolation use Electron's context isolation guide. For pairing evaluate RFC 8628 and host binding separately. The companion research brief includes source links and 18 questions. Record the reviewed revision, observed behavior, alternatives, design choice and original test for each decision.
+
+- For copied desktop material, restrict the proposed source to [OpenBot v0.1.11](https://github.com/nightly-labs/openbot/tree/e9cae2ac7c83936a6e7d22c820e9d7ec0726d880) at the linked commit. Verify each file and associated assets and dependencies. Retain applicable Apache LICENSE, NOTICE and attribution, mark modified files and keep original licensing distinct from the host repository's MIT license.
+- Treat newer [OpenBot v0.89.0](https://github.com/nightly-labs/openbot/tree/v0.89.0) as a public comparison under PolyForm Noncommercial. Keep later source, tests, prompts and assets out of the commercial implementation. Record exposure honestly. Multiple references alone do not establish independent creation or grant rights.
+- After the first demo, evaluate file transfer, shared task ownership, provider portability, screen context, hosting and messaging against real product needs. Those research topics need no implementation in A0–A6.
+
+**Handoff template.** Return this in the task report. Include paths to redacted artifacts where available. Never mark an unrun test as passing. A handoff is not a graph state transition.
+
+```text
+Card / status (passed, partial, blocked, failed)
+Repository / source ref / full SHA / graph version / intended target
+Inputs checked / upstream dependencies / assumptions
+Files created or modified / tracked diff / rollback
+Commands actually run / exit codes / test totals / skips
+Observed behavior / file and test references / evidence locations
+Acceptance scenarios passed, failed or unrun, with reasons
+Smallest reproducer / blocker / independent checks completed
+Decision or unresolved question
+Next card / exact first action / prerequisites still missing
+```
+
+**Prompt for a later task**
+
+> Read the roadmap and the latest handoff. Work only on the assigned card. Revalidate its source SHA, graph owner, dependencies and scope. Preserve existing connector behavior. Implement the smallest authorized change that proves the card, test its failure cases and return the handoff. If evidence is missing, state what can be verified independently. Do not advance the release ledger or claim another card is complete.
+</script>
+<script>
+const get = id => document.getElementById(id);
+const md = get("plan").textContent.trimStart();
+const cards = [...md.matchAll(/^#{2,3} ([AB]\d+) — (.+)$/gm)];
+let selected = 0;
+
+function excerpt(start, end) {
+  return md.slice(md.indexOf(start), end ? md.indexOf(end) : undefined).trim();
+}
+
+function brief(index) {
+  const card = cards[index];
+  const end = cards[index + 1]?.index ?? md.indexOf("## Acceptance scenarios");
+  const work = md.slice(card.index, end).split("## Native and remote extensions")[0].trim();
+  const instruction = index === 0
+    ? excerpt("> Work on ", "| Order").slice(2)
+    : "Assigned card " + card[1] + " only in dansasser/sim-one-alpha. " +
+      excerpt("> Read the roadmap").slice(2).replace("the roadmap", "this roadmap extract");
+  return [
+    instruction,
+    excerpt("**First demo.", "## Start here"),
+    excerpt("## Repository facts", "## A0"),
+    card[1].startsWith("B") && excerpt("## Native and remote extensions", "### B1"),
+    work,
+    index !== 0 && excerpt("## Acceptance scenarios", "## Verification"),
+    excerpt(index === 0 ? "**Handoff template." : "## Verification", "**Prompt for a later task**")
+  ].filter(Boolean).join("\n\n");
+}
+
+function selectTask(index) {
+  selected = index;
+  const [, id, title] = cards[index];
+  const later = id.startsWith("B");
+  get("badge").textContent = id + " / " + (index === 0 ? "Start here" : later ? "Extension" : "Web");
+  get("title").textContent = title;
+  get("content").replaceChildren(get(id).content.cloneNode(true));
+  get("info").textContent = index === 0
+    ? "Copy A0 into a fresh agent session with repository access. This step makes no tracked edits."
+    : later
+      ? "Proposed follow-on. Confirm scope and include the latest handoff with the brief."
+      : "Attach the previous handoff. The brief includes the assignment, constraints and tests.";
+  get("fallback").hidden = true;
+  for (const p of get("content").querySelectorAll("p")) {
+    if (p.textContent.startsWith("Pass ·")) p.classList.add("pass");
+  }
+  get("mobile").value = String(index);
+  get("menu").querySelectorAll("button").forEach((b, i) => {
+    b.setAttribute("aria-pressed", String(index === i));
+  });
+  if (get("board").getBoundingClientRect().top < 0) get("board").scrollIntoView();
+}
+
+for (const [index, card] of cards.entries()) {
+  const id = card[1];
+  const label = get(id).dataset.short;
+  if (id === "A0" || id === "B1") {
+    const header = document.createElement("div");
+    header.className = index ? "group later" : "group";
+    header.textContent = index ? "Proposed extensions" : "First web milestone";
+    get("menu").append(header);
+  }
+  const button = document.createElement("button");
+  const code = document.createElement("b");
+  code.textContent = id;
+  button.append(code, label);
+  button.onclick = () => selectTask(index);
+  get("menu").append(button);
+  get("mobile").add(new Option(id + " / " + label, String(index)));
+}
+get("mobile").onchange = e => selectTask(Number(e.target.value));
+get("copy").onclick = async () => {
+  const text = brief(selected);
+  try {
+    await navigator.clipboard.writeText(text);
+    get("info").textContent = cards[selected][1] + " copied. Paste the brief into an agent session with access to the repository.";
+  } catch {
+    const box = get("fallback");
+    box.value = text;
+    box.hidden = false;
+    box.select();
+    get("info").textContent = "Copy the selected text below to use the brief.";
+  }
+};
+get("save").onclick = () => {
+  const a = document.createElement("a");
+  a.download = "sim-one-agent-roadmap.md";
+  a.href = URL.createObjectURL(new Blob([md], {type: "text/markdown"}));
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+};
+selectTask(0);
+</script>
+</body></html>
