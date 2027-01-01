@@ -77,6 +77,11 @@ the authoritative product and architecture contract.
 - [Telegram Connector Operations](operations/telegram-connector.md)
 - [Product TUI Operations](operations/product-tui.md)
 
+## Client Integration Research
+
+[Pi Kit and Flue](pi-kit/README.md) traces how both projects use Pi and
+describes a desktop-to-phone experiment for SIM-ONE Alpha.
+
 ## Framework Documentation
 
 - [SIM-ONE Framework](https://simoneframework.org/)
